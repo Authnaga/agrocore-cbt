@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>AgroCore CBT 1 — Versi 1.1.0</title>
+    <title>AgroCore CBT 1 — Versi 1.2.0</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -485,7 +485,7 @@
         .gen-poster,.gen-sheet{box-shadow:none; border:0; border-radius:0;}
       }
     </style>
-  <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AgroCore CBT 1"><link rel="apple-touch-icon" href="icon-192.png"></head>
+  <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"></head>
   <body>
     <div class="app">
       <main id="main"><div id="screen"></div></main>
@@ -512,7 +512,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.1.0";
+    var APP_VERSION = "1.2.0";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     var PICS = ["Bu Rina","Pak Dedi","Bu Sari","Pak Andi"];
     var PIC_COLORS = {"Bu Rina":"#c96f2e","Pak Dedi":"#2e6da4","Bu Sari":"#7a4fa3","Pak Andi":"#3d7a4e"};
@@ -7176,6 +7176,42 @@
       downloadFile("AgroCore_Update.json", JSON.stringify(exportPayload("update"), null, 2), "application/json");
       toast("File AgroCore_Update.json diunduh — data agronomis ber-checksum, siap dikirim.");
     };
+    /* Ekspor identitas saja untuk diimpor ke sistem Observasi (Persiapan ->
+       Import dari AgroCore): pelanggan + kebun aktif + daftar bloknya, ber-ID
+       AgroCore supaya hasil observasi balik nyambung tanpa pemetaan nama.
+       Tanpa pemupukan, LSU/SSU, biaya, log, dan akun. */
+    function identitasObservasiPayload(){
+      if(!ctxValid()) return null;
+      var p = ctxPelanggan(), k = ctxKebun();
+      var lokasi = [k.divisi, k.kabupaten, k.provinsi].filter(function(x){ return x; }).join(", ");
+      return {
+        schema:"agrocore-identitas-observasi",
+        version:1,
+        exportedAt:new Date().toISOString(),
+        pelanggan:{id:p.id, nama:p.nama},
+        kebun:{id:k.id, nama:k.nama, perusahaan:k.perusahaan||p.nama, lokasi:k.lokasi||lokasi,
+          luasHa:luasKebunTercatat(k)},
+        blok:blokOfKebun(k.id).map(function(b){
+          return {id:b.id, nama:b.nama||b.kode, luasHa:round2(Number(b.luas)||0),
+            tahunTanam:b.tahun!=null ? Number(b.tahun) : null,
+            populasi:Number(b.populasi)||0, sph:sphOf(b)};
+        })
+      };
+    }
+    ACTIONS.eksporIdentitasObservasi = function(){
+      var payload = identitasObservasiPayload();
+      if(!payload){
+        toast("Pilih pelanggan dan kebun aktif dulu sebelum ekspor identitas untuk Observasi.");
+        return;
+      }
+      var namaAman = String(payload.kebun.nama||"Kebun").replace(/[\\/:*?"<>|]+/g," ").trim().replace(/\s+/g,"_");
+      var nama = "Identitas_AgroCore_"+(namaAman||"Kebun")+".json";
+      downloadFile(nama, JSON.stringify(payload, null, 2), "application/json");
+      addLog("Backup", "Ekspor identitas untuk Observasi",
+        "File "+nama+" diunduh — identitas "+payload.pelanggan.nama+" / Kebun Estate "+payload.kebun.nama+
+        " beserta "+payload.blok.length+" blok ber-ID AgroCore. Tanpa pemupukan, LSU/SSU, biaya, log, dan akun.");
+      toast("Identitas untuk Observasi diunduh: "+nama+" ("+payload.blok.length+" blok) — import di Observasi lewat Persiapan → Import dari AgroCore.");
+    };
     ACTIONS.terimaUpdate = function(){
       ui.importFrom = ui.screen;
       $("fileUpdate").click();
@@ -7366,6 +7402,7 @@
         '<button data-act="backupUnduh"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Download Backup Sekarang (JSON lengkap)</b><span class="sub">Unduh semua data: master, pengingat, observasi, pengingat & rekomendasi pemupukan, analisis, laporan, biaya</span></span></button>'+
         '<button data-act="restoreBackup"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Restore dari File</b><span class="sub">Pilih file backup/update, pratinjau, lalu gabung atau ganti total</span></span></button>'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update Data Agronomis</b><span class="sub">Satu file JSON ber-checksum untuk dikirim (mis. via WhatsApp) — tanpa akun/log</span></span></button>'+
+        '<button data-act="eksporIdentitasObservasi"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Ekspor Identitas untuk Observasi</b><span class="sub">'+(ctxValid() ? "Hanya identitas "+esc(ctxPelanggan().nama)+" / Kebun Estate "+esc(ctxKebun().nama)+" + "+ctxBlok().length+" blok ber-ID — tanpa pemupukan/LSU/biaya/log/akun" : "Pilih pelanggan dan kebun aktif dulu — hanya identitas ber-ID, tanpa pemupukan/LSU/biaya/log/akun")+'</span></span></button>'+
         '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pratinjau isi file, verifikasi checksum &amp; duplikat, lalu gabung atau ganti total</span></span></button>'+
         '</div>';
       h += '<div class="okbox"><b>Cakupan backup &amp; update:</b> master pelanggan–kebun–blok (+GPS), pengingat, riwayat observasi hasil import, LSU/SSU, rekomendasi &amp; pengingat pemupukan, katalog pupuk, laporan, dan biaya. Akun, password, sesi, dan log aktivitas <b>tidak</b> ikut file. Rencana kerja dan observasi lapangan adalah sistem sendiri — yang masuk ke sini hanya hasil import JSON observasi.</div>';
@@ -7664,6 +7701,7 @@
       }
       h += '<h2 class="sec">Data &amp; Update</h2><div class="menu">'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update</b><span class="sub">Unduh data agronomis sebagai satu file JSON ber-checksum</span></span></button>'+
+        '<button data-act="eksporIdentitasObservasi"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Ekspor Identitas untuk Observasi</b><span class="sub">'+(valid ? "Identitas "+esc(pAktif.nama)+" / Kebun Estate "+esc(ctxKebun().nama)+" + "+ctxBlok().length+" blok ber-ID — import di Observasi lewat Persiapan" : "Pilih pelanggan dan kebun aktif dulu — file identitas ber-ID untuk diimpor ke Observasi")+'</span></span></button>'+
         '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pilih file JSON, pratinjau, lalu terima atau tolak</span></span></button>'+
         '<button data-act="bukaModul" data-screen="backup"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Backup &amp; Keamanan</b><span class="sub">'+((s ? s.backupWarn : backupPerlu())?"Pengingat backup: ada perubahan belum dibackup manual":"Manual: "+(data.meta.lastBackup?fmtWaktu(data.meta.lastBackup):"belum pernah")+" · otomatis: "+(data.meta.lastAutoBackup?fmtWaktu(data.meta.lastAutoBackup):"belum ada"))+'</span></span></button>'+
         '<button data-act="gantiKonteks"><span class="ic">'+ICON.gedung+'</span><span class="tx"><b>Ganti Pelanggan / Kebun</b><span class="sub">Kembali ke pemilihan konteks</span></span></button>'+
@@ -7828,20 +7866,5 @@
   <!-- Akhir dokumen asli: satu-satunya penutup body/html mentah di file ini.
        String HTML generate di dalam script memakai penutup ter-escape. -->
   <script>
-if('serviceWorker' in navigator){
- let refreshing=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload();}});
- window.addEventListener('load',async()=>{
-  try{
-   const reg=await navigator.serviceWorker.register('sw.js');
-   const check=()=>reg.update().catch(()=>{});
-   check(); setInterval(check,60000);
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
-   reg.addEventListener('updatefound',()=>{
-    const worker=reg.installing;
-    if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)worker.postMessage({type:'SKIP_WAITING'});});
-   });
-  }catch(e){}
- });
-}
+if('serviceWorker' in navigator){let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload();}});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js');const check=()=>reg.update().catch(()=>{});check();setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'});});});}catch(e){}});}
 </script></body></html>

@@ -1081,6 +1081,25 @@
       var p = ctxPelanggan(), k = ctxKebun();
       return !!(p && k && k.pelangganId===p.id);
     }
+    /* Konteks parsial (pelanggan sudah terpilih, kebun belum) BUKAN konteks
+       kosong: langkah terakhir user adalah Pilih Perkebunan, bukan kembali
+       ke Pilih Pelanggan. Semua navigasi memakai tahap terakhir ini supaya
+       menekan Lainnya / bottom nav tidak terasa me-reset konteks. */
+    function layarKonteksTerakhir(){
+      if(ctxValid()) return "beranda";
+      if(ctxPelanggan()) return "pilihKebun";
+      return "pilihPelanggan";
+    }
+    function layarBelumKonteks(){
+      return ctxPelanggan() ? SCREENS.pilihKebun() : SCREENS.pilihPelanggan();
+    }
+    /* Buang hanya ID konteks yang sudah tidak ada / tidak cocok; pelanggan
+       terpilih yang masih ada tidak pernah ikut terhapus. */
+    function bersihkanCtxBasi(){
+      if(ui.ctx.pelangganId && !ctxPelanggan()){ ui.ctx.pelangganId = null; ui.ctx.kebunId = null; }
+      var k = ctxKebun();
+      if(ui.ctx.kebunId && (!k || k.pelangganId!==ui.ctx.pelangganId)) ui.ctx.kebunId = null;
+    }
 
     /* ================== IKON ================== */
     function ic(paths, size){
@@ -1117,7 +1136,9 @@
     /* ================== KOMPONEN BERSAMA ================== */
     function ctxBarHtml(){
       var p = ctxPelanggan(), k = ctxKebun();
-      if(!p || !k) return "";
+      if(!p) return "";
+      if(!k) return '<div class="ctxbar"><div class="tx"><span>Pelanggan terpilih</span><b>'+esc(p.nama)+' · belum pilih kebun</b></div>'+
+        '<button data-act="lanjutKonteks">Lanjut</button></div>';
       return '<div class="ctxbar"><div class="tx"><span>Konteks aktif</span><b>'+esc(p.nama)+' · '+esc(k.nama)+'</b></div>'+
         '<button data-act="gantiKonteks">Ganti</button></div>';
     }
@@ -1208,6 +1229,7 @@
     SCREENS.confirm = confirmPage;
     var AFTER = {};
     var NAV_OF = {
+      pilihPelanggan:"beranda", pilihKebun:"beranda",
       beranda:"beranda", master:"master", detail:"master", kelolaPelanggan:"master", kelolaKebun:"master",
       formPelanggan:"master", formKebun:"master", formBlok:"master", formCatatan:"master", qrBlok:"master", riwayatBlok:"master",
       pengingat:"pengingat", formPengingat:"pengingat", accPengingat:"pengingat",
@@ -1222,10 +1244,22 @@
       kelolaPengguna:"lainnya", formPengguna:"lainnya",
       previewImport:"lainnya", previewRestore:"lainnya", confirm:"beranda"
     };
+    /* Layar modul yang butuh konteks penuh (pelanggan + kebun). Lainnya,
+       Backup, Info Login, Log, dan form pelanggan/kebun sengaja TIDAK ada
+       di daftar ini: semuanya tetap bisa dibuka sebelum kebun dipilih. */
+    var BUTUH_KONTEKS = ["beranda","master","detail","kelolaKebun","formBlok","formCatatan",
+      "qrBlok","riwayatBlok","pengingat","formPengingat","accPengingat","observasi",
+      "importObs","riwayatObs","pemupukan","formRencana","formRealisasi","generatePemupukan",
+      "analisis","formLsu","formSsu","evalGenerate","katalog","formPupuk","program",
+      "formProgram","detailProgram","rekomendasi","laporan","laporanPreview","biaya"];
     function go(screen, params){
       if(!currentUser() && screen!=="login") screen = "login";
       if((screen==="kelolaPengguna" || screen==="formPengguna") &&
          !(currentUser() && currentUser().jabatan==="Admin")) screen = "infoLogin";
+      /* Belum ada kebun aktif: lanjutkan tahap terakhir (Pilih Perkebunan
+         untuk pelanggan terpilih), jangan lempar balik ke Pilih Pelanggan
+         dan jangan hapus konteks pelanggan yang sudah dipilih. */
+      if(BUTUH_KONTEKS.indexOf(screen)>=0 && !ctxValid()) screen = layarKonteksTerakhir();
       ui.screen = screen;
       ui.params = params || {};
       render();
@@ -1234,10 +1268,16 @@
     function render(){
       var fn = SCREENS[ui.screen] || SCREENS.beranda;
       $("screen").innerHTML = '<div class="screen">' + fn() + '</div>';
-      var noNav = (ui.screen==="login" || ui.screen==="pilihPelanggan" || ui.screen==="pilihKebun");
+      /* Bottom nav tetap tampil selama memilih pelanggan/kebun supaya
+         Lainnya (Info Login/Log/Backup) selalu bisa dibuka di tengah alur. */
+      var noNav = (ui.screen==="login");
       $("bottomNav").classList.toggle("hidden", noNav);
       $("main").classList.toggle("nonnav", noNav);
       var navName = NAV_OF[ui.screen] || "beranda";
+      if((ui.screen==="formPelanggan" || ui.screen==="formKebun") && ui.form){
+        if(ui.form.from==="lainnya") navName = "lainnya";
+        else if(ui.form.from==="pilihPelanggan" || ui.form.from==="pilihKebun") navName = "beranda";
+      }
       document.querySelectorAll("#bottomNav button").forEach(function(b){
         b.classList.toggle("on", b.dataset.screen===navName);
       });
@@ -1276,9 +1316,23 @@
     var INPUTS = {};
 
     ACTIONS.nav = function(d){
-      if(!ctxValid()){ go("pilihPelanggan"); return; }
+      /* Lainnya selalu bisa dibuka — termasuk sebelum kebun dipilih —
+         dan tidak mengubah konteks pelanggan/kebun aktif sama sekali. */
+      if(d.screen==="lainnya"){ go("lainnya"); return; }
+      if(!ctxValid()){
+        var pNav = ctxPelanggan();
+        toast(pNav
+          ? "Pelanggan "+pNav.nama+" sudah terpilih — tambah/pilih kebunnya dulu untuk membuka menu ini."
+          : "Pilih pelanggan dulu, lalu perkebunan.");
+        go(layarKonteksTerakhir());
+        return;
+      }
       go(d.screen);
     };
+    /* Kembali ke tahap konteks terakhir: Beranda bila lengkap, Pilih
+       Perkebunan bila pelanggan terpilih tapi kebun belum, Pilih Pelanggan
+       bila belum ada yang dipilih. */
+    ACTIONS.lanjutKonteks = function(){ go(layarKonteksTerakhir()); };
     ACTIONS.back = function(d){ go(d.to || "beranda", ui.params && ui.params.backParams ? ui.params.backParams : {}); };
     ACTIONS.gantiKonteks = function(){ go("pilihPelanggan"); };
     ACTIONS.confirmCancel = function(){
@@ -1332,6 +1386,7 @@
         u.nama+" ("+u.jabatan+") masuk dari "+authStore.session.device+".",
         {pelanggan:"", kebun:""});
       toast("Selamat datang, "+u.panggilan+" — masuk sebagai "+u.jabatan+".");
+      ui.ctx = {pelangganId:null, kebunId:null};
       go("pilihPelanggan");
     }
     ACTIONS.loginMasuk = function(){ doLogin(); };
@@ -1679,6 +1734,13 @@
         h += '<div class="btnrow" style="margin-top:2px;"><button class="btn" data-act="terimaUpdate">Terima Update</button>'+
              '<button class="btn" data-act="restoreBackup">Restore Backup</button></div>';
       } else {
+        var pTerpilih = ctxPelanggan();
+        if(pTerpilih && !ctxValid()){
+          h += emptyCard("Lanjut: "+pTerpilih.nama+" sudah terpilih",
+            "Pelanggan ini sudah terpilih, tinggal tambah/pilih kebunnya. Menekan Lainnya atau menu bawah tidak menghapus pilihan ini.",
+            kebunOfPelanggan(pTerpilih.id).length ? "Lanjut Pilih Perkebunan" : "Lanjut Tambah Kebun Pertama",
+            "lanjutKonteks");
+        }
         h += '<h2 class="sec">Pelanggan <span class="count">'+data.pelanggan.length+' pelanggan</span></h2>';
         h += data.pelanggan.map(function(p){
           var kb = kebunOfPelanggan(p.id);
@@ -1688,7 +1750,8 @@
           return '<button class="pickcard" data-act="pilihPelanggan" data-id="'+p.id+'">'+
             '<span class="ic">'+esc(initials(p.nama))+'</span>'+
             '<span class="t"><b>'+esc(p.nama)+'</b><span>'+kb.length+' kebun · '+bl.length+' blok · '+fmtHa(luas)+' ha'+(p.status && p.status!=="Aktif" ? ' · '+esc(p.status) : '')+'</span></span>'+
-            (terakhir ? '<span class="pill sage">Terakhir dipakai</span>' : '')+
+            (ui.ctx.pelangganId===p.id ? '<span class="pill tm">Terpilih</span>'
+              : terakhir ? '<span class="pill sage">Terakhir dipakai</span>' : '')+
             '<span class="chev">'+ICON.chev+'</span></button>';
         }).join("");
         h += '<button class="btn wide" data-act="tambahPelanggan">'+ICON.plus+' Pelanggan Baru</button>';
@@ -1703,6 +1766,7 @@
     ACTIONS.pilihPelanggan = function(d){
       ui.ctx.pelangganId = d.id;
       ui.ctx.kebunId = null;
+      saveCtx();
       var p = pelangganById(d.id);
       addLog("Konteks", "Pilih pelanggan", "Pelanggan aktif: "+(p?p.nama:d.id)+".", {kebun:""});
       go("pilihKebun");
@@ -1712,11 +1776,11 @@
       if(!p) return SCREENS.pilihPelanggan();
       var kb = kebunOfPelanggan(p.id);
       var h = heroHtml({back:"pilihPelanggan", backLabel:"Pilih Pelanggan", title:"Pilih Perkebunan",
-        sub:p.nama + " — pilih kebun yang akan dikerjakan. Semua modul hanya menampilkan data kebun ini."});
+        sub:p.nama + " — pilih kebun yang akan dikerjakan. Semua modul hanya menampilkan data kebun ini.", ctx:true});
       h += '<div class="wrap">';
       if(kb.length===0){
         h += emptyCard("Belum ada kebun",
-          "Pelanggan ini belum punya kebun. Tambahkan kebun pertama, lalu blok-bloknya di Master.",
+          p.nama+" belum punya kebun. Tambahkan kebun pertama — setelah tersimpan kamu langsung masuk Beranda dengan konteks "+p.nama+".",
           "Tambah Kebun Pertama", "tambahKebun");
       } else {
         h += '<h2 class="sec">Perkebunan <span class="count">'+kb.length+' kebun</span></h2>';
@@ -1825,7 +1889,7 @@
       return data.pengingat.filter(function(r){ return r.blokId && ids.indexOf(r.blokId)>=0; });
     }
     SCREENS.beranda = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var hJam = new Date().getHours();
       var salam = hJam<11 ? "Selamat pagi" : hJam<15 ? "Selamat siang" : hJam<19 ? "Selamat sore" : "Selamat malam";
       var bl = ctxBlok();
@@ -1883,7 +1947,7 @@
         '<span class="pill '+(st==="TM"?"tm":"tbm")+'">'+st+'</span></div>'+extra+'</button>';
     }
     SCREENS.master = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var bl = ctxBlok();
       var q = ui.masterSearch.trim().toLowerCase();
       var list = bl.filter(function(b){ return !q || b.kode.toLowerCase().indexOf(q)>=0 || ("blok "+b.kode).toLowerCase().indexOf(q)>=0; });
@@ -1936,7 +2000,8 @@
     ACTIONS.editPelanggan = function(d){ ui.form = {from:"kelolaPelanggan"}; go("formPelanggan", {id:d.id}); };
     SCREENS.formPelanggan = function(){
       var p = ui.params.id ? pelangganById(ui.params.id) : null;
-      var back = (ui.form && ui.form.from==="pilihPelanggan") ? "pilihPelanggan" : "kelolaPelanggan";
+      var back = (ui.form && ui.form.from==="pilihPelanggan") ? "pilihPelanggan"
+        : (ui.form && ui.form.from==="lainnya") ? "lainnya" : "kelolaPelanggan";
       var body =
         fieldHtml("Nama pelanggan", '<input id="fNama" placeholder="Mis. PT Contoh Sejahtera" value="'+esc(p?p.nama:"")+'">') +
         '<div class="grid2">' +
@@ -1946,7 +2011,7 @@
         fieldHtml("Status", '<select id="fStatus">'+["Aktif","Nonaktif"].map(function(s){ return '<option'+(p&&p.status===s?" selected":"")+'>'+s+'</option>'; }).join("")+'</select>') +
         (p ? '<div class="previewbox"><b>ID pelanggan: '+esc(p.id)+'</b><br><span class="muted">ID dibuat otomatis dan tidak berubah.</span></div>'
            : '<div class="previewbox"><b>ID pelanggan dibuat otomatis</b> dari inisial nama, mis. PT Sawit Contoh Lestari → SCL. Tidak akan ganda.</div>');
-      return formPage({back:back, backLabel: back==="pilihPelanggan" ? "Pilih Pelanggan" : "Kelola Pelanggan",
+      return formPage({back:back, backLabel: back==="pilihPelanggan" ? "Pilih Pelanggan" : back==="lainnya" ? "Lainnya" : "Kelola Pelanggan",
         title: p ? "Edit Pelanggan" : "Pelanggan Baru",
         sub: p ? p.nama : "Langkah pertama sebelum membuat kebun dan blok.",
         body:body, saveAct:"simpanPelanggan", saveLabel: p ? "Simpan Perubahan" : "Tambah Pelanggan"});
@@ -1965,10 +2030,21 @@
           kontak:$("fKontak").value.trim(), telepon:$("fTelepon").value.trim(), status:$("fStatus").value};
         data.pelanggan.push(np); save();
         addLog("Data", "Tambah pelanggan", "Pelanggan baru "+nama+" ditambahkan (ID "+np.id+").", {pelanggan:nama, kebun:""});
-        toast("Pelanggan "+nama+" ditambahkan (ID "+np.id+").");
-        if(ui.form && ui.form.from==="pilihPelanggan"){
-          ui.ctx.pelangganId = np.id; ui.ctx.kebunId = null; go("pilihKebun");
-        } else go("kelolaPelanggan");
+        /* Pelanggan pertama (mis. setelah reset kosong) — atau pelanggan
+           baru saat belum ada konteks aktif — langsung terpilih dan lanjut
+           ke Pilih Perkebunan / tambah kebun pertama, dari layar mana pun
+           form ini dibuka. Menambah pelanggan lain saat konteks sudah
+           lengkap tetap kembali ke Kelola Pelanggan. */
+        var lanjutKebun = (ui.form && ui.form.from==="pilihPelanggan") ||
+          data.pelanggan.length===1 || !ctxPelanggan();
+        if(lanjutKebun){
+          ui.ctx.pelangganId = np.id; ui.ctx.kebunId = null; saveCtx();
+          toast("Pelanggan "+nama+" ditambahkan dan terpilih — lanjut tambah kebun pertama.");
+          go("pilihKebun");
+        } else {
+          toast("Pelanggan "+nama+" ditambahkan (ID "+np.id+").");
+          go("kelolaPelanggan");
+        }
       }
     };
     ACTIONS.hapusPelanggan = function(d){
@@ -1984,7 +2060,7 @@
         desc:"Pelanggan "+p.nama+" akan dihapus permanen. Pelanggan ini tidak punya kebun, jadi tidak ada data lain yang ikut hilang.",
         okLabel:"Ya, Hapus", onOk:function(){
           data.pelanggan = data.pelanggan.filter(function(x){ return x.id!==p.id; });
-          if(ui.ctx.pelangganId===p.id){ ui.ctx.pelangganId=null; ui.ctx.kebunId=null; }
+          if(ui.ctx.pelangganId===p.id){ ui.ctx.pelangganId=null; ui.ctx.kebunId=null; saveCtx(); }
           save(); addLog("Data", "Hapus pelanggan", "Pelanggan "+p.nama+" dihapus permanen.", {pelanggan:p.nama, kebun:""});
           toast("Pelanggan "+p.nama+" dihapus.");
           go(data.pelanggan.length ? "kelolaPelanggan" : "pilihPelanggan");
@@ -1993,7 +2069,7 @@
 
     /* ---------- Kelola kebun ---------- */
     SCREENS.kelolaKebun = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var p = ctxPelanggan();
       var kb = kebunOfPelanggan(p.id);
       var h = heroHtml({back:"master", backLabel:"Master Perkebunan", title:"Kelola Kebun",
@@ -2030,7 +2106,8 @@
     ACTIONS.editKebun = function(d){ ui.form = {from:"kelolaKebun"}; go("formKebun", {id:d.id}); };
     SCREENS.formKebun = function(){
       var k = ui.params.id ? kebunById(ui.params.id) : null;
-      var back = (ui.form && ui.form.from==="pilihKebun") ? "pilihKebun" : "kelolaKebun";
+      var back = (ui.form && ui.form.from==="pilihKebun") ? "pilihKebun"
+        : (ui.form && ui.form.from==="lainnya") ? "lainnya" : "kelolaKebun";
       var pelId = k ? k.pelangganId : (ui.ctx.pelangganId || (data.pelanggan[0]||{}).id);
       var body =
         fieldHtml("Pelanggan", '<select id="fPel">'+data.pelanggan.map(function(p){ return '<option value="'+p.id+'"'+(p.id===pelId?" selected":"")+'>'+esc(p.nama)+'</option>'; }).join("")+'</select>') +
@@ -2046,7 +2123,7 @@
         '</div>' +
         (k ? '<div class="previewbox"><b>ID kebun: '+esc(k.id)+'</b><br><span class="muted">ID dibuat otomatis dari ID pelanggan + inisial kebun.</span></div>'
            : '<div class="previewbox"><b>ID kebun dibuat otomatis</b> dari ID pelanggan + inisial nama kebun, mis. SCL-SF. Tidak akan ganda.</div>');
-      return formPage({back:back, backLabel: back==="pilihKebun" ? "Pilih Perkebunan" : "Kelola Kebun",
+      return formPage({back:back, backLabel: back==="pilihKebun" ? "Pilih Perkebunan" : back==="lainnya" ? "Lainnya" : "Kelola Kebun",
         title: k ? "Edit Kebun" : "Kebun Baru",
         sub: k ? ("Kebun Estate "+k.nama) : "Estate baru di bawah pelanggan yang dipilih.",
         body:body, saveAct:"simpanKebun", saveLabel: k ? "Simpan Perubahan" : "Tambah Kebun"});
@@ -2060,8 +2137,10 @@
         kabupaten:$("fKab").value.trim(), provinsi:$("fProv").value.trim(),
         luasTBM:round2(parseFloat($("fLuasTBM").value)||0), luasTM:round2(parseFloat($("fLuasTM").value)||0)};
       var k = ui.params.id ? kebunById(ui.params.id) : null;
+      var ctxSebelumValid = ctxValid();
       if(k){
         Object.assign(k, vals); save();
+        if(ui.ctx.kebunId===k.id){ ui.ctx.pelangganId = pelId; saveCtx(); }
         addLog("Data", "Edit kebun", "Kebun Estate "+nama+" diperbarui.",
           {pelanggan:(pelangganById(pelId)||{}).nama||"", kebun:"Kebun Estate "+nama});
         toast("Kebun Estate "+nama+" tersimpan.");
@@ -2071,10 +2150,17 @@
         data.kebun.push(nk); save();
         addLog("Data", "Tambah kebun", "Kebun Estate "+nama+" ditambahkan (ID "+nk.id+").",
           {pelanggan:(pelangganById(pelId)||{}).nama||"", kebun:"Kebun Estate "+nama});
-        toast("Kebun Estate "+nama+" ditambahkan (ID "+nk.id+").");
-        if(ui.form && ui.form.from==="pilihKebun"){
-          ui.ctx.pelangganId = pelId; ui.ctx.kebunId = nk.id; saveCtx(); go("beranda");
-        } else go("kelolaKebun");
+        /* Kebun pertama untuk pelanggan terpilih (konteks belum lengkap)
+           langsung menjadi kebun aktif dan masuk Beranda. Menambah kebun
+           lain saat konteks sudah lengkap tetap di Kelola Kebun. */
+        if((ui.form && ui.form.from==="pilihKebun") || !ctxSebelumValid){
+          ui.ctx.pelangganId = pelId; ui.ctx.kebunId = nk.id; saveCtx();
+          toast("Kebun Estate "+nama+" ditambahkan dan aktif — selamat datang di Beranda.");
+          go("beranda");
+        } else {
+          toast("Kebun Estate "+nama+" ditambahkan (ID "+nk.id+").");
+          go("kelolaKebun");
+        }
       }
     };
     ACTIONS.hapusKebun = function(d){
@@ -2093,7 +2179,7 @@
           save(); addLog("Data", "Hapus kebun", "Kebun Estate "+k.nama+" dihapus permanen.",
             {pelanggan:(pelangganById(k.pelangganId)||{}).nama||"", kebun:"Kebun Estate "+k.nama});
           toast("Kebun Estate "+k.nama+" dihapus.");
-          if(ui.ctx.kebunId===k.id){ ui.ctx.kebunId=null; go("pilihKebun"); }
+          if(ui.ctx.kebunId===k.id){ ui.ctx.kebunId=null; saveCtx(); go("pilihKebun"); }
           else go("kelolaKebun");
         }});
     };
@@ -2112,7 +2198,11 @@
     }
     ACTIONS.tambahBlok = function(){
       if(data.pelanggan.length===0){ toast("Tambahkan pelanggan dulu sebelum membuat blok."); ACTIONS.tambahPelanggan(); return; }
-      if(!ctxValid()){ toast("Pilih pelanggan dan kebun dulu."); go("pilihPelanggan"); return; }
+      if(!ctxValid()){
+        toast(ctxPelanggan() ? "Tambah/pilih kebun untuk "+ctxPelanggan().nama+" dulu sebelum membuat blok."
+                             : "Pilih pelanggan dan kebun dulu.");
+        go(layarKonteksTerakhir()); return;
+      }
       ui.form = {from:ui.screen};
       go("formBlok", {});
     };
@@ -2526,7 +2616,7 @@
       return html;
     }
     SCREENS.pengingat = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var all = pengingatCtx();
       var filters = [["semua","Semua"],["baru","Baru"],["diproses","Diproses"],["terlambat","Terlambat"],["selesai","Selesai"]];
       var list = all.filter(function(r){ return ui.pengFilter==="semua" || r.status===ui.pengFilter; });
@@ -2659,7 +2749,7 @@
         hama:"Nihil", hamaKet:"kumbang tanduk 0", tanggal:"—", status:"belum", selesaiCatatan:0, totalCatatan:0};
     }
     SCREENS.observasi = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var bl = ctxBlok();
       var q = ui.obsSearch.trim().toLowerCase();
       var list = bl.filter(function(b){
@@ -3029,7 +3119,7 @@
       }).join("");
     }
     SCREENS.pemupukan = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var semua = rencanaCtx();
       var ymIni = ymHariIni(), ymDepan = ymBulanDepan();
       var q = ui.pupSearch.trim().toLowerCase();
@@ -3648,7 +3738,7 @@
       return h + '</article>';
     }
     SCREENS.generatePemupukan = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       if(!ui.gen.pelangganId || !pelangganById(ui.gen.pelangganId) ||
          !ui.gen.kebunId || !kebunById(ui.gen.kebunId) ||
          kebunById(ui.gen.kebunId).pelangganId!==ui.gen.pelangganId) genInit();
@@ -3699,7 +3789,7 @@
       return h + '</div>';
     };
     ACTIONS.genBuka = function(){
-      if(!ctxValid()){ go("pilihPelanggan"); return; }
+      if(!ctxValid()){ go(layarKonteksTerakhir()); return; }
       genInit();
       go("generatePemupukan");
     };
@@ -4225,7 +4315,7 @@
       return parts.length ? parts.join(" · ") : "Kadar belum diisi";
     }
     SCREENS.katalog = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var q = ui.katalogSearch.trim().toLowerCase();
       var list = data.pupuk.filter(function(p){
         if(ui.katalogFilter!=="semua" && p.kategori!==ui.katalogFilter) return false;
@@ -4367,7 +4457,7 @@
       return "belum dikirim ke lab";
     }
     SCREENS.analisis = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var tab = ui.analisisTab || "lsu";
       var h = heroHtml({crumb:"AgroCore · Analisis Hara", title:"Analisis Hara", ctx:true});
       h += '<div class="wrap">';
@@ -5351,7 +5441,7 @@
       }).join(" · ");
     }
     SCREENS.program = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var list = programCtx();
       var ymDepan = ymBulanDepan();
       var h = heroHtml({crumb:"AgroCore · Rekomendasi Pemupukan", title:"Rekomendasi Pemupukan",
@@ -6070,7 +6160,7 @@
         nonTkksKg:round2(totalKg-tkksKg), nonTkksKarung:totalKarung-tkksKarung};
     }
     SCREENS.rekomendasi = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var rek = rekomendasiData(ui.rekTahun, ui.rekBulan);
       if(rek.aplikasi===0 && !ui.rekTouched){
         /* Bulan berjalan kosong: lompat ke bulan terdekat yang ada jadwalnya di tahun ini */
@@ -6174,7 +6264,7 @@
         totalPelanggan:round2(totalPelanggan)};
     }
     SCREENS.biaya = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       var b = biayaData();
       var luasKebun = ctxBlok().reduce(function(a,x){ return a+x.luas; },0);
       var h = heroHtml({crumb:"AgroCore · Biaya", title:"Estimasi Biaya",
@@ -6338,7 +6428,7 @@
         '<\/body><\/html>';
     }
     SCREENS.laporan = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
+      if(!ctxValid()) return layarBelumKonteks();
       if(!ui.lapPeriode) ui.lapPeriode = BULAN[ui.rekBulan-1]+" "+ui.rekTahun;
       var siap = kesiapanLaporan(ui.lapJenis);
       var wajibBelum = siap.filter(function(it){ return it.wajib && !it.ok; });
@@ -6558,14 +6648,9 @@
     }
     function setelahDataBerubah(pesan){
       save();
-      if(!ctxValid()){
-        ui.ctx.pelangganId = null; ui.ctx.kebunId = null;
-        toast(pesan);
-        go("pilihPelanggan");
-      } else {
-        toast(pesan);
-        go("beranda");
-      }
+      bersihkanCtxBasi(); saveCtx();
+      toast(pesan);
+      go(layarKonteksTerakhir());
     }
     ACTIONS.kirimUpdate = function(){
       addLog("Backup", "Kirim update", "File AgroCore_Update.json diunduh untuk dikirim (semua data, tanpa akun/sesi/log login).");
@@ -6678,11 +6763,12 @@
       return masalah;
     }
     SCREENS.backup = function(){
-      if(!ctxValid() && data.pelanggan.length>0) return SCREENS.pilihPelanggan();
+      /* Backup/restore tetap bisa dibuka sebelum kebun dipilih (mis. dari
+         Lainnya setelah reset + tambah pelanggan pertama). */
       var masalah = healthCheck();
       var totalData = KOLEKSI.reduce(function(a,k){ return a+data[k].length; },0);
       var h = heroHtml({crumb:"AgroCore · Keamanan", title:"Backup & Keamanan",
-        sub:"Cadangkan semua data ke file JSON dan periksa kesehatan database lokal.", ctx:ctxValid()});
+        sub:"Cadangkan semua data ke file JSON dan periksa kesehatan database lokal.", ctx:true});
       h += '<div class="wrap">';
       if(backupPerlu()){
         h += '<div class="warnbox"><b>Data belum dibackup.</b> '+
@@ -6785,7 +6871,7 @@
           data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Restore (ganti total)",
             keterangan:p.namaFile});
           ui.pendingRestore = null;
-          ui.ctx.pelangganId = null; ui.ctx.kebunId = null;
+          ui.ctx.pelangganId = null; ui.ctx.kebunId = null; saveCtx();
           save();
           addLog("Backup", "Restore backup (ganti total)", "Semua data diganti persis dengan isi file "+p.namaFile+".", {pelanggan:"", kebun:""});
           toast("Restore ganti total selesai — data kembali seperti isi file backup.");
@@ -6795,11 +6881,34 @@
 
     /* ================== LAINNYA & RESET ================== */
     SCREENS.lainnya = function(){
-      if(!ctxValid()) return SCREENS.pilihPelanggan();
-      var s = moduleStats();
+      /* Lainnya TIDAK butuh konteks lengkap: Info Login, Log, Backup, dan
+         Terima Update harus bisa dibuka sebelum kebun dipilih, dan membuka
+         Lainnya tidak mengubah pelanggan/kebun yang sudah terpilih. */
+      var valid = ctxValid();
+      var pAktif = ctxPelanggan();
+      var s = valid ? moduleStats() : null;
       var uLogin = currentUser();
       var h = heroHtml({crumb:"AgroCore CBT 1 · Lainnya", title:"Lainnya", ctx:true, user:true});
       h += '<div class="wrap">';
+      if(!valid){
+        if(pAktif){
+          var kbAktif = kebunOfPelanggan(pAktif.id);
+          h += emptyCard("Pelanggan terpilih: "+pAktif.nama,
+            kbAktif.length
+              ? "Kebunnya belum dipilih. Pilihan pelanggan ini tetap tersimpan selama kamu membuka Lainnya — lanjutkan kapan saja untuk memilih perkebunan."
+              : "Kebun pertamanya belum dibuat. Pilihan pelanggan ini tetap tersimpan selama kamu membuka Lainnya — lanjutkan kapan saja untuk menambah kebun pertama.",
+            kbAktif.length ? "Kembali — Pilih Perkebunan" : "Kembali — Tambah Kebun Pertama",
+            "lanjutKonteks");
+        } else if(data.pelanggan.length===0){
+          h += emptyCard("Belum ada pelanggan",
+            "Data masih kosong. Tambahkan pelanggan pertama, lalu kebun pertamanya — setelah itu semua modul terbuka.",
+            "Tambah Pelanggan Pertama", "tambahPelanggan");
+        } else {
+          h += emptyCard("Belum ada pelanggan terpilih",
+            "Pilih pelanggan dulu, lalu perkebunan — semua modul akan mengikuti konteks yang dipilih.",
+            "Pilih Pelanggan", "lanjutKonteks");
+        }
+      }
       h += '<h2 class="sec">Akun &amp; Log</h2><div class="menu">' +
         '<button data-act="bukaInfoLogin"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Info Login</b><span class="sub">'+(uLogin ? esc(uLogin.nama)+" · "+esc(uLogin.jabatan)+" · login terakhir "+esc(fmtWaktu(authStore.lastLogin[uLogin.username])) : "Belum masuk")+'</span></span></button>' +
         (uLogin && uLogin.jabatan==="Admin"
@@ -6807,11 +6916,19 @@
         '<button data-act="bukaLog"><span class="ic">'+ICON.log+'</span><span class="tx"><b>Log Aktivitas</b><span class="sub">'+logStore.length+' catatan'+(logStore.length ? " · terakhir: "+esc(logStore[0].aksi)+" ("+esc(fmtWaktu(logStore[0].waktu))+")" : "")+'</span></span></button>' +
         '<button data-act="logout"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.keluar+'</span><span class="tx"><b>Keluar</b><span class="sub">Akhiri sesi login lokal di perangkat ini</span></span></button>' +
         '</div>';
-      h += '<h2 class="sec">Modul</h2>' + moduleMenuHtml();
+      if(valid){
+        h += '<h2 class="sec">Modul</h2>' + moduleMenuHtml();
+      } else {
+        h += '<h2 class="sec">Modul</h2>' + emptyCard("Modul terbuka setelah kebun dipilih",
+          pAktif
+            ? "Master, Pengingat, Observasi, dan modul lain mengikuti kebun aktif "+pAktif.nama+" — selesaikan dulu langkah kebunnya."
+            : "Master, Pengingat, Observasi, dan modul lain mengikuti pelanggan + kebun aktif — pilih konteksnya dulu.",
+          pAktif ? "Lanjut ke Perkebunan" : "Pilih Pelanggan", "lanjutKonteks");
+      }
       h += '<h2 class="sec">Data &amp; Update</h2><div class="menu">'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update</b><span class="sub">Unduh semua data sebagai file JSON</span></span></button>'+
         '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pilih file JSON, pratinjau, lalu terima atau tolak</span></span></button>'+
-        '<button data-act="bukaModul" data-screen="backup"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Backup &amp; Keamanan</b><span class="sub">'+(s.backupWarn?"Ada perubahan belum dibackup":"Backup, restore, validasi, audit duplikat")+'</span></span></button>'+
+        '<button data-act="bukaModul" data-screen="backup"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Backup &amp; Keamanan</b><span class="sub">'+((s ? s.backupWarn : backupPerlu())?"Ada perubahan belum dibackup":"Backup, restore, validasi, audit duplikat")+'</span></span></button>'+
         '<button data-act="gantiKonteks"><span class="ic">'+ICON.gedung+'</span><span class="tx"><b>Ganti Pelanggan / Kebun</b><span class="sub">Kembali ke pemilihan konteks</span></span></button>'+
         '<button data-act="resetData"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.reset+'</span><span class="tx"><b>Reset Data Demo</b><span class="sub">Hapus semua data sampai kosong — mulai lagi dari nol</span></span></button>'+
         '</div>';
@@ -6955,7 +7072,11 @@
     });
 
     /* ================== INIT ================== */
-    go(currentUser() ? "pilihPelanggan" : "login");
+    if(currentUser() && lastCtx){
+      ui.ctx = {pelangganId:lastCtx.pelangganId || null, kebunId:lastCtx.kebunId || null};
+      bersihkanCtxBasi();
+    }
+    go(currentUser() ? layarKonteksTerakhir() : "login");
     </script>
   <!-- Akhir dokumen asli: satu-satunya penutup body/html mentah di file ini.
        String HTML generate di dalam script memakai penutup ter-escape. -->

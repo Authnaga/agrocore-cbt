@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>AgroCore CBT 1</title>
+    <title>AgroCore CBT 1 — Versi 1.1.0</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -510,6 +510,10 @@
        Semua modul mengikuti konteks pelanggan + kebun aktif.
        ============================================================ */
     var TAHUN_INI = new Date().getFullYear();
+    /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
+       di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
+    var APP_VERSION = "1.1.0";
+    var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     var PICS = ["Bu Rina","Pak Dedi","Bu Sari","Pak Andi"];
     var PIC_COLORS = {"Bu Rina":"#c96f2e","Pak Dedi":"#2e6da4","Bu Sari":"#7a4fa3","Pak Andi":"#3d7a4e"};
     var BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -537,7 +541,7 @@
         {id:"PLG2", nama:"CV Sumber Tani Fiktif", kontak:"Bu Sari (contoh)", telepon:"0812-0000-0002", status:"Aktif"}
       ];
       var kebun = [
-        {id:"KBN1", pelangganId:"PLG1", nama:"Sungai Fiktif", divisi:"Divisi 1", kabupaten:"Kab. Contoh", provinsi:"Provinsi Contoh", luasTBM:54.6, luasTM:281.1},
+        {id:"KBN1", pelangganId:"PLG1", nama:"Sungai Fiktif", divisi:"Divisi 1", kabupaten:"Kab. Contoh", provinsi:"Provinsi Contoh", luasTBM:54.6, luasTM:306.8},
         {id:"KBN2", pelangganId:"PLG1", nama:"Bukit Contoh", divisi:"Divisi 2", kabupaten:"Kab. Contoh", provinsi:"Provinsi Contoh", luasTBM:36.5, luasTM:48.3},
         {id:"KBN3", pelangganId:"PLG2", nama:"Muara Contoh", divisi:"Divisi 1", kabupaten:"Kab. Fiktif", provinsi:"Provinsi Contoh", luasTBM:0, luasTM:36.4}
       ];
@@ -595,7 +599,7 @@
         pupuk:defaultPupuk(), rencana:defaultRencana(),
         lsu:defaultLsu(), ssu:defaultSsu(), program:defaultProgram(), laporan:defaultLaporan(),
         biaya:{aplikasiPerHa:350000, angkutPerKg:150}, genCatatan:{},
-        backupLog:[], meta:{lastBackup:null, lastChange:nowIso},
+        backupLog:[], meta:{lastBackup:null, lastAutoBackup:null, autoBackupGagal:null, lastChange:nowIso},
         counter:{pelanggan:2, kebun:3, blok:24, pengingat:5, pupuk:8, rencana:7, lsu:6, ssu:4, program:1, laporan:2}
       };
     }
@@ -662,7 +666,7 @@
     function emptyData(){
       return {pelanggan:[], kebun:[], blok:[], pengingat:[], catatan:{}, observasi:{}, obsRiwayat:{}, evaluasi:{},
         obsUpdate:null, pupuk:[], rencana:[], lsu:[], ssu:[], program:[], laporan:[],
-        biaya:{aplikasiPerHa:0, angkutPerKg:0}, genCatatan:{}, backupLog:[], meta:{lastBackup:null, lastChange:null},
+        biaya:{aplikasiPerHa:0, angkutPerKg:0}, genCatatan:{}, backupLog:[], meta:{lastBackup:null, lastAutoBackup:null, autoBackupGagal:null, lastChange:null},
         counter:{pelanggan:0, kebun:0, blok:0, pengingat:0, pupuk:0, rencana:0, lsu:0, ssu:0, program:0, laporan:0}};
     }
 
@@ -678,7 +682,11 @@
       if(!isObj(d.biaya)) d.biaya = {aplikasiPerHa:350000, angkutPerKg:150};
       if(typeof d.biaya.aplikasiPerHa!=="number") d.biaya.aplikasiPerHa = 350000;
       if(typeof d.biaya.angkutPerKg!=="number") d.biaya.angkutPerKg = 150;
-      if(!isObj(d.meta)) d.meta = {lastBackup:null, lastChange:null};
+      if(!isObj(d.meta)) d.meta = {lastBackup:null, lastAutoBackup:null, autoBackupGagal:null, lastChange:null};
+      if(d.meta.lastBackup===undefined) d.meta.lastBackup = null;
+      if(d.meta.lastAutoBackup===undefined) d.meta.lastAutoBackup = null;
+      if(d.meta.autoBackupGagal===undefined) d.meta.autoBackupGagal = null;
+      if(d.meta.lastChange===undefined) d.meta.lastChange = null;
       d.pelanggan.forEach(function(p){ if(p.kontak==null) p.kontak=""; if(p.telepon==null) p.telepon=""; if(!p.status) p.status="Aktif"; });
       d.kebun.forEach(function(k){
         if(k.divisi==null) k.divisi=""; if(k.kabupaten==null) k.kabupaten=""; if(k.provinsi==null) k.provinsi="";
@@ -869,12 +877,54 @@
       loginUser:"", loginPass:"", loginShowPw:false, loginError:"",
       infoBack:"lainnya", logBack:"lainnya",
       logSearch:"", logUser:"semua", logJenis:"semua",
-      pendingImport:null, pendingObs:null, pendingRestore:null, importFrom:"beranda"
+      pendingImport:null, pendingObs:null, pendingRestore:null, importFrom:"beranda",
+      updateStatus:null, updateChecking:false
     };
     function save(silent){
       if(!silent){ data.meta.lastChange = new Date().toISOString(); }
-      try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); return true; }
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
       catch(e){ return false; }
+      if(!silent) maybeAutoBackup();
+      return true;
+    }
+    /* ---------- Backup otomatis berkala (snapshot lokal) ----------
+       Snapshot lengkap disimpan di perangkat ini maksimal 1x per 24 jam
+       saat data berubah, plus dicek tiap 30 menit selama aplikasi terbuka.
+       Ini jaring pengaman lokal SAJA: kalau browser dibersihkan / ganti HP,
+       snapshot ikut hilang — file backup manual di luar HP tetap wajib. */
+    var AUTO_BACKUP_KEY = "agrocore-mobile-autobackup-v1";
+    var AUTO_BACKUP_INTERVAL_MS = 24*60*60*1000;
+    var autoBackupSedang = false;
+    function snapshotOtomatis(paksa){
+      if(autoBackupSedang || isDataKosong()) return false;
+      var sekarang = Date.now();
+      var terakhir = data.meta.lastAutoBackup ? new Date(data.meta.lastAutoBackup).getTime() : 0;
+      if(!paksa && terakhir && (sekarang - terakhir) < AUTO_BACKUP_INTERVAL_MS) return false;
+      autoBackupSedang = true;
+      var iso = new Date(sekarang).toISOString();
+      try{
+        var snap = {dibuat:iso, versiAplikasi:APP_VERSION, payload:exportPayload("backup-otomatis")};
+        localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(snap));
+        data.meta.lastAutoBackup = iso;
+        data.meta.autoBackupGagal = null;
+        try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e2){}
+        autoBackupSedang = false;
+        return true;
+      }catch(e){
+        data.meta.autoBackupGagal = iso;
+        try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e3){}
+        autoBackupSedang = false;
+        return false;
+      }
+    }
+    function maybeAutoBackup(){ return snapshotOtomatis(false); }
+    function bacaSnapshotOtomatis(){
+      try{
+        var raw = localStorage.getItem(AUTO_BACKUP_KEY);
+        if(!raw) return null;
+        var obj = JSON.parse(raw);
+        return (obj && obj.payload) ? obj : null;
+      }catch(e){ return null; }
     }
     function saveCtx(){
       try{ localStorage.setItem(CTX_KEY, JSON.stringify(ui.ctx)); }catch(e){}
@@ -1072,6 +1122,44 @@
     function inCtxBlok(blokId){ return ctxBlokIds().indexOf(blokId)>=0; }
     function estateName(b){ var k = b ? kebunById(b.kebunId) : null; return k ? ("Kebun Estate " + k.nama) : ""; }
     function sphOf(b){ return b && b.luas>0 ? Math.ceil(b.populasi / b.luas) : 0; }
+    /* ---------- Validasi data ketat (dipakai semua form) ---------- */
+    function tanggalValid(iso){
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||""));
+      if(!m) return false;
+      var y=+m[1], mo=+m[2], d=+m[3];
+      if(mo<1 || mo>12 || d<1 || d>31) return false;
+      var dt = new Date(y, mo-1, d);
+      return dt.getFullYear()===y && dt.getMonth()===mo-1 && dt.getDate()===d;
+    }
+    function idSudahDipakai(list, id, excludeId){
+      return (list||[]).some(function(x){ return x.id===id && x.id!==excludeId; });
+    }
+    function luasKebunTercatat(k){
+      return k ? round2((Number(k.luasTBM)||0) + (Number(k.luasTM)||0)) : 0;
+    }
+    function totalLuasBlok(kebunId, excludeBlokId){
+      return round2(data.blok.filter(function(b){
+        return b.kebunId===kebunId && b.id!==excludeBlokId;
+      }).reduce(function(a,b){ return a+(Number(b.luas)||0); },0));
+    }
+    /* Total luas blok tidak boleh melebihi luas kebun tercatat (TBM+TM).
+       Mengembalikan pesan error spesifik, atau null bila lolos. */
+    function cekTotalLuasBlok(kebun, luasBlokIni, excludeBlokId){
+      if(!kebun) return "Kebun tidak ditemukan — pilih kebun dulu.";
+      var tercatat = luasKebunTercatat(kebun);
+      if(!(tercatat>0)){
+        return "Luas Kebun Estate "+kebun.nama+" belum dicatat (TBM + TM masih 0 ha). "+
+          "Isi luas TBM/TM kebun dulu lewat Edit Kebun supaya batas total luas blok bisa dicek.";
+      }
+      var lain = totalLuasBlok(kebun.id, excludeBlokId);
+      var total = round2(lain + (Number(luasBlokIni)||0));
+      if(total > tercatat + 0.005){
+        return "Total luas blok "+fmtHa(total)+" ha melebihi luas Kebun Estate "+kebun.nama+
+          " tercatat "+fmtHa(tercatat)+" ha (blok lain "+fmtHa(lain)+" ha + blok ini "+
+          fmtHa(luasBlokIni)+" ha). Kurangi luas blok ini, atau perbarui luas TBM/TM kebun bila catatan kebun yang berubah.";
+      }
+      return null;
+    }
     function umurOf(b){ return Math.max(0, TAHUN_INI - (b ? b.tahun : TAHUN_INI)); }
     function statusOf(b){ return umurOf(b) <= 4 ? "TBM" : "TM"; }
     function tahapOf(b){ return Math.max(1, Math.min(5, umurOf(b)+1)); }
@@ -1188,7 +1276,7 @@
       mataTutup: ic('<path d="M3 3l18 18"/><path d="M10.6 6c.5-.1.9-.1 1.4-.1 6 0 9.5 6.1 9.5 6.1a17.6 17.6 0 0 1-3.2 3.7M6.6 7.4A16.9 16.9 0 0 0 2.5 12S6 18.1 12 18.1c1.5 0 2.9-.4 4.1-1"/>')
     };
     var LEAF = '<svg class="leaf" viewBox="0 0 24 24" fill="#e9a13b"><path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16Z"/><path d="M4 20C9 14 13 10 19 5" stroke="#14432c" stroke-width="1.4" fill="none"/></svg>';
-    var BRAND = '<div class="brand"><span class="mark"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span>AgroCore CBT 1</div>';
+    var BRAND = '<div class="brand"><span class="mark"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span>AgroCore CBT 1 <span style="font-size:12.5px; font-weight:700; color:#cfdcc4;">'+APP_VERSION_LABEL+'</span></div>';
 
     /* ================== KOMPONEN BERSAMA ================== */
     function ctxBarHtml(){
@@ -1463,6 +1551,7 @@
         '<div class="login-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.7"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></div>' +
         '<div class="crumb">Sistem Perkebunan Sawit</div>' +
         '<h1>AgroCore CBT 1</h1>' +
+        '<div class="sub" style="font-weight:800; margin-bottom:4px;">'+APP_VERSION_LABEL+'</div>' +
         '<div class="sub">Masuk dulu, lalu pilih pelanggan dan perkebunan — semua modul mengikuti konteks yang dipilih.</div></div>';
       h += '<div class="wrap">';
       h += '<form id="loginForm" class="card formcard" autocomplete="on">';
@@ -1930,7 +2019,7 @@
         ["rekomendasi", ICON.keranjang, "Pembelian Pupuk", BULAN_SINGKAT[(s.rekBulanTampil||ui.rekBulan)-1]+" "+ui.rekTahun+": "+fmtKg(s.rekKg)+" kg · "+fmtInt(s.rekKarung)+" karung"],
         ["laporan", ICON.laporan, "Generate Laporan", s.laporan+" laporan tercatat"],
         ["biaya", ICON.biaya, "Estimasi Biaya", fmtRp(s.biayaTotal)+" kebutuhan kebun ini"],
-        ["backup", ICON.backup, "Backup & Keamanan", s.backupWarn ? "Ada perubahan belum dibackup" : "Data sudah dibackup"]
+        ["backup", ICON.backup, "Backup & Keamanan", s.backupWarn ? "Ada perubahan belum dibackup manual" : "Backup manual: "+(data.meta.lastBackup ? fmtWaktu(data.meta.lastBackup) : "belum pernah")]
       ];
       return '<div class="modgrid">' + mods.map(function(m){
         var amber = (m[0]==="backup" && s.backupWarn) ? " amber" : "";
@@ -1973,8 +2062,14 @@
           "Tambah Blok Pertama", "tambahBlok");
       }
       if(backupPerlu()){
-        h += '<div class="warnbox"><b>Data belum dibackup.</b> Ada perubahan sejak backup terakhir. '+
-          '<button class="btn" style="margin-top:9px; width:100%;" data-act="bukaModul" data-screen="backup">Buka Backup &amp; Keamanan</button></div>';
+        h += '<div class="warnbox"><b>Pengingat backup: data belum dibackup manual.</b> '+
+          (data.meta.lastBackup
+            ? 'Ada perubahan sejak backup manual terakhir ('+esc(fmtWaktu(data.meta.lastBackup))+'). '
+            : 'Belum pernah ada backup manual yang tercatat. ')+
+          'Snapshot otomatis lokal terakhir: <b>'+(data.meta.lastAutoBackup ? esc(fmtWaktu(data.meta.lastAutoBackup)) : 'belum ada')+
+          '</b> — snapshot itu hanya di HP ini dan tidak menggantikan file backup di luar HP.'+
+          '<div class="btnrow"><button class="btn solid" data-act="backupUnduh">Download Backup Sekarang</button>'+
+          '<button class="btn" data-act="bukaModul" data-screen="backup">Backup &amp; Keamanan</button></div></div>';
       }
       h += '<h2 class="sec">Aksi cepat</h2><div class="quick">'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span>Kirim Update</button>'+
@@ -2085,7 +2180,11 @@
         toast("Pelanggan "+nama+" tersimpan.");
         go("kelolaPelanggan");
       } else {
-        var np = {id:uniqueId(codeOf(nama), data.pelanggan), nama:nama,
+        var idPelBaru = uniqueId(codeOf(nama), data.pelanggan);
+        if(idSudahDipakai(data.pelanggan, idPelBaru, null)){
+          toast("ID pelanggan "+idPelBaru+" sudah dipakai — data tidak disimpan. Ubah sedikit nama pelanggan lalu coba lagi."); return;
+        }
+        var np = {id:idPelBaru, nama:nama,
           kontak:$("fKontak").value.trim(), telepon:$("fTelepon").value.trim(), status:$("fStatus").value};
         data.pelanggan.push(np); save();
         addLog("Data", "Tambah pelanggan", "Pelanggan baru "+nama+" ditambahkan (ID "+np.id+").", {pelanggan:nama, kebun:""});
@@ -2181,7 +2280,7 @@
         fieldHtml("Luas TM tercatat (ha)", '<input id="fLuasTM" type="number" step="0.01" min="0" inputmode="decimal" value="'+(k?k.luasTM:"0")+'">') +
         '</div>' +
         (k ? '<div class="previewbox"><b>ID kebun: '+esc(k.id)+'</b><br><span class="muted">ID dibuat otomatis dari ID pelanggan + inisial kebun.</span></div>'
-           : '<div class="previewbox"><b>ID kebun dibuat otomatis</b> dari ID pelanggan + inisial nama kebun, mis. SCL-SF. Tidak akan ganda.</div>');
+           : '<div class="previewbox"><b>ID kebun dibuat otomatis</b> dari ID pelanggan + inisial nama kebun, mis. SCL-SF. Tidak akan ganda.<br><span class="muted">Luas TBM + TM wajib lebih dari 0 ha — total luas blok tidak boleh melebihi luas kebun tercatat ini.</span></div>');
       return formPage({back:back, backLabel: back==="pilihKebun" ? "Pilih Perkebunan" : back==="lainnya" ? "Lainnya" : "Kelola Kebun",
         title: k ? "Edit Kebun" : "Kebun Baru",
         sub: k ? ("Kebun Estate "+k.nama) : "Estate baru di bawah pelanggan yang dipilih.",
@@ -2192,10 +2291,28 @@
       var pelId = $("fPel").value;
       if(!pelId){ toast("Pilih pelanggan dulu."); return; }
       if(!nama){ toast("Nama kebun wajib diisi."); return; }
+      var rawTBM = $("fLuasTBM").value, rawTM = $("fLuasTM").value;
+      if(String(rawTBM).trim()==="" || isNaN(parseFloat(rawTBM)) || parseFloat(rawTBM)<0){
+        toast("Luas TBM tercatat wajib diisi angka 0 ha atau lebih."); return;
+      }
+      if(String(rawTM).trim()==="" || isNaN(parseFloat(rawTM)) || parseFloat(rawTM)<0){
+        toast("Luas TM tercatat wajib diisi angka 0 ha atau lebih."); return;
+      }
+      var luasTBM = round2(parseFloat(rawTBM)), luasTM = round2(parseFloat(rawTM));
+      if(!(luasTBM + luasTM > 0)){
+        toast("Luas kebun tercatat (TBM + TM) wajib lebih dari 0 ha — isi luas TBM dan/atau TM kebun ini."); return;
+      }
+      var k = ui.params.id ? kebunById(ui.params.id) : null;
+      if(k){
+        var totalBlokKebun = totalLuasBlok(k.id, null);
+        if(round2(luasTBM + luasTM) < totalBlokKebun - 0.005){
+          toast("Luas kebun tercatat "+fmtHa(luasTBM + luasTM)+" ha lebih kecil dari total luas blok yang sudah ada "+
+            fmtHa(totalBlokKebun)+" ha. Total luas blok tidak boleh melebihi luas kebun — perbaiki luas TBM/TM, atau sesuaikan luas bloknya dulu."); return;
+        }
+      }
       var vals = {nama:nama, pelangganId:pelId, divisi:$("fDivisi").value.trim(),
         kabupaten:$("fKab").value.trim(), provinsi:$("fProv").value.trim(),
-        luasTBM:round2(parseFloat($("fLuasTBM").value)||0), luasTM:round2(parseFloat($("fLuasTM").value)||0)};
-      var k = ui.params.id ? kebunById(ui.params.id) : null;
+        luasTBM:luasTBM, luasTM:luasTM};
       var ctxSebelumValid = ctxValid();
       if(k){
         Object.assign(k, vals); save();
@@ -2205,7 +2322,11 @@
         toast("Kebun Estate "+nama+" tersimpan.");
         go("kelolaKebun");
       } else {
-        var nk = Object.assign({id:uniqueId(pelId+"-"+codeOf(nama), data.kebun)}, vals);
+        var idKebunBaru = uniqueId(pelId+"-"+codeOf(nama), data.kebun);
+        if(idSudahDipakai(data.kebun, idKebunBaru, null)){
+          toast("ID kebun "+idKebunBaru+" sudah dipakai — data tidak disimpan. Ubah sedikit nama kebun lalu coba lagi."); return;
+        }
+        var nk = Object.assign({id:idKebunBaru}, vals);
         data.kebun.push(nk); save();
         addLog("Data", "Tambah kebun", "Kebun Estate "+nama+" ditambahkan (ID "+nk.id+").",
           {pelanggan:(pelangganById(pelId)||{}).nama||"", kebun:"Kebun Estate "+nama});
@@ -2303,11 +2424,28 @@
       var pop = parseFloat($("fPop").value)||0;
       var sph = luas>0 ? Math.ceil(pop/luas) : 0;
       var st = statusOf({tahun:tahun});
+      var bEdit = ui.params.id ? blokById(ui.params.id) : null;
+      var kebunPrev = bEdit ? kebunById(bEdit.kebunId) : ctxKebun();
+      var luasInfo = "";
+      if(kebunPrev){
+        var tercatatPrev = luasKebunTercatat(kebunPrev);
+        var totalPrev = round2(totalLuasBlok(kebunPrev.id, bEdit ? bEdit.id : null) + luas);
+        luasInfo = tercatatPrev>0
+          ? '<br><span class="'+(totalPrev>tercatatPrev+0.005?'dupwarn':'muted')+'">Total luas blok kebun ini '+fmtHa(totalPrev)+
+            ' ha dari luas kebun tercatat '+fmtHa(tercatatPrev)+' ha'+
+            (totalPrev>tercatatPrev+0.005 ? ' — <b>melebihi luas kebun, simpan akan ditolak</b>' : ' · sisa '+fmtHa(round2(tercatatPrev-totalPrev))+' ha')+'</span>'
+          : '<br><span class="dupwarn">Luas kebun belum dicatat (TBM + TM 0 ha) — isi lewat Edit Kebun dulu, simpan blok akan ditolak.</span>';
+      }
       box.innerHTML = '<b>'+st+' · umur '+Math.max(0,TAHUN_INI-tahun)+' tahun</b> · SPH '+sph+' pokok/ha<br>'+
-        '<span class="muted">Luas '+fmtHa(luas)+' ha · populasi '+fmtInt(Math.round(pop))+' pokok'+(st==="TBM" ? ' · tahap '+tahapOf({tahun:tahun})+' dari 5 menuju TM' : '')+'</span>';
+        '<span class="muted">Luas '+fmtHa(luas)+' ha · populasi '+fmtInt(Math.round(pop))+' pokok'+(st==="TBM" ? ' · tahap '+tahapOf({tahun:tahun})+' dari 5 menuju TM' : '')+'</span>' + luasInfo;
     }
     AFTER.formBlok = blokFormPreview;
-    INPUTS.blokForm = function(){ blokFormPreview(); };
+    INPUTS.blokForm = function(){
+      /* Luas/tahun berubah: SPH menyesuaikan dari populasi (terikat dua arah) */
+      var luasEl = parseFloat($("fLuas").value)||0, popEl = parseFloat($("fPop").value)||0;
+      if(luasEl>0 && popEl>0 && $("fSph")) $("fSph").value = Math.ceil(popEl/luasEl);
+      blokFormPreview();
+    };
     INPUTS.blokPop = function(){
       var luas = parseFloat($("fLuas").value)||0, pop = parseFloat($("fPop").value)||0;
       if(luas>0) $("fSph").value = Math.ceil(pop/luas);
@@ -2315,7 +2453,7 @@
     };
     INPUTS.blokSph = function(){
       var luas = parseFloat($("fLuas").value)||0, sph = parseFloat($("fSph").value)||0;
-      $("fPop").value = Math.round(sph*luas);
+      $("fPop").value = Math.ceil(sph*luas);
       blokFormPreview();
     };
     ACTIONS.simpanBlok = function(){
@@ -2325,13 +2463,37 @@
       var tahun = parseInt($("fTahun").value,10);
       var luas = parseFloat($("fLuas").value);
       var pop = parseFloat($("fPop").value);
+      var sph = parseFloat($("fSph").value);
       if(!kode){ toast("Kode blok wajib diisi."); return; }
       var duplikat = data.blok.find(function(x){ return x.kebunId===kebunId && x.kode===kode && (!b || x.id!==b.id); });
-      if(duplikat){ toast("Kode "+kode+" sudah dipakai blok lain di kebun ini — pilih kode lain."); return; }
-      if(!tahun || tahun<1950 || tahun>TAHUN_INI){ toast("Tahun tanam tidak valid."); return; }
-      if(!luas || luas<=0){ toast("Luas harus lebih dari 0 ha."); return; }
-      if(isNaN(pop) || pop<0){ toast("Populasi tidak valid."); return; }
+      if(duplikat){ toast("Kode "+kode+" sudah dipakai blok lain di kebun ini (ID "+duplikat.id+") — pilih kode lain, ID blok tidak boleh dobel."); return; }
+      if(!b && idSudahDipakai(data.blok, kebunId+"-"+kode, null)){
+        toast("ID blok "+kebunId+"-"+kode+" sudah dipakai blok lain — data tidak disimpan, pilih kode blok lain."); return;
+      }
+      if(String($("fTahun").value).trim()==="" || !tahun || tahun<1950 || tahun>TAHUN_INI){
+        toast("Tahun tanam wajib diisi tahun yang valid (1950–"+TAHUN_INI+")."); return;
+      }
+      if(String($("fLuas").value).trim()==="" || isNaN(luas) || luas<=0){
+        toast("Luas blok wajib diisi dan harus lebih dari 0 ha."); return;
+      }
+      if(String($("fPop").value).trim()==="" || isNaN(pop) || pop<=0){
+        toast("Populasi wajib diisi dan harus lebih dari 0 pokok — populasi 0/negatif tidak bisa disimpan."); return;
+      }
+      if(pop !== Math.round(pop)){
+        toast("Populasi harus bilangan bulat pokok — sekarang tertulis "+$("fPop").value+"."); return;
+      }
+      if(String($("fSph").value).trim()==="" || isNaN(sph) || sph<=0){
+        toast("SPH wajib diisi dan harus lebih dari 0 pokok/ha."); return;
+      }
       luas = round2(luas); pop = Math.round(pop);
+      var sphSeharusnya = Math.ceil(pop/luas);
+      if(Math.abs(sph - sphSeharusnya) > 1){
+        toast("SPH tidak konsisten: populasi "+fmtInt(pop)+" pokok / luas "+fmtHa(luas)+
+          " ha = SPH "+sphSeharusnya+" pokok/ha, bukan "+fmtKg(sph)+
+          ". Sesuaikan populasi atau SPH — keduanya terikat dua arah dari luas."); return;
+      }
+      var errLuas = cekTotalLuasBlok(kebunById(kebunId), luas, b ? b.id : null);
+      if(errLuas){ toast(errLuas); return; }
       var koord = parseKoordInput($("fLat")?$("fLat").value:"", $("fLng")?$("fLng").value:"");
       if(!koord){ toast("Koordinat GPS tidak valid — isi latitude (-90 s.d. 90) dan longitude (-180 s.d. 180), atau kosongkan dua-duanya."); return; }
       if(b){
@@ -2344,7 +2506,7 @@
         toast("Blok "+kode+" tersimpan — "+statusOf(b)+", SPH "+sphOf(b)+".");
         go("detail", {id:b.id});
       } else {
-        var nb = {id:uniqueId(kebunId+"-"+kode, data.blok), kode:kode, kebunId:kebunId, tahun:tahun,
+        var nb = {id:kebunId+"-"+kode, kode:kode, kebunId:kebunId, tahun:tahun,
           luas:luas, populasi:pop, foto:null, tanah:$("fTanah").value, lat:koord.lat, lng:koord.lng, riwayat:[]};
         data.blok.push(nb);
         data.observasi[nb.id] = {sensusHidup:pop, drainase:"Parit 1,0 m", drainaseKet:"belum dicek",
@@ -2918,8 +3080,11 @@
         toast("Menyelesaikan pengingat wajib lewat ACC dengan catatan — status disimpan sebagai Diproses.");
         status = "diproses";
       }
+      var tempo = $("rTempo").value;
+      if(!tempo){ toast("Tanggal jatuh tempo pengingat wajib diisi."); return; }
+      if(!tanggalValid(tempo)){ toast("Tanggal jatuh tempo tidak valid — periksa tanggalnya."); return; }
       var vals = {blokId:blokId, blokKode:b.kode, judul:judul, kategori:$("rKat").value,
-        tempo:$("rTempo").value || isoToday(), pic:$("rPic").value, status:status};
+        tempo:tempo, pic:$("rPic").value, status:status};
       if(r){ Object.assign(r, vals); save();
         addLog("Data", "Edit pengingat", "Pengingat Blok "+b.kode+" diperbarui — "+judul+" (PIC "+vals.pic+", tempo "+fmtTglPanjang(vals.tempo)+").");
         toast("Pengingat Blok "+b.kode+" tersimpan."); }
@@ -3652,10 +3817,13 @@
       var pupukId = $("rPupuk").value;
       var dosis = parseFloat($("rDosis").value);
       if(!pupukById(pupukId)){ toast("Pilih pupuk dulu — atau tambahkan di Katalog Pupuk."); return; }
-      if(isNaN(dosis) || dosis<=0){ toast("Dosis harus lebih dari 0 kg/pokok."); return; }
+      if(String($("rDosis").value).trim()===""){ toast("Dosis wajib diisi — kolom dosis masih kosong."); return; }
+      if(isNaN(dosis) || dosis<=0){ toast("Dosis harus lebih dari 0 kg/pokok — dosis 0/negatif tidak bisa disimpan."); return; }
       dosis = round2(dosis);
+      if(!(dosis>0)){ toast("Dosis terlalu kecil (terbulatkan jadi 0) — isi dosis minimal 0,01 kg/pokok."); return; }
       var j = rencanaJadwalDariForm();
       if(!j.valid){ toast("Bulan dan tahun jadwal wajib diisi berpasangan — atau kosongkan keduanya untuk Belum Terjadwal."); return; }
+      if(j.jadwal && !tanggalValid(j.jadwal)){ toast("Jadwal bulan-tahun tidak valid — periksa bulan dan tahun jadwal."); return; }
       var jadwal = j.jadwal;
       var pp = pupukById(pupukId);
       var jadwalTxt = jadwal ? fmtBulanTahun(jadwal) : "Belum Terjadwal";
@@ -3751,8 +3919,11 @@
       var r = data.rencana.find(function(x){ return x.id===ui.params.id; });
       if(!r) return;
       var kg = parseFloat($("realKg").value);
-      if(isNaN(kg) || kg<0){ toast("Isi kg terpakai dulu (boleh 0)."); return; }
+      if(String($("realKg").value).trim()==="" || isNaN(kg) || kg<0){
+        toast("Pupuk terpakai (kg) wajib diisi angka 0 atau lebih."); return;
+      }
       if(!$("realTgl").value){ toast("Tanggal realisasi wajib diisi."); return; }
+      if(!tanggalValid($("realTgl").value)){ toast("Tanggal realisasi tidak valid — periksa tanggalnya."); return; }
       var b = blokById(r.blokId), pp = pupukById(r.pupukId), keb = kebutuhanOf(r);
       r.realisasi = {tanggal:$("realTgl").value, kg:round2(kg), pic:$("realPic").value, catatan:$("realNote").value.trim()};
       r.persiapan = "disampaikan";
@@ -4632,15 +4803,22 @@
       var kadar = {}, total = 0;
       for(var i=0;i<KADAR_KEYS.length;i++){
         var k = KADAR_KEYS[i];
+        if(String($("kadar_"+k).value).trim()===""){
+          toast("Kadar "+k+" wajib diisi (boleh 0 bila tidak ada)."); return;
+        }
         var v = parseFloat($("kadar_"+k).value);
         if(isNaN(v) || v<0 || v>100){ toast("Kadar "+k+" harus antara 0–100%."); return; }
         kadar[k] = round2(v); total += v;
       }
       if(total>100){ toast("Total kadar "+fmtKg(round2(total))+"% melebihi 100% — periksa kadar hara."); return; }
       var kemasan = parseFloat($("ppKemasan").value);
-      if(isNaN(kemasan) || kemasan<=0){ toast("Berat kemasan harus lebih dari 0 kg."); return; }
+      if(String($("ppKemasan").value).trim()==="" || isNaN(kemasan) || kemasan<=0){
+        toast("Berat kemasan wajib diisi dan harus lebih dari 0 kg/karung."); return;
+      }
       var harga = parseFloat($("ppHarga").value);
-      if(isNaN(harga) || harga<0){ toast("Harga tidak valid."); return; }
+      if(String($("ppHarga").value).trim()==="" || isNaN(harga) || harga<0){
+        toast("Harga wajib diisi angka Rp0 atau lebih per kg."); return;
+      }
       var vals = {nama:nama, merek:$("ppMerek").value.trim(), kategori:$("ppKat").value,
         kadar:kadar, kemasan:round2(kemasan), harga:Math.round(harga)};
       if(p){ Object.assign(p, vals); save();
@@ -4833,6 +5011,9 @@
       if(!b){ toast("Pilih blok dulu."); return; }
       var tS = $("sTglSampel").value, tK = $("sTglKirim").value, tH = $("sTglHasil").value;
       if(!tS){ toast("Tanggal sampel wajib diisi."); return; }
+      if(!tanggalValid(tS)){ toast("Tanggal sampel tidak valid — periksa tanggalnya."); return; }
+      if(tK && !tanggalValid(tK)){ toast("Tanggal kirim lab tidak valid — periksa tanggalnya."); return; }
+      if(tH && !tanggalValid(tH)){ toast("Tanggal hasil lab tidak valid — periksa tanggalnya."); return; }
       if(tK && tK<tS){ toast("Tanggal kirim tidak boleh sebelum tanggal sampel."); return; }
       if(tH && tK && tH<tK){ toast("Tanggal hasil tidak boleh sebelum tanggal kirim."); return; }
       if(tH && !tK){ toast("Isi tanggal kirim dulu sebelum tanggal hasil."); return; }
@@ -4854,8 +5035,16 @@
         lab:$("sLab").value.trim() || "Lab", noLaporan:$("sNoLap").value.trim(),
         status:status, nilai:nilai};
       if(jenis==="lsu"){
-        vals.pelepah = parseInt($("sPelepah").value,10)||17;
-        vals.pokokSampel = parseInt($("sPokok").value,10)||0;
+        var pelepah = parseInt($("sPelepah").value,10);
+        var pokokSampel = parseInt($("sPokok").value,10);
+        if(String($("sPelepah").value).trim()==="" || isNaN(pelepah) || pelepah<=0){
+          toast("Nomor pelepah wajib diisi angka lebih dari 0."); return;
+        }
+        if(String($("sPokok").value).trim()==="" || isNaN(pokokSampel) || pokokSampel<=0){
+          toast("Pokok sampel wajib diisi dan harus lebih dari 0 pokok."); return;
+        }
+        vals.pelepah = pelepah;
+        vals.pokokSampel = pokokSampel;
       } else {
         vals.kedalaman = $("sKedalaman").value;
         vals.posisi = $("sPosisi").value;
@@ -6176,6 +6365,9 @@
       var f = ui.form; if(!f) return;
       var nama = (f.nama||"").trim();
       if(!nama){ toast("Nama rekomendasi wajib diisi."); return; }
+      if(!(Number(f.tahun)>=2000 && Number(f.tahun)<=TAHUN_INI+10)){
+        toast("Tahun program wajib diisi tahun yang valid (2000–"+(TAHUN_INI+10)+")."); return;
+      }
       var blokTerpilih = (f.blokIds||[]).filter(function(bid){ return inCtxBlok(bid); });
       if(blokTerpilih.length===0){
         toast("Pilih minimal satu blok dari kebun aktif di bagian atas dulu."); return;
@@ -6184,7 +6376,17 @@
         var g = f.grups[gi], mode = grupMode(g);
         if(!pupukById(g.pupukId)){ toast("Perlakuan "+(gi+1)+": pilih pupuk dulu."); return; }
         if(!(grupDosis(g)>0)){
-          toast("Perlakuan "+(gi+1)+": dosis "+(mode==="sekali"?"sekali aplikasi":"tahunan")+" harus lebih dari 0."); return;
+          toast("Perlakuan "+(gi+1)+": dosis "+(mode==="sekali"?"sekali aplikasi":"tahunan")+
+            " wajib diisi dan harus lebih dari 0 kg/pokok — dosis kosong/0 tidak bisa disimpan."); return;
+        }
+        if(mode==="rotasi" && (g.bulan||[]).some(function(m){ return !(Number(m)>=1 && Number(m)<=12); })){
+          toast("Perlakuan "+(gi+1)+": ada bulan rotasi yang tidak valid (harus Januari–Desember)."); return;
+        }
+        if(mode==="sekali" && Number(g.bulanSekali) && !(Number(g.bulanSekali)>=1 && Number(g.bulanSekali)<=12)){
+          toast("Perlakuan "+(gi+1)+": bulan jadwal tidak valid (harus Januari–Desember)."); return;
+        }
+        if(mode==="sekali" && Number(g.tahunSekali) && !(Number(g.tahunSekali)>=2000 && Number(g.tahunSekali)<=TAHUN_INI+10)){
+          toast("Perlakuan "+(gi+1)+": tahun jadwal tidak valid."); return;
         }
         if(formGrupBlokIds(f, g).length===0){
           toast("Perlakuan "+(gi+1)+": belum ada blok — pilih bloknya di bagian atas, atau hapus grup ini."); return;
@@ -6543,8 +6745,11 @@
     ACTIONS.simpanBiayaParam = function(){
       var aplikasi = parseFloat($("biayaAplikasi").value);
       var angkut = parseFloat($("biayaAngkut").value);
-      if(isNaN(aplikasi) || aplikasi<0 || isNaN(angkut) || angkut<0){
-        toast("Parameter biaya tidak valid — isi angka 0 atau lebih."); return;
+      if(String($("biayaAplikasi").value).trim()==="" || isNaN(aplikasi) || aplikasi<0){
+        toast("Biaya aplikasi per ha wajib diisi angka Rp0 atau lebih."); return;
+      }
+      if(String($("biayaAngkut").value).trim()==="" || isNaN(angkut) || angkut<0){
+        toast("Biaya angkut per kg wajib diisi angka Rp0 atau lebih."); return;
       }
       data.biaya.aplikasiPerHa = Math.round(aplikasi);
       data.biaya.angkutPerKg = Math.round(angkut);
@@ -6559,7 +6764,9 @@
         var el = $("harga_"+p.id);
         if(!el) continue;
         var v = parseFloat(el.value);
-        if(isNaN(v) || v<0){ toast("Harga "+p.nama+" tidak valid."); return; }
+        if(String(el.value).trim()==="" || isNaN(v) || v<0){
+          toast("Harga "+p.nama+" wajib diisi angka Rp0 atau lebih per kg."); return;
+        }
         if(Math.round(v)!==p.harga){ p.harga = Math.round(v); berubah++; }
       }
       save();
@@ -6814,7 +7021,7 @@
     function exportPayload(jenis){
       var u = currentUser();
       var payload = {
-        aplikasi:"AgroCore Mobile", versi:3, jenis:jenis||"update",
+        aplikasi:"AgroCore Mobile", versi:3, versiAplikasi:APP_VERSION, jenis:jenis||"update",
         cakupan:"Data agronomis: master pelanggan-kebun-blok (+GPS), pengingat, riwayat observasi import, LSU/SSU, rekomendasi & pengingat pemupukan, katalog pupuk, laporan, biaya. Tanpa akun, password, sesi, dan log aktivitas.",
         diekspor:new Date().toISOString(),
         dieksporOleh: u ? (u.nama+" ("+u.jabatan+")") : "",
@@ -6849,6 +7056,30 @@
         if(kodePerKebun[key]) masalah.push("Kode blok ganda di kebun yang sama: "+b.kode);
         kodePerKebun[key] = true;
         if(b.lat!=null && b.lng!=null && !gpsValid(b.lat,b.lng)) masalah.push("Blok "+b.kode+": koordinat GPS tidak valid");
+      });
+      (p.blok||[]).forEach(function(b){
+        if(!(Number(b.luas)>0)) masalah.push("Blok "+b.kode+": luas kosong/0 ha");
+        if(!(Number(b.populasi)>0)) masalah.push("Blok "+b.kode+": populasi kosong/0 pokok (SPH tidak bisa dihitung)");
+      });
+      (p.kebun||[]).forEach(function(k){
+        var tercatatF = round2((Number(k.luasTBM)||0)+(Number(k.luasTM)||0));
+        var totalF = round2((p.blok||[]).filter(function(b){ return b.kebunId===k.id; })
+          .reduce(function(a,b){ return a+(Number(b.luas)||0); },0));
+        if(tercatatF>0 && totalF > tercatatF + 0.005)
+          masalah.push("Total luas blok Kebun Estate "+k.nama+" "+fmtHa(totalF)+
+            " ha melebihi luas kebun tercatat "+fmtHa(tercatatF)+" ha di dalam file");
+      });
+      (p.rencana||[]).forEach(function(r){
+        if(!(Number(r.dosis)>0)) masalah.push("Pengingat pemupukan "+r.id+": dosis kosong/0");
+        if(r.jadwal && !tanggalValid(r.jadwal)) masalah.push("Pengingat pemupukan "+r.id+": jadwal tidak valid");
+      });
+      (p.pengingat||[]).forEach(function(r){
+        if(!tanggalValid(r.tempo)) masalah.push("Pengingat \""+(r.judul||r.id)+"\": tanggal jatuh tempo kosong/tidak valid");
+      });
+      ["lsu","ssu"].forEach(function(k){
+        (p[k]||[]).forEach(function(x){
+          if(!tanggalValid(x.tglSampel)) masalah.push("Sampel "+x.id+": tanggal sampel kosong/tidak valid");
+        });
       });
       var adaId = function(k,id){ return (p[k]||[]).some(function(x){ return x.id===id; }); };
       (p.kebun||[]).forEach(function(k){ if(!adaId("pelanggan",k.pelangganId)) masalah.push("Kebun "+k.nama+" menunjuk pelanggan yang tidak ada di file"); });
@@ -7049,6 +7280,33 @@
       });
       data.program.forEach(function(p){
         if(!kebunById(p.kebunId)) masalah.push("Rekomendasi \""+p.nama+"\" menunjuk kebun yang sudah tidak ada");
+        (p.grup||[]).forEach(function(g, gi){
+          if(!(Number(g.dosis)>0)) masalah.push("Rekomendasi \""+p.nama+"\" perlakuan "+(gi+1)+" dosisnya kosong/0");
+          if(g.mode==="sekali" && (!!Number(g.bulanSekali) !== !!Number(g.tahunSekali)))
+            masalah.push("Rekomendasi \""+p.nama+"\" perlakuan "+(gi+1)+" jadwal bulan-tahun tidak berpasangan");
+        });
+      });
+      data.kebun.forEach(function(k){
+        var tercatat = luasKebunTercatat(k);
+        var totalBlok = totalLuasBlok(k.id, null);
+        if(tercatat>0 && totalBlok > tercatat + 0.005)
+          masalah.push("Total luas blok Kebun Estate "+k.nama+" "+fmtHa(totalBlok)+
+            " ha melebihi luas kebun tercatat "+fmtHa(tercatat)+" ha");
+        if(!(tercatat>0) && totalBlok>0)
+          masalah.push("Luas Kebun Estate "+k.nama+" belum dicatat (TBM + TM 0 ha) padahal total luas bloknya "+fmtHa(totalBlok)+" ha");
+      });
+      data.rencana.forEach(function(r){
+        if(!(Number(r.dosis)>0)) masalah.push("Pengingat pemupukan "+r.id+" dosisnya kosong/0");
+        if(r.jadwal && !tanggalValid(r.jadwal)) masalah.push("Pengingat pemupukan "+r.id+" jadwalnya tidak valid");
+        if(r.realisasi && !tanggalValid(r.realisasi.tanggal)) masalah.push("Realisasi pengingat "+r.id+" tanggalnya tidak valid");
+      });
+      data.pengingat.forEach(function(r){
+        if(!tanggalValid(r.tempo)) masalah.push("Pengingat \""+r.judul+"\" tanggal jatuh temponya kosong/tidak valid");
+      });
+      ["lsu","ssu"].forEach(function(k){
+        data[k].forEach(function(x){
+          if(!tanggalValid(x.tglSampel)) masalah.push("Sampel "+x.id+" tanggal sampelnya kosong/tidak valid");
+        });
       });
       /* Audit aturan duplikat: pupuk sama + blok sama + bulan-tahun sama;
          tanpa jadwal: tidak boleh dobel di tahun program yang sama */
@@ -7077,19 +7335,35 @@
         sub:"Cadangkan data agronomis ke satu file JSON ber-checksum, kirim/terima update dengan pratinjau & verifikasi, dan periksa kesehatan database lokal.", ctx:true});
       h += '<div class="wrap">';
       if(backupPerlu()){
-        h += '<div class="warnbox"><b>Data belum dibackup.</b> '+
-          (data.meta.lastBackup ? "Ada perubahan sejak backup terakhir ("+esc(fmtTglPanjang(String(data.meta.lastBackup).slice(0,10)))+")." : "Belum pernah ada backup yang tercatat.")+
-          ' Unduh backup sekarang supaya data aman.</div>';
+        h += '<div class="warnbox"><b>Pengingat backup: data belum dibackup manual.</b> '+
+          (data.meta.lastBackup ? "Ada perubahan sejak backup manual terakhir ("+esc(fmtWaktu(data.meta.lastBackup))+")." : "Belum pernah ada backup manual yang tercatat.")+
+          ' Download file backup sekarang dan simpan di luar HP supaya data aman.</div>';
       } else if(!isDataKosong()){
-        h += '<div class="okbox"><b>Data sudah dibackup.</b> Backup terakhir '+esc(fmtTglPanjang(String(data.meta.lastBackup).slice(0,10)))+', tidak ada perubahan setelahnya.</div>';
+        h += '<div class="okbox"><b>Data sudah dibackup manual.</b> Backup manual terakhir '+esc(fmtWaktu(data.meta.lastBackup))+', tidak ada perubahan setelahnya.</div>';
       }
       h += '<div class="card kpi2" style="margin:0 0 16px;">'+
         '<div class="cell"><div class="lbl">Total Record</div><div class="num">'+totalData+'</div><div class="lbl">di semua modul</div></div>'+
         '<div class="cell"><div class="lbl">Kesehatan Data</div><div class="num" style="font-size:20px;">'+(masalah.length?masalah.length+" masalah":"Sehat")+'</div><div class="lbl">'+(masalah.length?"periksa daftar di bawah":"tidak ada masalah terdeteksi")+'</div></div>'+
         '</div>';
+      var snapAda = !!bacaSnapshotOtomatis();
+      h += '<h2 class="sec">Backup Otomatis &amp; Manual</h2>';
+      h += '<div class="card" style="padding:16px; margin-bottom:14px;">'+
+        '<p style="margin:0 0 8px;"><b>Snapshot backup otomatis terakhir:</b> '+
+          (data.meta.lastAutoBackup ? esc(fmtWaktu(data.meta.lastAutoBackup)) : 'belum ada')+'<br>'+
+          '<b>Backup manual terakhir:</b> '+
+          (data.meta.lastBackup ? esc(fmtWaktu(data.meta.lastBackup)) : 'belum pernah')+'</p>'+
+        '<p class="small muted" style="margin:0 0 12px;">Snapshot otomatis dibuat berkala di HP ini (maksimal 1× per 24 jam saat data berubah, dicek tiap 30 menit selama aplikasi terbuka). '+
+          'Snapshot otomatis lokal <b>tidak menggantikan file backup di luar HP</b> — kalau browser dibersihkan atau ganti HP, snapshot ikut hilang. '+
+          'Download file backup manual secara berkala dan simpan di tempat lain (mis. Drive/WhatsApp ke diri sendiri).</p>'+
+        (data.meta.autoBackupGagal && (!data.meta.lastAutoBackup || data.meta.autoBackupGagal > data.meta.lastAutoBackup)
+          ? '<div class="warnbox"><b>Snapshot otomatis terakhir gagal dibuat</b> ('+esc(fmtWaktu(data.meta.autoBackupGagal))+') — penyimpanan browser mungkin penuh. Download backup manual sekarang.</div>' : '')+
+        '<button class="btn solid wide" data-act="backupUnduh">Download Backup Sekarang</button>'+
+        '<div class="btnrow"><button class="btn" data-act="snapshotSekarang">Buat Snapshot Sekarang</button>'+
+        '<button class="btn ghost" data-act="pulihkanSnapshot"'+(snapAda?'':' disabled')+'>Pulihkan Snapshot Otomatis</button></div>'+
+        '</div>';
       h += '<h2 class="sec">Backup &amp; Restore</h2>';
       h += '<div class="menu">'+
-        '<button data-act="backupUnduh"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Backup Lengkap (JSON)</b><span class="sub">Unduh semua data: master, pengingat, observasi, pengingat & rekomendasi pemupukan, analisis, laporan, biaya</span></span></button>'+
+        '<button data-act="backupUnduh"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Download Backup Sekarang (JSON lengkap)</b><span class="sub">Unduh semua data: master, pengingat, observasi, pengingat & rekomendasi pemupukan, analisis, laporan, biaya</span></span></button>'+
         '<button data-act="restoreBackup"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Restore dari File</b><span class="sub">Pilih file backup/update, pratinjau, lalu gabung atau ganti total</span></span></button>'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update Data Agronomis</b><span class="sub">Satu file JSON ber-checksum untuk dikirim (mis. via WhatsApp) — tanpa akun/log</span></span></button>'+
         '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pratinjau isi file, verifikasi checksum &amp; duplikat, lalu gabung atau ganti total</span></span></button>'+
@@ -7122,6 +7396,26 @@
       addLog("Backup", "Backup data", "Backup lengkap diunduh ("+nama+") — "+KOLEKSI.reduce(function(a,k){ return a+data[k].length; },0)+" record. Akun demo, sesi, dan log tidak ikut di file backup.");
       rerenderKeepScroll();
       toast("Backup lengkap diunduh: "+nama);
+    };
+    ACTIONS.snapshotSekarang = function(){
+      if(isDataKosong()){ toast("Data masih kosong — belum ada yang perlu di-snapshot."); return; }
+      if(snapshotOtomatis(true)){
+        addLog("Backup", "Snapshot otomatis manual", "Snapshot backup otomatis dibuat manual ("+fmtWaktu(data.meta.lastAutoBackup)+") — tersimpan lokal di perangkat ini saja.");
+        rerenderKeepScroll();
+        toast("Snapshot backup otomatis tersimpan di HP ini: "+fmtWaktu(data.meta.lastAutoBackup)+". File backup manual tetap perlu untuk di luar HP.");
+      } else {
+        rerenderKeepScroll();
+        toast("Snapshot gagal dibuat — penyimpanan browser mungkin penuh. Download backup manual sekarang.");
+      }
+    };
+    ACTIONS.pulihkanSnapshot = function(){
+      var snap = bacaSnapshotOtomatis();
+      if(!snap || !payloadSummary(snap.payload)){
+        toast("Belum ada snapshot backup otomatis yang bisa dipulihkan di HP ini."); return;
+      }
+      ui.pendingRestore = {namaFile:"Snapshot otomatis "+fmtWaktu(snap.dibuat), data:snap.payload};
+      ui.importFrom = ui.screen;
+      go("previewRestore");
     };
     ACTIONS.restoreBackup = function(){
       ui.importFrom = ui.screen;
@@ -7190,6 +7484,121 @@
         }});
     };
 
+    /* ================== VERSI & CEK UPDATE PWA ================== */
+    function modeAplikasi(){
+      if(location.protocol==="file:") return "File lokal (bukan PWA)";
+      try{
+        if(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+          return "PWA terpasang di HP";
+      }catch(e){}
+      if(window.navigator && navigator.standalone) return "PWA terpasang di HP";
+      return "Browser (belum terpasang sebagai PWA)";
+    }
+    function setUpdateStatus(state, msg){
+      ui.updateStatus = {state:state, msg:msg, at:new Date().toISOString()};
+      if(ui.screen==="lainnya") rerenderKeepScroll();
+    }
+    function updateStatusHtml(){
+      var st = ui.updateStatus;
+      if(!st){
+        return '<div class="okbox" style="margin:12px 0;">Status update: <b>belum dicek di sesi ini</b>. '+
+          'Tekan <b>Cek Update</b> saat online untuk memastikan PWA sudah '+APP_VERSION_LABEL+' terbaru.</div>';
+      }
+      var cls = (st.state==="terbaru") ? "okbox" : "warnbox";
+      return '<div class="'+cls+'" style="margin:12px 0;" role="status">'+esc(st.msg)+
+        '<br><span class="small">Dicek '+esc(fmtWaktu(st.at))+' · versi berjalan '+APP_VERSION_LABEL+'</span></div>';
+    }
+    var updateReloadSudah = false;
+    function pasangUpdateBaru(reg){
+      setUpdateStatus("ditemukan",
+        "Update ditemukan — memasang versi baru, aplikasi akan memuat ulang sendiri. Jangan tutup aplikasi sebentar.");
+      toast("Update ditemukan — memasang versi baru, aplikasi memuat ulang…");
+      if(navigator.serviceWorker && !updateReloadSudah){
+        updateReloadSudah = true;
+        navigator.serviceWorker.addEventListener("controllerchange", function(){
+          location.reload();
+        });
+      }
+      try{
+        if(reg && reg.waiting) reg.waiting.postMessage({type:"SKIP_WAITING"});
+      }catch(e){}
+      setTimeout(function(){ location.reload(); }, 3000);
+    }
+    ACTIONS.cekUpdate = function(){
+      if(ui.updateChecking) return;
+      if(location.protocol==="file:"){
+        setUpdateStatus("lokal",
+          "Dibuka sebagai file lokal — pemeriksaan update PWA tidak tersedia dari file. "+
+          "Versi file ini "+APP_VERSION_LABEL+". Buka AgroCore dari link PWA resmi (https) untuk cek update.");
+        toast("File lokal: cek update PWA tidak tersedia. Versi file ini "+APP_VERSION_LABEL+".");
+        return;
+      }
+      if(!("serviceWorker" in navigator)){
+        setUpdateStatus("tidak-didukung",
+          "Browser ini tidak mendukung service worker, jadi update PWA tidak bisa dicek dari sini. "+
+          "Versi yang berjalan "+APP_VERSION_LABEL+".");
+        return;
+      }
+      if(navigator.onLine===false){
+        setUpdateStatus("offline",
+          "Sedang offline — cek update butuh koneksi internet. Versi yang berjalan "+APP_VERSION_LABEL+
+          ". Sambungkan internet lalu tekan Cek Update lagi.");
+        toast("Offline — cek update butuh internet.");
+        return;
+      }
+      ui.updateChecking = true;
+      setUpdateStatus("memeriksa", "Memeriksa update ke server…");
+      navigator.serviceWorker.getRegistration().then(function(reg){
+        if(!reg){
+          ui.updateChecking = false;
+          setUpdateStatus("tanpa-sw",
+            "Service worker PWA belum terdaftar di alamat ini (mis. dibuka sebagai pratinjau/bukan instalasi PWA), "+
+            "jadi versi terbaru tidak bisa dipastikan dari sini. Versi yang berjalan "+APP_VERSION_LABEL+
+            ". Buka dari link PWA resmi, lalu cek lagi di Lainnya.");
+          return;
+        }
+        var selesai = false;
+        var pantauInstalling = function(worker){
+          if(!worker) return;
+          worker.addEventListener("statechange", function(){
+            if(worker.state==="installed" && navigator.serviceWorker.controller && !selesai){
+              selesai = true;
+              ui.updateChecking = false;
+              pasangUpdateBaru(reg);
+            }
+          });
+        };
+        reg.addEventListener("updatefound", function(){ pantauInstalling(reg.installing); });
+        if(reg.waiting && navigator.serviceWorker.controller){
+          ui.updateChecking = false;
+          pasangUpdateBaru(reg);
+          return;
+        }
+        pantauInstalling(reg.installing);
+        return reg.update().then(function(){
+          if(selesai) return;
+          if(reg.waiting && navigator.serviceWorker.controller){
+            ui.updateChecking = false;
+            pasangUpdateBaru(reg);
+            return;
+          }
+          if(reg.installing){
+            setUpdateStatus("memeriksa", "Update sedang diunduh — menunggu pemasangan selesai…");
+            return;
+          }
+          ui.updateChecking = false;
+          setUpdateStatus("terbaru",
+            "Sudah versi terbaru — "+APP_VERSION_LABEL+". Tidak ada update baru dari server.");
+          toast("Sudah versi terbaru — "+APP_VERSION_LABEL+".");
+        });
+      }).catch(function(err){
+        ui.updateChecking = false;
+        setUpdateStatus("gagal",
+          "Cek update gagal ("+(err && err.message ? err.message : "koneksi/server bermasalah")+
+          "). Versi yang berjalan "+APP_VERSION_LABEL+". Coba lagi saat koneksi stabil.");
+      });
+    };
+
     /* ================== LAINNYA & RESET ================== */
     SCREENS.lainnya = function(){
       /* Lainnya TIDAK butuh konteks lengkap: Info Login, Log, Backup, dan
@@ -7199,7 +7608,7 @@
       var pAktif = ctxPelanggan();
       var s = valid ? moduleStats() : null;
       var uLogin = currentUser();
-      var h = heroHtml({crumb:"AgroCore CBT 1 · Lainnya", title:"Lainnya", ctx:true, user:true});
+      var h = heroHtml({crumb:"AgroCore CBT 1 · "+APP_VERSION_LABEL+" · Lainnya", title:"Lainnya", ctx:true, user:true});
       h += '<div class="wrap">';
       if(!valid){
         if(pAktif){
@@ -7220,6 +7629,23 @@
             "Pilih Pelanggan", "lanjutKonteks");
         }
       }
+      h += '<h2 class="sec">Versi &amp; Update</h2>';
+      h += '<div class="card" style="padding:16px; margin-bottom:14px;">'+
+        '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">'+
+          '<b style="font-size:17px;">AgroCore CBT 1</b><span class="pill sage">'+APP_VERSION_LABEL+'</span></div>'+
+        '<p class="small muted" style="margin:6px 0 0;">Nomor versi aplikasi: <b>'+APP_VERSION+'</b> · Mode: '+esc(modeAplikasi())+
+          ' · '+(navigator.onLine===false ? 'Offline' : 'Online')+'</p>'+
+        updateStatusHtml()+
+        '<button class="btn solid wide" data-act="cekUpdate"'+(ui.updateChecking?' disabled':'')+'>'+
+          (ui.updateChecking ? 'Memeriksa update…' : 'Cek Update')+'</button>'+
+        '<p class="small muted" style="margin:12px 0 0;"><b>Backup manual terakhir:</b> '+
+          (data.meta.lastBackup ? esc(fmtWaktu(data.meta.lastBackup)) : 'belum pernah')+
+          '<br><b>Snapshot backup otomatis terakhir:</b> '+
+          (data.meta.lastAutoBackup ? esc(fmtWaktu(data.meta.lastAutoBackup)) : 'belum ada')+
+          (backupPerlu() ? '<br><b style="color:#8a5a12;">Pengingat backup: ada perubahan yang belum dibackup manual.</b>' : '')+
+          '<br>Snapshot otomatis hanya tersimpan di HP ini dan tidak menggantikan file backup di luar HP.</p>'+
+        '<button class="btn wide" style="margin-top:12px;" data-act="backupUnduh">Download Backup Sekarang</button>'+
+        '</div>';
       h += '<h2 class="sec">Akun &amp; Log</h2><div class="menu">' +
         '<button data-act="bukaInfoLogin"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Info Login</b><span class="sub">'+(uLogin ? esc(uLogin.nama)+" · "+esc(uLogin.jabatan)+" · login terakhir "+esc(fmtWaktu(authStore.lastLogin[uLogin.username])) : "Belum masuk")+'</span></span></button>' +
         (uLogin && uLogin.jabatan==="Admin"
@@ -7239,12 +7665,13 @@
       h += '<h2 class="sec">Data &amp; Update</h2><div class="menu">'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update</b><span class="sub">Unduh data agronomis sebagai satu file JSON ber-checksum</span></span></button>'+
         '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pilih file JSON, pratinjau, lalu terima atau tolak</span></span></button>'+
-        '<button data-act="bukaModul" data-screen="backup"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Backup &amp; Keamanan</b><span class="sub">'+((s ? s.backupWarn : backupPerlu())?"Ada perubahan belum dibackup":"Backup, restore, validasi, audit duplikat")+'</span></span></button>'+
+        '<button data-act="bukaModul" data-screen="backup"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Backup &amp; Keamanan</b><span class="sub">'+((s ? s.backupWarn : backupPerlu())?"Pengingat backup: ada perubahan belum dibackup manual":"Manual: "+(data.meta.lastBackup?fmtWaktu(data.meta.lastBackup):"belum pernah")+" · otomatis: "+(data.meta.lastAutoBackup?fmtWaktu(data.meta.lastAutoBackup):"belum ada"))+'</span></span></button>'+
         '<button data-act="gantiKonteks"><span class="ic">'+ICON.gedung+'</span><span class="tx"><b>Ganti Pelanggan / Kebun</b><span class="sub">Kembali ke pemilihan konteks</span></span></button>'+
         '<button data-act="resetData"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.reset+'</span><span class="tx"><b>Reset Data Demo</b><span class="sub">Hapus semua data sampai kosong — mulai lagi dari nol</span></span></button>'+
         '</div>';
       h += '<h2 class="sec">Tentang Prototipe</h2>';
       h += '<div class="card" style="padding:16px;">'+
+        '<p style="margin:0 0 8px;"><b>AgroCore CBT 1 · '+APP_VERSION_LABEL+'</b></p>'+
         '<p style="margin:0 0 8px;">AgroCore — pendataan agronomis: <b>Master Pelanggan–Kebun–Blok, Peta Blok + GPS, Observasi (import JSON), Analisis Hara LSU/SSU, Rekomendasi &amp; Pengingat Pemupukan, Riwayat Blok Terpadu,</b> dan <b>Backup/Kirim–Terima Data Agronomis</b>. Rencana kerja dan observasi lapangan adalah sistem sendiri; AgroCore menerima hasil observasi lewat import JSON ke riwayat blok.</p>'+
         '<p style="margin:0; color:var(--muted); font-size:13.5px;">Data awal di halaman ini adalah <b>data fiktif contoh</b> untuk keperluan demo desain. Perubahan tersimpan di perangkat ini saja. Tombol Reset Data Demo akan <b>menghapus semua data sampai kosong</b>, bukan mengembalikan data contoh — setelah reset kamu mulai lagi dengan menambahkan pelanggan pertama, atau memulihkan dari file update/backup.</p></div>';
       return h + '</div>';
@@ -7266,7 +7693,7 @@
     ACTIONS.resetData = function(){
       askConfirm({back:ui.screen, title:"Hapus Semua Data?", danger:true,
         desc:"Reset ini akan mengosongkan semuanya sampai benar-benar kosong — bukan mengembalikan data contoh. Tindakan ini tidak bisa dibatalkan.",
-        detail:"<b>Yang akan dihapus semua:</b><br><span class=\"muted\">Pelanggan, kebun, blok, foto blok, catatan, pengingat, observasi, katalog pupuk, rekomendasi &amp; pengingat pemupukan, sampel LSU/SSU, evaluasi &amp; tindak lanjut, laporan &amp; status penyampaian, estimasi biaya, catatan manual generate, riwayat backup, dan konteks pelanggan/kebun aktif — semua jadi 0 / kosong. Setelah reset, mulai lagi dengan menambahkan pelanggan pertama, atau Terima Update / Restore Backup untuk memulihkan data.</span><br><br><b>Tidak ikut terhapus:</b><br><span class=\"muted\">Akun demo, sesi login kamu, dan log aktivitas tetap tersimpan di perangkat — reset ini sendiri akan tercatat di Log Aktivitas.</span>",
+        detail:"<b>Yang akan dihapus semua:</b><br><span class=\"muted\">Pelanggan, kebun, blok, foto blok, catatan, pengingat, observasi, katalog pupuk, rekomendasi &amp; pengingat pemupukan, sampel LSU/SSU, evaluasi &amp; tindak lanjut, laporan &amp; status penyampaian, estimasi biaya, catatan manual generate, riwayat backup, snapshot backup otomatis lokal, dan konteks pelanggan/kebun aktif — semua jadi 0 / kosong. Setelah reset, mulai lagi dengan menambahkan pelanggan pertama, atau Terima Update / Restore Backup untuk memulihkan data.</span><br><br><b>Tidak ikut terhapus:</b><br><span class=\"muted\">Akun demo, sesi login kamu, dan log aktivitas tetap tersimpan di perangkat — reset ini sendiri akan tercatat di Log Aktivitas.</span>",
         okLabel:"Ya, Hapus Semua", onOk:function(){
           /* 1) Semua koleksi data jadi kosong/nol */
           data = emptyData();
@@ -7387,6 +7814,15 @@
       ui.ctx = {pelangganId:lastCtx.pelangganId || null, kebunId:lastCtx.kebunId || null};
       bersihkanCtxBasi();
     }
+    /* Snapshot otomatis: buat bila belum ada / sudah lewat 24 jam, lalu
+       cek berkala tiap 30 menit selama aplikasi terbuka. */
+    maybeAutoBackup();
+    setInterval(function(){
+      var sebelum = data.meta.lastAutoBackup;
+      maybeAutoBackup();
+      if(data.meta.lastAutoBackup!==sebelum &&
+         ["lainnya","backup","beranda"].indexOf(ui.screen)>=0) rerenderKeepScroll();
+    }, 30*60*1000);
     go(currentUser() ? layarKonteksTerakhir() : "login");
     </script>
   <!-- Akhir dokumen asli: satu-satunya penutup body/html mentah di file ini.

@@ -7080,4 +7080,21 @@
     </script>
   <!-- Akhir dokumen asli: satu-satunya penutup body/html mentah di file ini.
        String HTML generate di dalam script memakai penutup ter-escape. -->
-  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script></body></html>
+  <script>
+if('serviceWorker' in navigator){
+ let refreshing=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload();}});
+ window.addEventListener('load',async()=>{
+  try{
+   const reg=await navigator.serviceWorker.register('sw.js');
+   const check=()=>reg.update().catch(()=>{});
+   check(); setInterval(check,60000);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+   reg.addEventListener('updatefound',()=>{
+    const worker=reg.installing;
+    if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)worker.postMessage({type:'SKIP_WAITING'});});
+   });
+  }catch(e){}
+ });
+}
+</script></body></html>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>AgroCore CBT 1 — Versi 1.3.0</title>
+    <title>AgroCore CBT 1 — Versi 1.4.0</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -247,7 +247,8 @@
       table.cmp td.chg{color:#8a5a12; font-weight:700;}
       table.cmp td.num, table.cmp th.num{text-align:right;}
       table.cmp td{word-break:break-word;}
-      .printdoc table.cmp{table-layout:fixed; font-size:12.5px;}
+      .printdoc table.cmp{table-layout:auto; font-size:12px;}
+      .printdoc table.cmp th, .printdoc table.cmp td{padding:8px 5px; overflow-wrap:anywhere;}
       table.cmp tr.total td{font-weight:800; border-top:2px solid var(--primary);}
 
       /* ---------- Hara / evaluasi ---------- */
@@ -460,11 +461,69 @@
       .petabox .titik{cursor:pointer;}
       .petabox .titik circle{fill:var(--primary); stroke:#fff; stroke-width:2.5;}
       .petabox .titik.obs circle{fill:var(--amber);}
+      .petabox .titik.warn circle{fill:#d9822b;}
+      .petabox .titik.problem circle{fill:var(--red);}
       .petabox text{font-size:12px; font-weight:800; fill:var(--primary); font-family:inherit;}
       .petabox .titik.obs text{fill:#8a5a12;}
+      .petabox .titik.problem text{fill:var(--red);}
       .petalegend{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); font-weight:600; padding:4px 4px 2px;}
       .petalegend i{width:11px; height:11px; border-radius:50%; display:inline-block; margin-right:5px; background:var(--primary);}
       .petalegend i.obs{background:var(--amber);}
+      .petalegend i.warn{background:#d9822b;}
+      .petalegend i.problem{background:var(--red);}
+
+      /* ---------- Dashboard, perbandingan & rekomendasi pintar ---------- */
+      .dash-hero{width:100%; text-align:left; border:0; border-radius:22px; padding:18px; margin-top:16px; color:#f6f0e0; background:linear-gradient(135deg,#123f28,#1d6440); box-shadow:var(--shadow);}
+      .dash-hero .top{display:flex; align-items:flex-start; gap:12px;}
+      .dash-hero .ic{width:46px; height:46px; flex:none; border-radius:14px; background:rgba(246,240,224,.15); display:grid; place-items:center;}
+      .dash-hero b{font-size:18px; display:block; line-height:1.25;}
+      .dash-hero span{display:block; color:#cfdcc4; font-size:13px; margin-top:3px; line-height:1.45;}
+      .dash-hero .metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:15px;}
+      .dash-hero .metrics div{background:rgba(246,240,224,.12); border:1px solid rgba(246,240,224,.22); border-radius:14px; padding:10px 8px; text-align:center; min-width:0;}
+      .dash-hero .metrics b{font-size:20px;}
+      .dash-hero .metrics span{font-size:11px; margin-top:1px;}
+      .rankcard{width:100%; text-align:left; background:#fff; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:15px 16px; margin-bottom:11px; color:var(--fg);}
+      .rankhead{display:flex; align-items:flex-start; gap:12px;}
+      .rankno{flex:none; width:42px; height:42px; border-radius:13px; display:grid; place-items:center; background:var(--red-soft); color:var(--red); font-weight:800;}
+      .rankno.warn{background:var(--amber-soft); color:#8a5a12;}
+      .rankno.ok{background:var(--sage); color:var(--primary);}
+      .rankhead .t{flex:1; min-width:0;}
+      .rankhead .t b{font-size:16px;}
+      .rankhead .t span{display:block; color:var(--muted); font-size:12.5px; margin-top:1px;}
+      .reasonchips{display:flex; flex-wrap:wrap; gap:6px; margin-top:11px;}
+      .reasonchips span{background:var(--sage); color:var(--primary); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:700;}
+      .reasonchips span.bad{background:var(--red-soft); color:var(--red);}
+      .reasonchips span.warn{background:var(--amber-soft); color:#8a5a12;}
+      .barrow{display:grid; grid-template-columns:minmax(92px,1.1fr) 2fr 42px; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); font-size:13.5px;}
+      .barrow:last-child{border-bottom:0;}
+      .barrow .bar{height:10px; border-radius:99px; background:var(--sage-2); overflow:hidden;}
+      .barrow .bar i{display:block; height:100%; background:var(--amber); border-radius:99px;}
+      .barrow .n{text-align:right; font-weight:800; color:var(--primary);}
+      .comparecard{background:#fff; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:12px;}
+      .comparecard .rankhead{flex-wrap:wrap;}
+      .comparecard .rankhead .t{min-width:150px;}
+      .comparecard .rankhead .pill{margin-left:auto;}
+      .nutrichips{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;}
+      .nutrichips span{border-radius:999px; padding:5px 10px; font-size:12px; font-weight:800; background:var(--sage); color:var(--primary);}
+      .nutrichips span.kurang{background:var(--amber-soft); color:#8a5a12;}
+      .nutrichips span.tinggi{background:var(--red-soft); color:var(--red);}
+      .nutrichips span.kosong{background:#eef0e8; color:var(--muted);}
+      .delta-up{color:var(--primary); font-weight:800;}
+      .delta-down{color:var(--red); font-weight:800;}
+      .smartitem{border:1.5px solid var(--border); border-radius:16px; padding:15px 14px 2px; margin-bottom:13px; background:#fff;}
+      .smartitem.off{opacity:.58;}
+      .smarthead{display:flex; align-items:flex-start; gap:11px; margin-bottom:12px;}
+      .smarthead input{width:23px; height:23px; flex:none; accent-color:var(--primary); margin-top:2px;}
+      .smarthead .t{flex:1; min-width:0;}
+      .smarthead .t b{font-size:15.5px; display:block;}
+      .smarthead .t span{display:block; color:var(--muted); font-size:12.5px; margin-top:2px; line-height:1.45;}
+      .scopegrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+      .scopegrid button{border:1.5px solid var(--border); background:#fff; border-radius:13px; padding:10px 6px; font-weight:800; font-size:12.5px; line-height:1.3; color:var(--fg);}
+      .scopegrid button.on{background:var(--primary); border-color:var(--primary); color:#f6f0e0;}
+      .scopegrid button span{display:block; font-size:11px; font-weight:600; opacity:.82; margin-top:2px;}
+      .report-section{margin-top:20px;}
+      .report-section h4{margin:0 0 8px; color:var(--primary); font-size:15px;}
+      @media (max-width:380px){ .scopegrid{grid-template-columns:1fr;} .barrow{grid-template-columns:82px 1fr 36px;} }
       .gpsrow{display:flex; align-items:center; gap:11px; background:#fff; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:13px 15px; margin-bottom:10px;}
       .gpsrow .t{flex:1; min-width:0;}
       .gpsrow .t b{font-size:15px; display:block;}
@@ -512,7 +571,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.3.0";
+    var APP_VERSION = "1.4.0";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     var PICS = ["Bu Rina","Pak Dedi","Bu Sari","Pak Andi"];
     var PIC_COLORS = {"Bu Rina":"#c96f2e","Pak Dedi":"#2e6da4","Bu Sari":"#7a4fa3","Pak Andi":"#3d7a4e"};
@@ -555,16 +614,28 @@
         ["D01","KBN2",2013,24.5,3332],["D02","KBN2",2013,23.8,3237],["D03","KBN2",2021,19.0,2584],["D04","KBN2",2022,17.5,2170],
         ["E01","KBN3",2018,20.6,2802],["E02","KBN3",2019,15.8,2149]
       ];
+      /* Koordinat contoh fiktif hanya untuk data demo awal supaya peta
+         gabungan langsung terlihat; blok lain sengaja belum ber-GPS. */
+      var gpsContoh = {
+        BLK1:[-0.4512,100.5124], BLK2:[-0.4498,100.5151], BLK3:[-0.4484,100.5178],
+        BLK4:[-0.4469,100.5204], BLK5:[-0.4455,100.5230], BLK6:[-0.4441,100.5256],
+        BLK7:[-0.4550,100.5138], BLK8:[-0.4536,100.5165], BLK9:[-0.4522,100.5191],
+        BLK13:[-0.4602,100.5218], BLK15:[-0.4588,100.5244], BLK16:[-0.4574,100.5270],
+        BLK19:[-0.4710,100.5410], BLK20:[-0.4696,100.5437], BLK23:[-0.4820,100.5610]
+      };
       var blok = raw.map(function(r,i){
-        return {id:"BLK"+(i+1), kode:r[0], kebunId:r[1], tahun:r[2], luas:r[3], populasi:r[4], foto:null,
-          tanah: i%5===3 ? "Gambut" : "Mineral", riwayat:[]};
+        var id = "BLK"+(i+1), gps = gpsContoh[id] || [null,null];
+        return {id:id, kode:r[0], kebunId:r[1], tahun:r[2], luas:r[3], populasi:r[4], foto:null,
+          lat:gps[0], lng:gps[1], tanah: i%5===3 ? "Gambut" : "Mineral", riwayat:[]};
       });
       var pengingat = [
         {id:"PNG1", blokId:"BLK1", blokKode:"A01", judul:"Sensus pokok", kategori:"Sensus", tempo:"2026-05-14", status:"terlambat", pic:"Bu Rina"},
         {id:"PNG2", blokId:"BLK13", blokKode:"B07", judul:"Drainase parit 1,2 m", kategori:"Drainase", tempo:"2026-05-16", status:"diproses", pic:"Pak Dedi"},
         {id:"PNG3", blokId:"BLK3", blokKode:"A03", judul:"Hama ulat api", kategori:"Hama", tempo:"2026-05-17", status:"baru", pic:"Bu Rina"},
         {id:"PNG4", blokId:"BLK16", blokKode:"C02", judul:"Pemupukan susulan", kategori:"Pemupukan", tempo:"2026-05-10", status:"selesai", pic:"Pak Dedi", accNote:"Sudah diaplikasi, dicek mandor."},
-        {id:"PNG5", blokId:"BLK19", blokKode:"D01", judul:"Sensus pokok lanjutan", kategori:"Sensus", tempo:"2026-05-18", status:"baru", pic:"Bu Sari"}
+        {id:"PNG5", blokId:"BLK19", blokKode:"D01", judul:"Sensus pokok lanjutan", kategori:"Sensus", tempo:"2026-05-18", status:"baru", pic:"Bu Sari"},
+        {id:"PNG6", blokId:"BLK2", blokKode:"A02", judul:"Panen: cek brondolan tertinggal di piringan", kategori:"Panen", tempo:"2026-05-20", status:"baru", pic:"Pak Dedi", sumberObservasi:true, catatan:"Temuan contoh dari hasil Observasi. Prioritas Tinggi."},
+        {id:"PNG7", blokId:"BLK7", blokKode:"B01", judul:"Pemeliharaan: bersihkan piringan dan akses panen", kategori:"Pemeliharaan", tempo:"2026-05-22", status:"diproses", pic:"Bu Rina", sumberObservasi:true, catatan:"Temuan contoh dari hasil Observasi. Prioritas Sedang."}
       ];
       var catatan = {
         "BLK1":[
@@ -590,17 +661,68 @@
           selesaiCatatan: 3, totalCatatan: 5
         };
       });
+      /* Riwayat observasi contoh fiktif dua periode: cukup untuk dashboard,
+         perbandingan antarblok/antarperiode, BBC, dan titik GPS observasi. */
+      function obsContoh(idBlok, kode, tanggal, titik, pokok, hitam, matang, bakal, defisiensi, lat, lng){
+        var total = hitam+matang+bakal;
+        return {kunci:"contoh:"+idBlok+":"+tanggal+":"+titik, sumberId:"CONTOH-"+idBlok+"-"+tanggal,
+          idPelanggan:"PLG1", idKebun:"KBN1", idBlok:idBlok, titik:titik, tanggal:tanggal,
+          dari:"Bu Rina (contoh)", sensusHidup:null, pokokDiamati:pokok, hitam:hitam,
+          matang:matang, bakal:bakal, totalJanjang:total, bbc:round2(hitam/pokok),
+          defisiensi:defisiensi, drainase:"", drainaseKet:"", hama:"", lat:lat, lng:lng, blokKode:kode};
+      }
+      var obsRiwayat = {
+        BLK1:[
+          obsContoh("BLK1","A01","12 Mei 2026","01",15,51,19,26,"K",-0.4510,100.5126),
+          obsContoh("BLK1","A01","12 Nov 2025","01",15,45,17,24,"K, Mg",-0.4511,100.5125)
+        ],
+        BLK2:[
+          obsContoh("BLK2","A02","12 Mei 2026","01",15,31,14,20,"K, B",-0.4496,100.5153),
+          obsContoh("BLK2","A02","12 Nov 2025","01",15,38,16,22,"K",-0.4497,100.5152)
+        ],
+        BLK3:[
+          obsContoh("BLK3","A03","12 Mei 2026","01",15,36,15,21,"Mg, B",-0.4482,100.5180),
+          obsContoh("BLK3","A03","12 Nov 2025","01",15,41,16,23,"Mg",-0.4483,100.5179)
+        ],
+        BLK7:[
+          obsContoh("BLK7","B01","8 Mei 2026","01",15,58,21,29,"",-0.4548,100.5140),
+          obsContoh("BLK7","B01","8 Nov 2025","01",15,52,19,27,"N",-0.4549,100.5139)
+        ],
+        BLK13:[
+          obsContoh("BLK13","B07","8 Mei 2026","01",15,27,11,18,"N, K, B",-0.4600,100.5220),
+          obsContoh("BLK13","B07","8 Nov 2025","01",15,33,13,20,"N, K",-0.4601,100.5219)
+        ],
+        BLK15:[
+          obsContoh("BLK15","C01","8 Mei 2026","01",15,47,18,25,"Mg",-0.4586,100.5246)
+        ],
+        BLK16:[
+          obsContoh("BLK16","C02","12 Mei 2026","01",15,43,17,24,"K, Mg",-0.4572,100.5272)
+        ]
+      };
+      /* Ringkasan observasi terakhir mengikuti riwayat contoh di atas. */
+      Object.keys(obsRiwayat).forEach(function(blokId){
+        var terakhir = obsRiwayat[blokId][0];
+        observasi[blokId].pokokDiamati = terakhir.pokokDiamati;
+        observasi[blokId].hitam = terakhir.hitam;
+        observasi[blokId].matang = terakhir.matang;
+        observasi[blokId].bakal = terakhir.bakal;
+        observasi[blokId].totalJanjang = terakhir.totalJanjang;
+        observasi[blokId].bbc = terakhir.bbc;
+        observasi[blokId].defisiensi = terakhir.defisiensi;
+        observasi[blokId].tanggal = terakhir.tanggal;
+        if(observasi[blokId].status==="belum") observasi[blokId].status = "sudah";
+      });
       var nowIso = new Date().toISOString();
       return {
         pelanggan:pelanggan, kebun:kebun, blok:blok, pengingat:pengingat,
-        catatan:catatan, observasi:observasi, obsRiwayat:{}, evaluasi:{},
+        catatan:catatan, observasi:observasi, obsRiwayat:obsRiwayat, evaluasi:{},
         obsUpdate:{status:"pending", dari:"Bu Rina", tanggal:"13 Mei 2026, pukul 07.40", blokId:"BLK1",
           sensusBaru:2880, drainaseBaru:"Parit 1,2 m", drainaseKetBaru:"sudah dibersihkan sebagian", hamaBaru:"Ulat api, 1 titik"},
         pupuk:defaultPupuk(), rencana:defaultRencana(),
         lsu:defaultLsu(), ssu:defaultSsu(), program:defaultProgram(), laporan:defaultLaporan(),
         biaya:{aplikasiPerHa:350000, angkutPerKg:150}, genCatatan:{},
         backupLog:[], ujiPerangkat:{}, meta:{lastBackup:null, lastAutoBackup:null, autoBackupGagal:null, lastChange:nowIso},
-        counter:{pelanggan:2, kebun:3, blok:24, pengingat:5, pupuk:8, rencana:7, lsu:6, ssu:4, program:1, laporan:2}
+        counter:{pelanggan:2, kebun:3, blok:24, pengingat:7, pupuk:8, rencana:7, lsu:11, ssu:8, program:1, laporan:2}
       };
     }
     function defaultPupuk(){
@@ -635,7 +757,12 @@
         {id:"LSU3", blokId:"BLK1", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-009", status:"hasil", nilai:{N:2.55,P:0.16,K:1.02,Mg:0.26,Ca:0.64,B:18}},
         {id:"LSU4", blokId:"BLK3", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"", status:"menunggu", nilai:{}},
         {id:"LSU5", blokId:"BLK13", tglSampel:"2026-05-02", tglKirim:"", tglHasil:"", pelepah:9, pokokSampel:20, lab:"Lab Contoh", noLaporan:"", status:"belum", nilai:{}},
-        {id:"LSU6", blokId:"BLK19", tglSampel:"2026-02-15", tglKirim:"2026-02-17", tglHasil:"2026-03-05", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-021", status:"hasil", nilai:{N:2.88,P:0.18,K:1.31,Mg:0.19,Ca:0.49,B:12}}
+        {id:"LSU6", blokId:"BLK19", tglSampel:"2026-02-15", tglKirim:"2026-02-17", tglHasil:"2026-03-05", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-021", status:"hasil", nilai:{N:2.88,P:0.18,K:1.31,Mg:0.19,Ca:0.49,B:12}},
+        {id:"LSU7", blokId:"BLK2", tglSampel:"2025-02-11", tglKirim:"2025-02-13", tglHasil:"2025-03-03", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2025-015", status:"hasil", nilai:{N:2.48,P:0.15,K:0.86,Mg:0.23,Ca:0.57,B:14}},
+        {id:"LSU8", blokId:"BLK2", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-010", status:"hasil", nilai:{N:2.36,P:0.14,K:0.78,Mg:0.21,Ca:0.55,B:11}},
+        {id:"LSU9", blokId:"BLK7", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-011", status:"hasil", nilai:{N:2.62,P:0.17,K:1.08,Mg:0.27,Ca:0.66,B:19}},
+        {id:"LSU10", blokId:"BLK15", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-012", status:"hasil", nilai:{N:2.51,P:0.16,K:0.94,Mg:0.18,Ca:0.52,B:16}},
+        {id:"LSU11", blokId:"BLK16", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-013", status:"hasil", nilai:{N:2.44,P:0.15,K:0.83,Mg:0.19,Ca:0.54,B:15}}
       ];
     }
     function defaultSsu(){
@@ -643,7 +770,11 @@
         {id:"SSU1", blokId:"BLK1", tglSampel:"2025-02-11", tglKirim:"2025-02-13", tglHasil:"2025-03-06", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2025-006", status:"hasil", nilai:{pH:4.6,Corg:1.4,Ntot:0.14,P:16,K:0.24,Mg:0.31,Ca:0.85}},
         {id:"SSU2", blokId:"BLK1", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-004", status:"hasil", nilai:{pH:4.8,Corg:1.6,Ntot:0.16,P:19,K:0.29,Mg:0.35,Ca:0.92}},
         {id:"SSU3", blokId:"BLK3", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"", kedalaman:"30–60 cm", posisi:"Gawangan", lab:"Lab Contoh", noLaporan:"", status:"menunggu", nilai:{}},
-        {id:"SSU4", blokId:"BLK13", tglSampel:"2026-05-02", tglKirim:"", tglHasil:"", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"", status:"belum", nilai:{}}
+        {id:"SSU4", blokId:"BLK13", tglSampel:"2026-05-02", tglKirim:"", tglHasil:"", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"", status:"belum", nilai:{}},
+        {id:"SSU5", blokId:"BLK2", tglSampel:"2025-02-11", tglKirim:"2025-02-13", tglHasil:"2025-03-06", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2025-007", status:"hasil", nilai:{pH:4.5,Corg:1.2,Ntot:0.13,P:14,K:0.22,Mg:0.29,Ca:0.78}},
+        {id:"SSU6", blokId:"BLK2", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-005", status:"hasil", nilai:{pH:4.3,Corg:0.9,Ntot:0.11,P:11,K:0.17,Mg:0.24,Ca:0.66}},
+        {id:"SSU7", blokId:"BLK7", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-006", status:"hasil", nilai:{pH:4.9,Corg:1.7,Ntot:0.17,P:21,K:0.32,Mg:0.38,Ca:0.98}},
+        {id:"SSU8", blokId:"BLK16", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-007", status:"hasil", nilai:{pH:4.4,Corg:1.1,Ntot:0.12,P:13,K:0.19,Mg:0.27,Ca:0.72}}
       ];
     }
     function defaultProgram(){
@@ -654,6 +785,7 @@
       return [
         {id:"PRG1", nama:"Rekomendasi Pemupukan "+thn+" — Sungai Fiktif", tahun:thn, kebunId:"KBN1", bulan:[bln,bln2],
          items:[{blokId:"BLK1", pupukId:"PPK7", dosisTahunan:30},{blokId:"BLK3", pupukId:"PPK6", dosisTahunan:0.7}],
+         statusRekomendasi:"Berjalan", sumberRekomendasi:"Manual", dasarRekomendasi:[], catatanRekomendasi:"",
          dibuat:isoToday()}
       ];
     }
@@ -797,6 +929,10 @@
           if(g.mode==="rotasi") g.bulan.forEach(function(m){ if(bulanUnion.indexOf(m)<0) bulanUnion.push(m); });
         });
         p.bulan = bulanUnion.sort(function(a,b){ return a-b; });
+        if(!p.statusRekomendasi) p.statusRekomendasi = "Berjalan";
+        if(!p.sumberRekomendasi) p.sumberRekomendasi = "Manual";
+        if(!Array.isArray(p.dasarRekomendasi)) p.dasarRekomendasi = [];
+        if(typeof p.catatanRekomendasi!=="string") p.catatanRekomendasi = "";
         /* Lengkapi mode/keterangan pengingat lama dari grup rekomendasinya */
         d.rencana.forEach(function(r){
           if(r.programId!==p.id) return;
@@ -806,6 +942,15 @@
           if(!r.ket && r.mode==="tahunan") r.ket = "1x setahun, jadwal menyusul";
           if(!r.ket && r.mode==="sekali") r.ket = r.jadwal ? "1x perlakuan" : "1x perlakuan, jadwal menyusul";
         });
+      });
+      d.laporan.forEach(function(l){
+        if(!l.cakupan) l.cakupan = "kebun";
+        if(!l.cakupanLabel){
+          var kebLap = d.kebun.find(function(k){ return k.id===l.kebunId; });
+          l.cakupanLabel = kebLap ? "Kebun Estate "+kebLap.nama : "Kebun aktif";
+        }
+        if(l.pelangganId===undefined) l.pelangganId = "";
+        if(l.blokId===undefined) l.blokId = "";
       });
       /* Migrasi teks riwayat/catatan lama ke nama baru */
       var gantiNamaLama = function(t){
@@ -871,7 +1016,10 @@
       analisisTab:"lsu", lsuFilter:"semua", ssuFilter:"semua", evalBlokId:null, evalGen:null,
       katalogSearch:"", katalogFilter:"semua",
       rekTahun:new Date().getFullYear(), rekBulan:new Date().getMonth()+1,
-      lapJenis:"Rekomendasi Pemupukan", lapPeriode:"",
+      compareMode:"antarblok", compareSort:"masalah", compareFilter:"semua", compareBlokId:null,
+      smartScope:"blok", smartBlokId:null, smartDraft:null,
+      petaFilter:"semua",
+      lapJenis:"Laporan Terpadu Agronomis", lapPeriode:"", lapScope:"kebun", lapBlokId:null,
       gen:{pelangganId:null, kebunId:null, bulan:null, tab:"gambar"},
       form:null, confirm:null,
       loginUser:"", loginPass:"", loginShowPw:false, loginError:"",
@@ -1263,6 +1411,9 @@
       kalender: ic('<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4m8-4v4"/>'),
       keranjang: ic('<path d="M3 4h2.5l2.2 11h10.6l2.2-8H7"/><circle cx="9.5" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>'),
       laporan: ic('<path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 13h6m-6 4h6"/>'),
+      dashboard: ic('<path d="M4 20V10m6 10V4m6 16v-8m4 8H2"/><path d="m4 7 6-3 6 5 4-3"/>'),
+      banding: ic('<path d="M7 4v13m0 0-3-3m3 3 3-3M17 20V7m0 0 3 3m-3-3-3 3"/>'),
+      pintar: ic('<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/>'),
       biaya: ic('<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>'),
       backup: ic('<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6Z"/><path d="m9 12 2 2 4-4.5"/>'),
       reset: ic('<path d="M3.5 8.5A9 9 0 1 1 3 13.5M3.5 4v4.5H8"/>', 19),
@@ -1375,7 +1526,8 @@
     var AFTER = {};
     var NAV_OF = {
       pilihPelanggan:"beranda", pilihKebun:"beranda",
-      beranda:"beranda", master:"master", detail:"master", kelolaPelanggan:"master", kelolaKebun:"master",
+      beranda:"beranda", dashboardAgronomis:"beranda", perbandingan:"beranda", rekomendasiPintar:"beranda",
+      master:"master", detail:"master", kelolaPelanggan:"master", kelolaKebun:"master",
       formPelanggan:"master", formKebun:"master", formBlok:"master", formCatatan:"master", qrBlok:"master", riwayatBlok:"master",
       pengingat:"pengingat", formPengingat:"pengingat", accPengingat:"pengingat", petaBlok:"master", formGps:"master",
       observasi:"observasi", importObs:"observasi", riwayatObs:"observasi",
@@ -1392,7 +1544,8 @@
     /* Layar modul yang butuh konteks penuh (pelanggan + kebun). Lainnya,
        Backup, Info Login, Log, dan form pelanggan/kebun sengaja TIDAK ada
        di daftar ini: semuanya tetap bisa dibuka sebelum kebun dipilih. */
-    var BUTUH_KONTEKS = ["beranda","master","detail","kelolaKebun","formBlok","formCatatan",
+    var BUTUH_KONTEKS = ["beranda","dashboardAgronomis","perbandingan","rekomendasiPintar",
+      "master","detail","kelolaKebun","formBlok","formCatatan",
       "qrBlok","riwayatBlok","pengingat","formPengingat","accPengingat","petaBlok","formGps","observasi",
       "importObs","riwayatObs","pemupukan","formRencana","formRealisasi","generatePemupukan",
       "analisis","formLsu","formSsu","evalGenerate","katalog","formPupuk","program",
@@ -1408,7 +1561,8 @@
       ui.screen = screen;
       ui.params = params || {};
       render();
-      window.scrollTo(0,0);
+      window.scrollTo({top:0, left:0, behavior:"instant"});
+      if(window.requestAnimationFrame) window.requestAnimationFrame(function(){ window.scrollTo({top:0, left:0, behavior:"instant"}); });
     }
     function render(){
       var fn = SCREENS[ui.screen] || SCREENS.beranda;
@@ -1956,6 +2110,167 @@
       go("beranda");
     };
 
+    /* ================== ANALITIK AGRONOMIS (saran 6–8) ==================
+       Semua angka dashboard/perbandingan/rekomendasi pintar diturunkan dari
+       data tersimpan: riwayat observasi import, LSU/SSU terbaru, pengingat,
+       dan pengingat pemupukan. Ambang BBC/hara adalah ambang contoh yang
+       sama dengan Evaluasi — bukan standar final. */
+    var BBC_PERHATIAN = 2.5;
+    var NAMA_UNSUR = {N:"Nitrogen (N)",P:"Fosfor (P)",K:"Kalium (K)",Mg:"Magnesium (Mg)",
+      Ca:"Kalsium (Ca)",B:"Boron (B)",pH:"pH tanah",Corg:"C-organik"};
+    function fmtDesimal(n, dec){
+      if(n==null || isNaN(Number(n))) return "—";
+      return Number(n).toLocaleString("id-ID",{minimumFractionDigits:dec==null?2:dec, maximumFractionDigits:dec==null?2:dec});
+    }
+    function tanggalKunci(t){
+      t = String(t||"").trim();
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+      if(m) return new Date(+m[1],+m[2]-1,+m[3]).getTime();
+      var bln = {Jan:0,Feb:1,Mar:2,Apr:3,Mei:4,Jun:5,Jul:6,Agu:7,Sep:8,Okt:9,Nov:10,Des:11,
+        Januari:0,Februari:1,Maret:2,April:3,Juni:5,Juli:6,Agustus:7,September:8,Oktober:9,November:10,Desember:11};
+      m = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec(t);
+      if(m && bln[m[2]]!=null) return new Date(+m[3],bln[m[2]],+m[1]).getTime();
+      m = /^(\d{4})$/.exec(t);
+      if(m) return new Date(+m[1],0,1).getTime();
+      return -1;
+    }
+    function obsEntriesBlok(b){
+      var list = (data.obsRiwayat[b.id]||[]).slice();
+      var o = data.observasi[b.id];
+      if(!list.length && o && (o.bbc!=null || o.pokokDiamati)){
+        list.push({tanggal:o.tanggal, dari:"Observasi terakhir", pokokDiamati:o.pokokDiamati,
+          hitam:o.hitam, matang:o.matang, bakal:o.bakal, totalJanjang:o.totalJanjang,
+          bbc:o.bbc, defisiensi:o.defisiensi||"", drainase:o.drainase, hama:o.hama});
+      }
+      return list.sort(function(a,b2){ return tanggalKunci(b2.tanggal)-tanggalKunci(a.tanggal); });
+    }
+    function obsTerbaruBlok(b){
+      var list = obsEntriesBlok(b);
+      return list.length ? list[0] : null;
+    }
+    function janjangPerPokok(o){
+      if(!o) return null;
+      var pokok = Number(o.pokokDiamati)||0;
+      var total = Number(o.totalJanjang);
+      if(!(pokok>0) || isNaN(total)) return null;
+      return round2(total/pokok);
+    }
+    function indikatorHaraBlok(b){
+      var out = [];
+      [["lsu",AMBANG_LSU],["ssu",AMBANG_SSU]].forEach(function(cfg){
+        var sampel = latestSampel(cfg[0], b.id);
+        cfg[1].forEach(function(amb){
+          var v = sampel && sampel.nilai ? sampel.nilai[amb.k] : null;
+          out.push({sumber:cfg[0].toUpperCase(), kunci:amb.k, nama:amb.nama,
+            nilai:(v==null?null:Number(v)), satuan:amb.satuan, min:amb.min, max:amb.max,
+            status:statusHara(v, amb) || "Belum ada data", sampel:sampel});
+        });
+      });
+      return out;
+    }
+    function tokenDefisiensi(teks){
+      return String(teks||"").split(/[,;/]+/).map(function(x){
+        var t = x.trim();
+        if(!t) return "";
+        var cocok = Object.keys(NAMA_UNSUR).find(function(k){ return k.toLowerCase()===t.toLowerCase(); });
+        return cocok || t;
+      }).filter(Boolean);
+    }
+    function profilBlokAgronomis(b){
+      var obs = obsTerbaruBlok(b);
+      var ringkasanObs = data.observasi[b.id] || {};
+      var indikator = indikatorHaraBlok(b);
+      var kurang = indikator.filter(function(x){ return x.status==="Kurang"; });
+      var tinggi = indikator.filter(function(x){ return x.status==="Tinggi"; });
+      var optimal = indikator.filter(function(x){ return x.status==="Optimal"; });
+      var belumData = indikator.filter(function(x){ return x.status==="Belum ada data"; });
+      var pengingat = data.pengingat.filter(function(r){ return r.blokId===b.id && r.status!=="selesai"; });
+      var lewat = pengingat.filter(function(r){ return tanggalValid(r.tempo) && r.tempo<isoToday(); });
+      var pupuk = data.rencana.filter(function(r){ return r.blokId===b.id && !r.realisasi; });
+      var pupukLewat = pupuk.filter(function(r){ return r.jadwal && jadwalKey(r.jadwal)<ymHariIni(); });
+      var pupukBelumJadwal = pupuk.filter(function(r){ return !r.jadwal; });
+      var bbc = obs && obs.bbc!=null ? Number(obs.bbc) : (ringkasanObs.bbc!=null ? Number(ringkasanObs.bbc) : null);
+      var alasan = [], skor = 0;
+      function tambahAlasan(teks, bobot, kelas){ alasan.push({teks:teks, kelas:kelas||""}); skor += bobot; }
+      if(lewat.length) tambahAlasan(lewat.length+" tindak lanjut lewat target", 4+Math.min(4,lewat.length), "bad");
+      else if(pengingat.length) tambahAlasan(pengingat.length+" pengingat terbuka", 2, "warn");
+      if(bbc!=null && bbc<BBC_PERHATIAN) tambahAlasan("BBC rendah "+fmtDesimal(bbc), 4, "bad");
+      else if(bbc!=null && bbc<3) tambahAlasan("BBC perlu dipantau "+fmtDesimal(bbc), 2, "warn");
+      if(kurang.length) tambahAlasan(kurang.length+" hara kurang", kurang.length*2, "warn");
+      if(tinggi.length) tambahAlasan(tinggi.length+" hara tinggi", tinggi.length, "warn");
+      if(ringkasanObs.status==="perlu") tambahAlasan("Observasi perlu cek", 3, "warn");
+      else if(!obs && ringkasanObs.status!=="sudah") tambahAlasan("Belum ada observasi BBC", 2, "warn");
+      if(ringkasanObs.hama && ringkasanObs.hama!=="Nihil") tambahAlasan("Hama: "+ringkasanObs.hama, 2, "warn");
+      if(/tersumbat|perlu pembersihan/i.test(String(ringkasanObs.drainaseKet||""))) tambahAlasan("Drainase perlu dibersihkan", 2, "warn");
+      if(pupukLewat.length) tambahAlasan(pupukLewat.length+" pemupukan terlewat", 3, "bad");
+      if(pupukBelumJadwal.length) tambahAlasan(pupukBelumJadwal.length+" pemupukan belum terjadwal", 1, "warn");
+      if(!latestSampel("lsu", b.id)) tambahAlasan("LSU belum ada hasil", 1, "");
+      if(!latestSampel("ssu", b.id)) tambahAlasan("SSU belum ada hasil", 1, "");
+      if(!blokPunyaGps(b)) tambahAlasan("GPS blok belum ada", 1, "");
+      return {blok:b, obs:obs, bbc:bbc, janjang:janjangPerPokok(obs),
+        indikator:indikator, kurang:kurang, tinggi:tinggi, optimal:optimal, belumData:belumData,
+        pengingat:pengingat, lewat:lewat, pupuk:pupuk, pupukLewat:pupukLewat,
+        pupukBelumJadwal:pupukBelumJadwal, alasan:alasan, skor:skor,
+        defisiensiObs:tokenDefisiensi(obs ? obs.defisiensi : ringkasanObs.defisiensi)};
+    }
+    function dashboardAgronomisData(blokList){
+      blokList = blokList || ctxBlok();
+      var profil = blokList.map(profilBlokAgronomis)
+        .sort(function(a,b){ return (b.skor-a.skor) || ((a.bbc==null?99:a.bbc)-(b.bbc==null?99:b.bbc)) || a.blok.kode.localeCompare(b.blok.kode); });
+      var defMap = {};
+      profil.forEach(function(p){
+        var kunciBlok = {};
+        p.kurang.forEach(function(x){ kunciBlok[x.kunci] = true; });
+        p.defisiensiObs.forEach(function(k){ kunciBlok[k] = true; });
+        Object.keys(kunciBlok).forEach(function(k){
+          if(!defMap[k]) defMap[k] = {kunci:k, nama:NAMA_UNSUR[k]||k, blok:0, kode:[]};
+          defMap[k].blok++;
+          defMap[k].kode.push(p.blok.kode);
+        });
+      });
+      var defisiensi = Object.keys(defMap).map(function(k){ return defMap[k]; })
+        .sort(function(a,b){ return (b.blok-a.blok) || a.nama.localeCompare(b.nama); });
+      var ids = blokList.map(function(b){ return b.id; });
+      var tindakLewat = data.pengingat.filter(function(r){
+        return r.status!=="selesai" && tanggalValid(r.tempo) && r.tempo<isoToday() &&
+          ((r.blokId && ids.indexOf(r.blokId)>=0) || (!r.blokId && r.kebunId===ui.ctx.kebunId));
+      }).sort(function(a,b){ return String(a.tempo).localeCompare(String(b.tempo)); });
+      var pupukSemua = data.rencana.filter(function(r){ return ids.indexOf(r.blokId)>=0 && !r.realisasi; });
+      var pupukTerdekat = pupukSemua.filter(function(r){ return r.jadwal && jadwalKey(r.jadwal)>=ymHariIni(); })
+        .sort(function(a,b){ return String(a.jadwal).localeCompare(String(b.jadwal)); });
+      var pupukLewat = pupukSemua.filter(function(r){ return r.jadwal && jadwalKey(r.jadwal)<ymHariIni(); })
+        .sort(function(a,b){ return String(a.jadwal).localeCompare(String(b.jadwal)); });
+      var pupukBelumJadwal = pupukSemua.filter(function(r){ return !r.jadwal; });
+      var bbcList = profil.filter(function(p){ return p.bbc!=null; })
+        .sort(function(a,b){ return a.bbc-b.bbc; });
+      return {profil:profil, bermasalah:profil.filter(function(p){ return p.skor>=8; }),
+        defisiensi:defisiensi, tindakLewat:tindakLewat,
+        pupukTerdekat:pupukTerdekat, pupukLewat:pupukLewat, pupukBelumJadwal:pupukBelumJadwal,
+        bbcRendah:bbcList.filter(function(p){ return p.bbc<BBC_PERHATIAN; }),
+        bbcList:bbcList,
+        rataBbc:bbcList.length ? round2(bbcList.reduce(function(a,p){ return a+p.bbc; },0)/bbcList.length) : null};
+    }
+    function alasanChipsHtml(p, maks){
+      var list = (p.alasan||[]).slice(0, maks||6);
+      if(!list.length) return '<div class="reasonchips"><span>Tidak ada masalah menonjol dari data tersimpan</span></div>';
+      return '<div class="reasonchips">'+list.map(function(a){
+        return '<span class="'+esc(a.kelas)+'">'+esc(a.teks)+'</span>';
+      }).join("")+'</div>';
+    }
+    function blokProfilCardHtml(p, peringkat){
+      var b = p.blok;
+      var kelas = p.skor>=12 ? "" : p.skor>=8 ? " warn" : " ok";
+      return '<button class="rankcard" data-act="bukaBlok" data-id="'+b.id+'">'+
+        '<div class="rankhead"><span class="rankno'+kelas+'">'+(peringkat||"!")+'</span>'+
+        '<div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+        '<span>'+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · skor perhatian '+p.skor+'</span></div>'+
+        '<span class="pill '+(p.skor>=12?"red":p.skor>=8?"amber":"sage")+'">'+(p.skor>=12?"Prioritas":p.skor>=8?"Perhatian":"Pantau")+'</span></div>'+
+        '<div class="stats c3"><div class="s"><span>BBC terakhir</span><b>'+fmtDesimal(p.bbc)+'</b></div>'+
+        '<div class="s"><span>Janjang/pokok</span><b>'+fmtDesimal(p.janjang)+'</b></div>'+
+        '<div class="s"><span>Hara kurang</span><b>'+p.kurang.length+'</b></div></div>'+
+        alasanChipsHtml(p, 6)+'</button>';
+    }
+
     /* ================== MENU MODUL ================== */
     function moduleStats(){
       var ids = ctxBlokIds();
@@ -1984,6 +2299,7 @@
       }
       var biaya = biayaData();
       var lapCtx = data.laporan.filter(function(l){ return l.kebunId===ui.ctx.kebunId; });
+      var dash = dashboardAgronomisData();
       return {
         blok: ctxBlok().length,
         pengMenunggu: pengMenunggu,
@@ -1996,6 +2312,10 @@
         laporan: lapCtx.length,
         gpsAda: ctxBlok().filter(blokPunyaGps).length,
         biayaTotal: biaya.totalKebun,
+        dashBermasalah: dash.bermasalah.length,
+        dashLewat: dash.tindakLewat.length,
+        dashBbcRendah: dash.bbcRendah.length,
+        dashDefTeratas: dash.defisiensi.length ? dash.defisiensi[0].nama+" ("+dash.defisiensi[0].blok+" blok)" : "belum ada data",
         backupWarn: backupPerlu()
       };
     }
@@ -2008,16 +2328,19 @@
     function moduleMenuHtml(){
       var s = moduleStats();
       var mods = [
+        ["dashboardAgronomis", ICON.dashboard, "Dashboard Agronomis", s.dashBermasalah+" blok prioritas · "+s.dashLewat+" lewat target · BBC rendah "+s.dashBbcRendah],
+        ["perbandingan", ICON.banding, "Perbandingan Blok & Periode", "LSU/SSU, BBC, janjang/pokok, status hara"],
         ["master", ICON.peta, "Master Perkebunan", s.blok+" blok di kebun ini"],
-        ["petaBlok", ICON.pin, "Peta Blok + GPS", s.gpsAda+" dari "+s.blok+" blok sudah ada koordinat"],
+        ["petaBlok", ICON.pin, "Peta Blok + Observasi/GPS", s.gpsAda+" dari "+s.blok+" blok sudah ada koordinat"],
         ["pengingat", ICON.lonceng, "Pengingat", s.pengMenunggu+" menunggu tindak lanjut"],
         ["observasi", ICON.mata, "Observasi", s.obsSudah+" dari "+s.blok+" blok sudah diamati"],
         ["pemupukan", ICON.daun, "Pengingat Pemupukan", s.depanN ? "1 bulan lagi: "+s.depanN+" aplikasi · "+fmtKg(s.depanKg)+" kg" : "Tidak ada penerapan 1 bulan lagi"],
         ["analisis", ICON.lab, "Analisis Hara", s.sampel+" sampel LSU/SSU · "+s.menungguLab+" belum ada hasil"],
         ["katalog", ICON.katalog, "Katalog Pupuk", s.katalog+" pupuk terdaftar"],
         ["program", ICON.kalender, "Rekomendasi Pemupukan", s.program+" rekomendasi tahunan"],
+        ["rekomendasiPintar", ICON.pintar, "Rekomendasi Pintar Sementara", "Dari LSU/SSU + observasi · defisiensi teratas: "+s.dashDefTeratas],
         ["rekomendasi", ICON.keranjang, "Pembelian Pupuk", BULAN_SINGKAT[(s.rekBulanTampil||ui.rekBulan)-1]+" "+ui.rekTahun+": "+fmtKg(s.rekKg)+" kg · "+fmtInt(s.rekKarung)+" karung"],
-        ["laporan", ICON.laporan, "Generate Laporan", s.laporan+" laporan tercatat"],
+        ["laporan", ICON.laporan, "Laporan Terpadu", "Per pelanggan/kebun/blok · PDF/Word/Excel · "+s.laporan+" tercatat"],
         ["biaya", ICON.biaya, "Estimasi Biaya", fmtRp(s.biayaTotal)+" kebutuhan kebun ini"],
         ["backup", ICON.backup, "Backup & Keamanan", s.backupWarn ? "Ada perubahan belum dibackup manual" : "Backup manual: "+(data.meta.lastBackup ? fmtWaktu(data.meta.lastBackup) : "belum pernah")]
       ];
@@ -2056,6 +2379,18 @@
         '<div class="cell"><div class="lbl">Pengingat</div><div class="num">'+menunggu.length+'</div><div class="knote">menunggu tindak lanjut</div></div>'+
         '</div>';
       h += '<div class="wrap">';
+      var dash = dashboardAgronomisData();
+      var topMasalah = dash.profil[0];
+      h += '<button class="dash-hero" data-act="bukaModul" data-screen="dashboardAgronomis">'+
+        '<span class="top"><span class="ic">'+ICON.dashboard+'</span><span>'+
+        '<b>Dashboard Agronomis</b>'+
+        '<span>'+(topMasalah && topMasalah.skor>0
+          ? "Prioritas teratas Blok "+esc(topMasalah.blok.kode)+" — "+esc(topMasalah.alasan.slice(0,2).map(function(a){ return a.teks; }).join(" · "))
+          : "Blok bermasalah, defisiensi, BBC, tindak lanjut, dan pemupukan terdekat dalam satu layar.")+
+        '</span></span></span>'+
+        '<span class="metrics"><span><b>'+dash.bermasalah.length+'</b><span>blok prioritas</span></span>'+
+        '<span><b>'+dash.tindakLewat.length+'</b><span>lewat target</span></span>'+
+        '<span><b>'+dash.bbcRendah.length+'</b><span>BBC rendah</span></span></span></button>';
       if(bl.length===0){
         h += emptyCard("Belum ada blok di kebun ini",
           "Tambahkan blok pertama untuk kebun "+k.nama+" — setelah itu pengingat, observasi, pemupukan, dan analisis bisa dipakai.",
@@ -2087,6 +2422,210 @@
       h += '<h2 class="sec">Reset Data</h2>'+
         '<button class="btn danger wide" data-act="resetData" style="display:flex; align-items:center; justify-content:center; gap:9px; background:#fff;">'+ICON.reset+'Reset Data Demo</button>'+
         '<p class="small muted" style="text-align:center; margin:8px 6px 0;">Hapus semua data sampai kosong — pelanggan, kebun, blok, catatan, pengingat, observasi, pengingat pemupukan, analisis, rekomendasi pemupukan, dan laporan akan hilang semua. Akun demo, sesi login, dan log aktivitas tidak ikut terhapus.</p>';
+      return h + '</div>';
+    };
+
+    /* ================== DASHBOARD AGRONOMIS (saran 6) ================== */
+    SCREENS.dashboardAgronomis = function(){
+      if(!ctxValid()) return layarBelumKonteks();
+      var bl = ctxBlok(), dash = dashboardAgronomisData();
+      var h = heroHtml({crumb:"AgroCore · Dashboard Agronomis", title:"Dashboard Agronomis",
+        sub:ctxPelanggan().nama+" · Kebun Estate "+ctxKebun().nama+" — prioritas blok, defisiensi, BBC, tindak lanjut, dan pemupukan terdekat.", ctx:true});
+      h += '<div class="card kpi2">'+
+        '<div class="cell"><div class="lbl">Blok Prioritas</div><div class="num">'+dash.bermasalah.length+'</div><div class="lbl">dari '+bl.length+' blok</div></div>'+
+        '<div class="cell"><div class="lbl">Lewat Target</div><div class="num">'+dash.tindakLewat.length+'</div><div class="lbl">tindak lanjut terbuka</div></div>'+
+        '<div class="cell"><div class="lbl">BBC Rendah</div><div class="num">'+dash.bbcRendah.length+'</div><div class="lbl">di bawah '+fmtDesimal(BBC_PERHATIAN)+' (ambang contoh)</div></div>'+
+        '<div class="cell"><div class="lbl">Rata-rata BBC</div><div class="num">'+fmtDesimal(dash.rataBbc)+'</div><div class="lbl">'+dash.bbcList.length+' blok ada data BBC</div></div>'+
+        '</div><div class="wrap">';
+      if(bl.length===0){
+        h += emptyCard("Belum ada blok di kebun ini","Dashboard muncul setelah blok ditambahkan dan observasi/LSU/SSU mulai tercatat.","Tambah Blok Pertama","tambahBlok");
+        return h + '</div>';
+      }
+      h += '<div class="btnrow" style="margin-top:0;">'+
+        '<button class="btn" data-act="bukaModul" data-screen="perbandingan">Perbandingan</button>'+
+        '<button class="btn solid" data-act="bukaModul" data-screen="rekomendasiPintar">Rekomendasi Pintar</button></div>';
+      h += '<h2 class="sec">Blok Bermasalah <span class="count">skor perhatian tertinggi</span></h2>';
+      h += dash.profil.slice(0,6).map(function(p,i){ return blokProfilCardHtml(p, i+1); }).join("");
+      h += '<p class="small muted" style="margin:2px 2px 0;">Skor perhatian menggabungkan tindak lanjut lewat target, BBC rendah, hara kurang/tinggi, observasi perlu cek, hama/drainase, pemupukan terlewat/belum terjadwal, kelengkapan LSU/SSU, dan GPS. Skor hanya urutan prioritas peninjauan, bukan vonis agronomis.</p>';
+      h += '<h2 class="sec">Defisiensi Terbanyak <span class="count">jumlah blok terdampak</span></h2>';
+      if(dash.defisiensi.length){
+        var maksDef = dash.defisiensi[0].blok || 1;
+        h += '<div class="card" style="padding:6px 16px;">'+dash.defisiensi.slice(0,8).map(function(d){
+          return '<div class="barrow"><span><b>'+esc(d.nama)+'</b><br><span class="small muted">Blok '+esc(d.kode.join(", "))+'</span></span>'+
+            '<span class="bar"><i style="width:'+Math.max(8, d.blok/maksDef*100)+'%"></i></span><span class="n">'+d.blok+' blok</span></div>';
+        }).join("")+'</div>';
+        h += '<p class="small muted" style="margin:8px 2px 0;">Dihitung per blok dari hara LSU/SSU berstatus Kurang menurut ambang contoh dan defisiensi yang dibawa hasil Observasi; unsur yang sama pada blok yang sama hanya dihitung sekali.</p>';
+      } else {
+        h += '<div class="card empty">Belum ada defisiensi tercatat. Import hasil Observasi dan lengkapi hasil LSU/SSU supaya peringkat defisiensi terisi.</div>';
+      }
+      h += '<h2 class="sec">BBC Rendah <span class="count">terendah lebih dulu</span></h2>';
+      h += dash.bbcList.length
+        ? dash.bbcList.slice(0,6).map(function(p){
+            var rendah = p.bbc<BBC_PERHATIAN;
+            return '<button class="rankcard" data-act="bukaBlok" data-id="'+p.blok.id+'"><div class="rankhead">'+
+              '<span class="kode">'+esc(p.blok.kode)+'</span><div class="t"><b>Blok '+esc(p.blok.kode)+' · BBC '+fmtDesimal(p.bbc)+'</b>'+
+              '<span>Janjang/pokok '+fmtDesimal(p.janjang)+' · hitam/matang/bakal '+
+              fmtInt(p.obs?p.obs.hitam||0:0)+'/'+fmtInt(p.obs?p.obs.matang||0:0)+'/'+fmtInt(p.obs?p.obs.bakal||0:0)+
+              ' · '+esc(p.obs?p.obs.tanggal:"—")+'</span></div>'+
+              '<span class="pill '+(rendah?"red":p.bbc<3?"amber":"sage")+'">'+(rendah?"Rendah":p.bbc<3?"Pantau":"Baik")+'</span></div></button>';
+          }).join("")
+        : '<div class="card empty">Belum ada BBC tersimpan. BBC masuk dari JSON hasil Observasi ke riwayat blok.</div>';
+      h += '<h2 class="sec">Tindak Lanjut Lewat Target <span class="count">'+dash.tindakLewat.length+' item</span></h2>';
+      h += dash.tindakLewat.length
+        ? dash.tindakLewat.slice(0,8).map(function(r){
+            var telat = hariAntara(r.tempo, isoToday());
+            return '<div class="card remcard" data-act="bukaModul" data-screen="pengingat" role="button">'+
+              '<div class="remhead"><span class="kode">'+esc(r.blokKode||"Kebun")+'</span><div class="t"><b>'+esc(r.judul)+'</b>'+
+              '<span>'+esc(r.kategori)+' · target '+esc(fmtTglPanjang(r.tempo))+' · PIC '+esc(r.pic)+'</span></div>'+
+              '<span class="pill red">'+(telat!=null?telat+" hari lewat":"Lewat target")+'</span></div></div>';
+          }).join("")+'<button class="btn ghost wide" data-act="bukaModul" data-screen="pengingat">Buka Semua Pengingat</button>'
+        : '<div class="card empty">Tidak ada tindak lanjut terbuka yang lewat target di kebun ini.</div>';
+      h += '<h2 class="sec">Pengingat Pemupukan Terdekat <span class="count">'+dash.pupukTerdekat.length+' terjadwal</span></h2>';
+      if(dash.pupukLewat.length){
+        h += '<div class="warnbox"><b>'+dash.pupukLewat.length+' pemupukan sudah terlewat jadwalnya</b> dan belum terealisasi. Selesaikan atau jadwalkan ulang dari Pengingat Pemupukan.</div>';
+      }
+      h += dash.pupukTerdekat.length
+        ? dash.pupukTerdekat.slice(0,8).map(rencanaCardHtml).join("")
+        : '<div class="card empty">Tidak ada pemupukan terjadwal mulai bulan ini. Susun rekomendasi pemupukan atau rekomendasi pintar sementara.</div>';
+      if(dash.pupukBelumJadwal.length){
+        h += '<div class="warnbox"><b>'+dash.pupukBelumJadwal.length+' pemupukan belum terjadwal</b> — umumnya janjang kosong/TKKS 1x setahun atau dolomite 1x perlakuan yang jadwalnya menyusul.</div>';
+      }
+      h += '<div class="btnrow"><button class="btn" data-act="bukaModul" data-screen="pemupukan">Pengingat Pemupukan</button>'+
+        '<button class="btn" data-act="bukaModul" data-screen="petaBlok">Peta Blok + Observasi/GPS</button></div>';
+      return h + '</div>';
+    };
+
+    /* ================== PERBANDINGAN ANTARBLOK / ANTARPERIODE (saran 7) ================== */
+    ACTIONS.compareMode = function(d){ ui.compareMode = d.val; rerenderKeepScroll(); };
+    ACTIONS.compareSort = function(d){ ui.compareSort = d.val; rerenderKeepScroll(); };
+    ACTIONS.compareFilter = function(d){ ui.compareFilter = d.val; rerenderKeepScroll(); };
+    CHANGES.compareBlok = function(el){ ui.compareBlokId = el.value; rerenderKeepScroll(); };
+    function nutriChipsHtml(p){
+      return '<div class="nutrichips">'+p.indikator.map(function(x){
+        var cls = x.status==="Kurang" ? "kurang" : x.status==="Tinggi" ? "tinggi" :
+          x.status==="Belum ada data" ? "kosong" : "";
+        return '<span class="'+cls+'">'+esc(x.sumber)+' '+esc(x.kunci)+' '+
+          (x.nilai==null?"—":fmtKg(x.nilai))+' · '+esc(x.status)+'</span>';
+      }).join("")+'</div>';
+    }
+    function compareAntarblokHtml(){
+      var profil = ctxBlok().map(profilBlokAgronomis);
+      if(ui.compareFilter==="kurang") profil = profil.filter(function(p){ return p.kurang.length>0; });
+      else if(ui.compareFilter==="bbc") profil = profil.filter(function(p){ return p.bbc!=null && p.bbc<BBC_PERHATIAN; });
+      else if(ui.compareFilter==="belum") profil = profil.filter(function(p){ return p.bbc==null || p.belumData.length>0; });
+      profil.sort(function(a,b){
+        if(ui.compareSort==="bbc") return (a.bbc==null?99:a.bbc)-(b.bbc==null?99:b.bbc);
+        if(ui.compareSort==="janjang") return (b.janjang||0)-(a.janjang||0);
+        if(ui.compareSort==="kode") return a.blok.kode.localeCompare(b.blok.kode);
+        return b.skor-a.skor;
+      });
+      var h = '<div class="lbl-sm">URUTKAN</div>'+chipsHtml([
+        ["masalah","Masalah terbanyak"],["bbc","BBC terendah"],["janjang","Janjang/pokok tertinggi"],["kode","Kode blok"]
+      ], ui.compareSort, "compareSort");
+      h += '<div class="lbl-sm">FILTER</div>'+chipsHtml([
+        ["semua","Semua"],["kurang","Ada hara kurang"],["bbc","BBC rendah"],["belum","Data belum lengkap"]
+      ], ui.compareFilter, "compareFilter");
+      h += '<h2 class="sec">Antarblok <span class="count">'+profil.length+' blok tampil</span></h2>';
+      if(!profil.length) return h+'<div class="card empty">Tidak ada blok pada filter ini.</div>';
+      return h + profil.map(function(p){
+        var b = p.blok;
+        return '<div class="comparecard"><div class="rankhead"><span class="kode">'+esc(b.kode)+'</span>'+
+          '<div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+          '<span>'+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · SPH '+sphOf(b)+' · skor perhatian '+p.skor+'</span></div>'+
+          '<span class="pill '+(p.kurang.length?"amber":"sage")+'">'+p.kurang.length+' kurang · '+p.optimal.length+' optimal · '+p.tinggi.length+' tinggi</span></div>'+
+          '<div class="stats"><div class="s"><span>BBC</span><b>'+fmtDesimal(p.bbc)+'</b></div>'+
+          '<div class="s"><span>Janjang/pokok</span><b>'+fmtDesimal(p.janjang)+'</b></div>'+
+          '<div class="s"><span>Hitam/matang/bakal</span><b>'+fmtInt(p.obs?p.obs.hitam||0:0)+'/'+fmtInt(p.obs?p.obs.matang||0:0)+'/'+fmtInt(p.obs?p.obs.bakal||0:0)+'</b></div>'+
+          '<div class="s"><span>Observasi</span><b style="font-size:13px;">'+esc(p.obs?p.obs.tanggal:"belum")+'</b></div></div>'+
+          nutriChipsHtml(p)+alasanChipsHtml(p,5)+
+          '<div class="btnrow"><button class="btn ghost" data-act="bukaBlok" data-id="'+b.id+'">Detail Blok</button>'+
+          '<button class="btn ghost" data-act="riwayatBlok" data-id="'+b.id+'">Riwayat</button></div></div>';
+      }).join("");
+    }
+    function deltaHtml(sekarang, sebelum, satuan){
+      if(sekarang==null || sebelum==null) return '<span class="muted">belum bisa dibandingkan</span>';
+      var d = round2(sekarang-sebelum);
+      if(d===0) return '<span class="muted">tetap</span>';
+      return '<span class="'+(d>0?"delta-up":"delta-down")+'">'+(d>0?"▲ +":"▼ ")+fmtDesimal(d)+(satuan?" "+esc(satuan):"")+'</span>';
+    }
+    function compareAntarperiodeHtml(){
+      var bl = ctxBlok();
+      if(!ui.compareBlokId || !inCtxBlok(ui.compareBlokId)) ui.compareBlokId = bl[0].id;
+      var b = blokById(ui.compareBlokId);
+      var obs = obsEntriesBlok(b).slice().reverse();
+      var h = fieldHtml("Pilih blok", '<select id="compareBlok" data-chg="compareBlok">'+blokOptions(b.id)+'</select>');
+      h += '<h2 class="sec">Periode Observasi Blok '+esc(b.kode)+' <span class="count">'+obs.length+' periode</span></h2>';
+      if(obs.length){
+        h += '<div class="tablewrap"><table class="cmp"><tr><th>Periode</th><th class="num">BBC</th><th class="num">Janjang/pokok</th><th>Perubahan BBC</th></tr>'+
+          obs.map(function(o,i){
+            var sebelum = i>0 ? obs[i-1] : null;
+            return '<tr><td><b>'+esc(o.tanggal)+'</b><div class="small muted">'+fmtInt(o.pokokDiamati||0)+' pokok · hitam/matang/bakal '+
+              fmtInt(o.hitam||0)+'/'+fmtInt(o.matang||0)+'/'+fmtInt(o.bakal||0)+
+              (o.defisiensi?' · defisiensi '+esc(o.defisiensi):'')+'</div></td>'+
+              '<td class="num"><b>'+fmtDesimal(o.bbc)+'</b></td><td class="num">'+fmtDesimal(janjangPerPokok(o))+'</td>'+
+              '<td>'+deltaHtml(o.bbc, sebelum?sebelum.bbc:null)+'</td></tr>';
+          }).join("")+'</table></div>';
+      } else {
+        h += '<div class="card empty">Belum ada periode observasi BBC untuk Blok '+esc(b.kode)+'. Import JSON hasil Observasi untuk memulai perbandingan periode.</div>';
+      }
+      [["lsu","LSU — hara daun",AMBANG_LSU],["ssu","SSU — kesuburan tanah",AMBANG_SSU]].forEach(function(cfg){
+        var sampel = data[cfg[0]].filter(function(s){ return s.blokId===b.id && s.status==="hasil"; })
+          .sort(function(x,y){ return String(x.tglHasil||x.tglSampel).localeCompare(String(y.tglHasil||y.tglSampel)); });
+        h += '<h2 class="sec">'+cfg[1]+' <span class="count">'+sampel.length+' hasil</span></h2>';
+        if(!sampel.length){
+          h += '<div class="card empty">Belum ada hasil '+cfg[0].toUpperCase()+' untuk Blok '+esc(b.kode)+'.</div>';
+          return;
+        }
+        h += '<div class="tablewrap"><table class="cmp"><tr><th>Indikator</th>'+
+          sampel.map(function(s){ return '<th class="num">'+esc(String(s.tglSampel).slice(0,4))+'<div class="small muted">'+esc(fmtTgl(s.tglSampel))+'</div></th>'; }).join("")+
+          '<th>Perubahan terakhir</th></tr>'+
+          cfg[2].map(function(amb){
+            var vals = sampel.map(function(s){ return s.nilai && s.nilai[amb.k]!=null ? Number(s.nilai[amb.k]) : null; });
+            var st = statusHara(vals[vals.length-1], amb) || "Belum ada data";
+            return '<tr><td><b>'+esc(amb.nama)+'</b><div class="small muted">'+fmtKg(amb.min)+'–'+fmtKg(amb.max)+' '+esc(amb.satuan)+' · '+esc(st)+'</div></td>'+
+              vals.map(function(v){ return '<td class="num">'+(v==null?"—":fmtKg(v))+'</td>'; }).join("")+
+              '<td>'+deltaHtml(vals[vals.length-1], vals.length>1?vals[vals.length-2]:null, amb.satuan)+'</td></tr>';
+          }).join("")+'</table></div>';
+      });
+      var perPeriode = {};
+      ctxBlok().forEach(function(blok){
+        obsEntriesBlok(blok).forEach(function(o){
+          var key = String(o.tanggal||"—");
+          if(!perPeriode[key]) perPeriode[key] = {tanggal:key, blok:{}, bbc:[], janjang:[]};
+          perPeriode[key].blok[blok.id] = true;
+          if(o.bbc!=null) perPeriode[key].bbc.push(Number(o.bbc));
+          var jp = janjangPerPokok(o);
+          if(jp!=null) perPeriode[key].janjang.push(jp);
+        });
+      });
+      var periodeKebun = Object.keys(perPeriode).map(function(k){ return perPeriode[k]; })
+        .sort(function(a,b2){ return tanggalKunci(a.tanggal)-tanggalKunci(b2.tanggal); });
+      h += '<h2 class="sec">Rata-rata Kebun per Periode <span class="count">'+periodeKebun.length+' periode</span></h2>';
+      h += periodeKebun.length
+        ? '<div class="tablewrap"><table class="cmp"><tr><th>Periode observasi</th><th class="num">Blok</th><th class="num">Rata-rata BBC</th><th class="num">Rata-rata janjang/pokok</th></tr>'+
+          periodeKebun.map(function(p){
+            var rata = function(arr){ return arr.length ? round2(arr.reduce(function(a,x){ return a+x; },0)/arr.length) : null; };
+            return '<tr><td><b>'+esc(p.tanggal)+'</b></td><td class="num">'+Object.keys(p.blok).length+'</td>'+
+              '<td class="num"><b>'+fmtDesimal(rata(p.bbc))+'</b></td><td class="num">'+fmtDesimal(rata(p.janjang))+'</td></tr>';
+          }).join("")+'</table></div>'
+        : '<div class="card empty">Belum ada periode observasi di kebun ini.</div>';
+      return h;
+    }
+    SCREENS.perbandingan = function(){
+      if(!ctxValid()) return layarBelumKonteks();
+      var mode = ui.compareMode || "antarblok";
+      var h = heroHtml({crumb:"AgroCore · Perbandingan", title:"Perbandingan Blok & Periode",
+        sub:"Bandingkan LSU/SSU, BBC, janjang/pokok, dan status hara antarblok atau antarperiode di kebun aktif.", ctx:true});
+      h += '<div class="wrap">';
+      h += '<div class="tabs" style="grid-template-columns:1fr 1fr;">'+
+        '<button class="'+(mode==="antarblok"?"on":"")+'" data-act="compareMode" data-val="antarblok">Antarblok</button>'+
+        '<button class="'+(mode==="antarperiode"?"on":"")+'" data-act="compareMode" data-val="antarperiode">Antarperiode</button></div>';
+      if(ctxBlok().length===0){
+        h += emptyCard("Belum ada blok di kebun ini","Perbandingan muncul setelah blok, observasi, dan hasil LSU/SSU tercatat.","Tambah Blok Pertama","tambahBlok");
+      } else {
+        h += mode==="antarperiode" ? compareAntarperiodeHtml() : compareAntarblokHtml();
+      }
+      h += '<div class="warnbox" style="margin-top:14px;"><b>Ambang contoh:</b> status Kurang/Optimal/Tinggi dan batas BBC rendah memakai ambang contoh yang sama dengan Evaluasi. Gunakan perbandingan ini untuk prioritas peninjauan, lalu validasi agronomis sebelum keputusan final.</div>';
       return h + '</div>';
     };
 
@@ -2592,7 +3131,17 @@
         h += '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Belum ada koordinat GPS</b><span>Isi manual atau ambil GPS perangkat saat berada di blok — koordinat tidak dikarang.</span></div>' +
           '<div class="acts"><button class="btn solid" data-act="editGps" data-id="'+b.id+'">Isi GPS</button></div></div>';
       }
-      h += '<button class="btn ghost wide" data-act="bukaModul" data-screen="petaBlok">Buka Peta Blok Kebun Ini</button>';
+      h += '<button class="btn ghost wide" data-act="bukaModul" data-screen="petaBlok">Buka Peta Blok + Observasi/GPS</button>';
+      var profilDetail = profilBlokAgronomis(b);
+      h += '<h2 class="sec">Ringkasan Agronomis</h2><div class="card" style="padding:16px;">'+
+        '<div class="stats c3" style="border-top:0; margin-top:0; padding-top:0;">'+
+        '<div class="s"><span>BBC terakhir</span><b>'+fmtDesimal(profilDetail.bbc)+'</b></div>'+
+        '<div class="s"><span>Janjang/pokok</span><b>'+fmtDesimal(profilDetail.janjang)+'</b></div>'+
+        '<div class="s"><span>Skor perhatian</span><b>'+profilDetail.skor+'</b></div></div>'+
+        nutriChipsHtml(profilDetail)+alasanChipsHtml(profilDetail,6)+
+        '<div class="btnrow"><button class="btn ghost" data-act="compareBlokBuka" data-id="'+b.id+'">Perbandingan Periode</button>'+
+        '<button class="btn ghost" data-act="smartBlokBuka" data-id="'+b.id+'">Rekomendasi Pintar</button></div>'+
+        '<button class="btn ghost wide" style="margin-top:10px;" data-act="laporanBlokBuka" data-id="'+b.id+'">Laporan Terpadu Blok Ini</button></div>';
       h += '<h2 class="sec">Aksi Blok</h2><div class="actions">' +
         '<button data-act="editBlok" data-id="'+b.id+'">'+ic('<path d="M17 3.5 20.5 7 9 18.5l-4.2 1.3L6 15.6Z"/><path d="m14.5 6 3.5 3.5"/>',24)+'Edit</button>'+
         '<button data-act="fotoBlok" data-id="'+b.id+'">'+ic('<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/>',24)+'Foto</button>'+
@@ -2630,6 +3179,12 @@
     }
     ACTIONS.obsBlok = function(d){ ui.obsSelectedId = d.id; go("observasi"); };
     ACTIONS.evalBlok = function(d){ ui.evalBlokId = d.id; ui.analisisTab = "evaluasi"; go("analisis"); };
+    ACTIONS.compareBlokBuka = function(d){ ui.compareBlokId = d.id; ui.compareMode = "antarperiode"; go("perbandingan"); };
+    ACTIONS.smartBlokBuka = function(d){ ui.smartBlokId = d.id; ui.smartScope = "blok"; ui.smartDraft = null; go("rekomendasiPintar"); };
+    ACTIONS.laporanBlokBuka = function(d){
+      ui.lapScope = "blok"; ui.lapBlokId = d.id; ui.lapJenis = "Laporan Terpadu Agronomis";
+      go("laporan");
+    };
     ACTIONS.noteProgress = function(d){
       var notes = notesOf(d.blok);
       var n = notes[Number(d.idx)];
@@ -2873,35 +3428,66 @@
     };
 
 
-    /* ================== PETA BLOK + GPS (item 11) ==================
-       Titik hanya dari koordinat nyata: input manual, GPS perangkat, atau
-       koordinat yang dibawa JSON observasi. Tanpa koordinat, blok tampil di
-       daftar "belum ada GPS" — tidak ada titik karangan di peta. */
+    /* ================== PETA BLOK + TITIK OBSERVASI/GPS (saran 10) ==================
+       Satu tampilan untuk titik blok dan titik observasi. Titik hanya dari
+       koordinat tersimpan: input manual, GPS perangkat, JSON observasi,
+       atau koordinat contoh fiktif pada data demo awal. Tanpa koordinat,
+       blok tampil di daftar "belum ada GPS" — tidak ada titik karangan. */
     function titikObservasiCtx(){
       var titik = [];
       ctxBlok().forEach(function(b){
         (data.obsRiwayat[b.id]||[]).forEach(function(o){
-          if(gpsValid(o.lat,o.lng)) titik.push({blok:b, lat:Number(o.lat), lng:Number(o.lng), tanggal:o.tanggal, dari:o.dari});
+          if(gpsValid(o.lat,o.lng)) titik.push({blok:b, lat:Number(o.lat), lng:Number(o.lng),
+            tanggal:o.tanggal, dari:o.dari, titik:o.titik||"", bbc:o.bbc,
+            defisiensi:o.defisiensi||""});
         });
       });
-      return titik;
+      return titik.sort(function(a,b){ return tanggalKunci(b.tanggal)-tanggalKunci(a.tanggal); });
     }
     ACTIONS.editGps = function(d){ ui.form = {from:ui.screen}; go("formGps", {id:d.id}); };
+    ACTIONS.petaFilter = function(d){ ui.petaFilter = d.val; rerenderKeepScroll(); };
     SCREENS.petaBlok = function(){
       if(!ctxValid()) return layarBelumKonteks();
       var bl = ctxBlok();
       var ada = bl.filter(blokPunyaGps);
       var belum = bl.filter(function(b){ return !blokPunyaGps(b); });
       var obsTitik = titikObservasiCtx();
-      var h = heroHtml({crumb:"AgroCore · Peta Blok", title:"Peta Blok + GPS",
-        sub:ctxPelanggan().nama+" · Kebun Estate "+ctxKebun().nama+" — "+ada.length+" dari "+bl.length+" blok sudah ada koordinat.", ctx:true});
-      h += '<div class="wrap">';
+      var profilMap = {};
+      bl.forEach(function(b){ profilMap[b.id] = profilBlokAgronomis(b); });
+      var bermasalah = bl.filter(function(b){ return profilMap[b.id].skor>=8; });
+      var filter = ui.petaFilter || "semua";
+      var tampilBlok = ada.filter(function(b){
+        if(filter==="observasi") return false;
+        if(filter==="masalah") return profilMap[b.id].skor>=8;
+        if(filter==="belum") return false;
+        return true;
+      });
+      var tampilObs = obsTitik.filter(function(t){
+        if(filter==="blok" || filter==="belum") return false;
+        if(filter==="masalah") return profilMap[t.blok.id] && profilMap[t.blok.id].skor>=8;
+        return true;
+      });
+      var h = heroHtml({crumb:"AgroCore · Peta Gabungan", title:"Peta Blok + Observasi/GPS",
+        sub:ctxPelanggan().nama+" · Kebun Estate "+ctxKebun().nama+" — "+ada.length+" titik blok dan "+
+          obsTitik.length+" titik observasi dalam satu tampilan.", ctx:true});
+      h += '<div class="card kpi2">'+
+        '<div class="cell"><div class="lbl">Titik Blok</div><div class="num">'+ada.length+'</div><div class="lbl">dari '+bl.length+' blok</div></div>'+
+        '<div class="cell"><div class="lbl">Titik Observasi</div><div class="num">'+obsTitik.length+'</div><div class="lbl">dari riwayat JSON</div></div>'+
+        '<div class="cell"><div class="lbl">Blok Bermasalah</div><div class="num">'+bermasalah.length+'</div><div class="lbl">skor perhatian ≥ 8</div></div>'+
+        '<div class="cell"><div class="lbl">Belum GPS</div><div class="num">'+belum.length+'</div><div class="lbl">blok tanpa koordinat</div></div>'+
+        '</div><div class="wrap">';
       if(bl.length===0){
         h += emptyCard("Belum ada blok di kebun ini","Tambahkan blok pertama di Master Perkebunan, lalu isi koordinat GPS-nya di sini.","Ke Master Perkebunan","bukaModul",'data-screen="master"');
         return h + '</div>';
       }
-      var semua = ada.map(function(b){ return {lat:b.lat,lng:b.lng}; })
-        .concat(obsTitik.map(function(t){ return {lat:t.lat,lng:t.lng}; }));
+      h += chipsHtml([
+        ["semua","Semua titik"],["blok","Titik blok "+ada.length],
+        ["observasi","Titik observasi "+obsTitik.length],
+        ["masalah","Bermasalah "+bermasalah.length],["belum","Belum GPS "+belum.length]
+      ], filter, "petaFilter");
+      h += '<div style="height:14px;"></div>';
+      var semua = tampilBlok.map(function(b){ return {lat:b.lat,lng:b.lng}; })
+        .concat(tampilObs.map(function(t){ return {lat:t.lat,lng:t.lng}; }));
       if(semua.length){
         var lats = semua.map(function(t){ return t.lat; }), lngs = semua.map(function(t){ return t.lng; });
         var minLat=Math.min.apply(null,lats), maxLat=Math.max.apply(null,lats);
@@ -2911,46 +3497,64 @@
         var W=640,H=440,PAD=56;
         function X(lng){ return PAD+(lng-minLng)/(maxLng-minLng)*(W-2*PAD); }
         function Y(lat){ return H-PAD-(lat-minLat)/(maxLat-minLat)*(H-2*PAD); }
-        var svg = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Peta skematik titik blok">';
+        var svg = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Peta skematik gabungan titik blok dan observasi">';
         for(var i=0;i<=4;i++){
           var gx=PAD+i*(W-2*PAD)/4, gy=PAD+i*(H-2*PAD)/4;
           svg += '<line class="gridline" x1="'+gx+'" y1="'+PAD+'" x2="'+gx+'" y2="'+(H-PAD)+'"/>';
           svg += '<line class="gridline" x1="'+PAD+'" y1="'+gy+'" x2="'+(W-PAD)+'" y2="'+gy+'"/>';
         }
         svg += '<text x="'+(W-PAD)+'" y="34" text-anchor="end">U ↑</text>';
-        obsTitik.forEach(function(t){
-          svg += '<g class="titik obs" data-act="bukaBlok" data-id="'+t.blok.id+'"><circle cx="'+X(t.lng).toFixed(1)+'" cy="'+Y(t.lat).toFixed(1)+'" r="9"/><text x="'+(X(t.lng)+13).toFixed(1)+'" y="'+(Y(t.lat)+4).toFixed(1)+'">Obs '+esc(t.blok.kode)+'</text></g>';
+        tampilObs.forEach(function(t){
+          svg += '<g class="titik obs" data-act="bukaBlok" data-id="'+t.blok.id+'"><circle cx="'+X(t.lng).toFixed(1)+'" cy="'+Y(t.lat).toFixed(1)+'" r="9"/><text x="'+(X(t.lng)+13).toFixed(1)+'" y="'+(Y(t.lat)+4).toFixed(1)+'">Obs '+esc(t.blok.kode)+(t.titik?" "+esc(t.titik):"")+'</text></g>';
         });
-        ada.forEach(function(b){
-          svg += '<g class="titik" data-act="bukaBlok" data-id="'+b.id+'"><circle cx="'+X(b.lng).toFixed(1)+'" cy="'+Y(b.lat).toFixed(1)+'" r="11"/><text x="'+(X(b.lng)+15).toFixed(1)+'" y="'+(Y(b.lat)+4).toFixed(1)+'">'+esc(b.kode)+'</text></g>';
+        tampilBlok.forEach(function(b){
+          var skor = profilMap[b.id].skor;
+          var kelas = skor>=12 ? " problem" : skor>=8 ? " warn" : "";
+          svg += '<g class="titik'+kelas+'" data-act="bukaBlok" data-id="'+b.id+'"><circle cx="'+X(b.lng).toFixed(1)+'" cy="'+Y(b.lat).toFixed(1)+'" r="11"/><text x="'+(X(b.lng)+15).toFixed(1)+'" y="'+(Y(b.lat)+4).toFixed(1)+'">'+esc(b.kode)+'</text></g>';
         });
         svg += '</svg>';
         h += '<div class="petabox">'+svg+
-          '<div class="petalegend"><span><i></i>Titik blok</span><span><i class="obs"></i>Titik observasi (dari JSON)</span><span>Ketuk titik untuk membuka detail blok</span></div></div>';
-        h += '<p class="small muted" style="margin:0 2px 14px;">Peta skematik dari koordinat tersimpan (bukan peta satelit). Untuk posisi persis di lapangan, buka Google Maps per titik di daftar bawah.</p>';
+          '<div class="petalegend"><span><i></i>Blok pantau</span><span><i class="warn"></i>Blok perhatian</span>'+
+          '<span><i class="problem"></i>Blok prioritas</span><span><i class="obs"></i>Titik observasi</span>'+
+          '<span>Ketuk titik untuk detail blok</span></div></div>';
+        h += '<p class="small muted" style="margin:0 2px 14px;">Peta skematik dari koordinat tersimpan (bukan peta satelit). Warna blok mengikuti skor perhatian Dashboard Agronomis. Untuk posisi persis di lapangan, buka Google Maps per titik di daftar bawah.</p>';
+      } else if(filter==="belum"){
+        h += '<div class="warnbox"><b>'+belum.length+' blok belum punya GPS.</b> Blok tanpa koordinat tidak digambar sebagai titik karangan — isi GPS-nya dari daftar di bawah.</div>';
+      } else if(!ada.length && !obsTitik.length){
+        h += '<div class="warnbox"><b>Belum ada koordinat GPS di kebun ini.</b> Peta tampil setelah minimal satu blok atau titik observasi punya koordinat — isi manual, ambil GPS perangkat di blok, atau import JSON Observasi ber-GPS.</div>';
       } else {
-        h += '<div class="warnbox"><b>Belum ada koordinat GPS di kebun ini.</b> Peta tampil setelah minimal satu blok diisi koordinatnya — isi manual dari catatan GPS, atau ketuk Isi GPS lalu Ambil GPS Perangkat saat berada di blok. Koordinat tidak dikarang oleh aplikasi.</div>';
+        h += '<div class="card empty">Tidak ada titik pada filter ini.</div>';
       }
-      h += '<h2 class="sec">Titik Blok <span class="count">'+ada.length+' blok ber-GPS</span></h2>';
-      h += ada.length ? ada.map(function(b){
-        return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b><span>'+fmtKoord(b.lat,b.lng)+' · '+fmtHa(b.luas)+' ha · pop. '+fmtInt(b.populasi)+'</span></div>' +
-          '<div class="acts"><button class="btn ghost" data-act="bukaBlok" data-id="'+b.id+'">Detail</button>' +
-          '<a class="btn" style="text-decoration:none; display:inline-flex; align-items:center;" href="'+gmapsUrl(b.lat,b.lng)+'" target="_blank" rel="noopener">Google Maps</a>' +
-          '<button class="btn ghost" data-act="editGps" data-id="'+b.id+'">Edit GPS</button></div></div>';
-      }).join("") : '<div class="card empty">Belum ada blok yang punya koordinat. Isi dari daftar di bawah.</div>';
-      if(obsTitik.length){
-        h += '<h2 class="sec">Titik Observasi <span class="count">'+obsTitik.length+' titik dari JSON</span></h2>';
-        h += obsTitik.map(function(t){
-          return '<div class="gpsrow"><span class="kode">'+esc(t.blok.kode)+'</span><div class="t"><b>Observasi Blok '+esc(t.blok.kode)+'</b><span>'+fmtKoord(t.lat,t.lng)+' · '+esc(t.tanggal)+' · dari '+esc(t.dari)+'</span></div>' +
+      if(filter!=="observasi" && filter!=="belum"){
+        h += '<h2 class="sec">Titik Blok <span class="count">'+tampilBlok.length+' tampil</span></h2>';
+        h += tampilBlok.length ? tampilBlok.map(function(b){
+          var p = profilMap[b.id];
+          return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+            '<span>'+fmtKoord(b.lat,b.lng)+' · '+fmtHa(b.luas)+' ha · BBC '+fmtDesimal(p.bbc)+' · skor perhatian '+p.skor+'</span></div>' +
+            '<div class="acts"><button class="btn ghost" data-act="bukaBlok" data-id="'+b.id+'">Detail</button>' +
+            '<a class="btn" style="text-decoration:none; display:inline-flex; align-items:center;" href="'+gmapsUrl(b.lat,b.lng)+'" target="_blank" rel="noopener">Google Maps</a>' +
+            '<button class="btn ghost" data-act="editGps" data-id="'+b.id+'">Edit GPS</button></div></div>';
+        }).join("") : '<div class="card empty">Tidak ada titik blok pada filter ini.</div>';
+      }
+      if(filter!=="blok" && filter!=="belum"){
+        h += '<h2 class="sec">Titik Observasi <span class="count">'+tampilObs.length+' tampil</span></h2>';
+        h += tampilObs.length ? tampilObs.map(function(t){
+          return '<div class="gpsrow"><span class="kode">'+esc(t.blok.kode)+'</span><div class="t"><b>Observasi Blok '+esc(t.blok.kode)+(t.titik?' · Titik '+esc(t.titik):'')+'</b>'+
+            '<span>'+fmtKoord(t.lat,t.lng)+' · '+esc(t.tanggal)+' · BBC '+fmtDesimal(t.bbc)+
+            (t.defisiensi?' · defisiensi '+esc(t.defisiensi):'')+' · dari '+esc(t.dari)+'</span></div>' +
             '<div class="acts"><button class="btn ghost" data-act="bukaBlok" data-id="'+t.blok.id+'">Detail Blok</button>' +
             '<a class="btn" style="text-decoration:none; display:inline-flex; align-items:center;" href="'+gmapsUrl(t.lat,t.lng)+'" target="_blank" rel="noopener">Google Maps</a></div></div>';
-        }).join("");
+        }).join("") : '<div class="card empty">Belum ada titik observasi ber-GPS. Import JSON hasil Observasi yang membawa koordinat titik.</div>';
       }
       h += '<h2 class="sec">Belum Ada GPS <span class="count">'+belum.length+' blok</span></h2>';
       h += belum.length ? belum.map(function(b){
-        return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b><span>'+fmtHa(b.luas)+' ha · pop. '+fmtInt(b.populasi)+' · koordinat belum diisi</span></div>' +
+        var p = profilMap[b.id];
+        return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+          '<span>'+fmtHa(b.luas)+' ha · pop. '+fmtInt(b.populasi)+' · skor perhatian '+p.skor+' · koordinat belum diisi</span></div>' +
           '<div class="acts"><button class="btn solid" data-act="editGps" data-id="'+b.id+'">Isi GPS</button></div></div>';
       }).join("") : '<div class="card empty">Semua blok di kebun ini sudah punya koordinat GPS.</div>';
+      h += '<div class="btnrow"><button class="btn" data-act="bukaModul" data-screen="dashboardAgronomis">Dashboard Agronomis</button>'+
+        '<button class="btn" data-act="bukaModul" data-screen="observasi">Import Observasi</button></div>';
       return h + '</div>';
     };
     SCREENS.formGps = function(){
@@ -6104,7 +6708,10 @@
           return '<button class="listcard" data-act="programDetail" data-id="'+p.id+'"><div class="row">'+
             '<div class="t"><b>'+esc(p.nama)+'</b>'+
             '<span>Tahun '+p.tahun+' · '+programBlokIds(p).length+' blok · '+esc(programRingkas(p))+'</span>'+
-            '<span>total kebutuhan '+fmtKg(totalKg)+' kg · '+selesai+'/'+pengingat.length+' pengingat terealisasi'+(belumJadwal?' · '+belumJadwal+' belum terjadwal':'')+'</span></div>'+
+            '<span>total kebutuhan '+fmtKg(totalKg)+' kg · '+selesai+'/'+pengingat.length+' pengingat terealisasi'+(belumJadwal?' · '+belumJadwal+' belum terjadwal':'')+'</span>'+
+            (p.statusRekomendasi && /sementara/i.test(p.statusRekomendasi)
+              ? '<span><span class="pill amber">Sementara — belum final</span> dari '+esc(p.sumberRekomendasi||"LSU/SSU + Observasi")+'</span>' : '')+
+            '</div>'+
             (adaDepan ? '<span class="pill amber">1 bulan lagi</span>'
                       : '<span class="pill '+(belumJadwal?"amber":"sage")+'">'+(belumJadwal?"Ada Belum Terjadwal":"Terjadwal")+'</span>')+
             '</div></button>';
@@ -6112,7 +6719,8 @@
         : ctxBlok().length===0
           ? emptyCard("Belum ada blok di kebun ini","Rekomendasi pemupukan menyusun banyak blok sekaligus. Tambahkan blok pertama di Master.","Ke Master Perkebunan","bukaModul",'data-screen="master"')
           : emptyCard("Belum ada rekomendasi pemupukan","Pilih bloknya sekali (bisa banyak sekaligus), lalu susun grup perlakuan di bawahnya — pupuk, dosis, dan jadwalnya, termasuk janjang kosong 1x setahun tanpa jadwal dan dolomite 1x perlakuan. Pengingat pemupukan terbentuk otomatis.","Buat Rekomendasi Pertama","programTambah");
-      if(list.length>0) h += '<button class="btn solid wide" data-act="programTambah">+ Rekomendasi Baru</button>';
+      h += '<div class="btnrow"><button class="btn solid" data-act="programTambah">+ Rekomendasi Baru</button>'+
+        '<button class="btn" data-act="bukaModul" data-screen="rekomendasiPintar">Rekomendasi Pintar Sementara</button></div>';
       h += '<button class="btn ghost wide" style="margin-top:10px;" data-act="bukaModul" data-screen="pemupukan">Lihat Pengingat Pemupukan — 1 Bulan Lagi</button>';
       return h + '</div>';
     };
@@ -6207,7 +6815,8 @@
         }
       }
       ui.form = {nama:"Rekomendasi Pemupukan "+thn+" — "+ctxKebun().nama, tahun:thn,
-        blokIds:[blokAwal], grups:[grupAwal], preview:false};
+        blokIds:[blokAwal], grups:[grupAwal], preview:false,
+        statusRekomendasi:"Berjalan", sumberRekomendasi:"Manual", dasarRekomendasi:[], catatanRekomendasi:""};
       go("formProgram", {});
     };
     ACTIONS.programEdit = function(d){
@@ -6221,7 +6830,11 @@
           blokIds:grupBlokIds(g, programBlokIds(p)).filter(function(bid){ return inCtxBlok(bid); })};
       });
       if(grups.length===0) grups = [grupBaru((data.pupuk[0]||{}).id||"", blokIds, p.tahun)];
-      ui.form = {id:p.id, nama:p.nama, tahun:p.tahun, blokIds:blokIds, grups:grups, preview:false};
+      ui.form = {id:p.id, nama:p.nama, tahun:p.tahun, blokIds:blokIds, grups:grups, preview:false,
+        statusRekomendasi:p.statusRekomendasi||"Berjalan",
+        sumberRekomendasi:p.sumberRekomendasi||"Manual",
+        dasarRekomendasi:Array.isArray(p.dasarRekomendasi)?p.dasarRekomendasi.slice():[],
+        catatanRekomendasi:p.catatanRekomendasi||""};
       go("formProgram", {id:p.id});
     };
     function programFormData(){
@@ -6239,7 +6852,11 @@
       return {id:f.id||null, nama:f.nama||"", tahun:Number(f.tahun)||TAHUN_INI,
         kebunId:ui.ctx.kebunId, blokIds:(f.blokIds||[]).slice(),
         grup:grups, bulan:bulanUnion.sort(function(a,b){ return a-b; }),
-        items:programItemsDariGrup(grups, f.blokIds||[])};
+        items:programItemsDariGrup(grups, f.blokIds||[]),
+        statusRekomendasi:f.statusRekomendasi||"Berjalan",
+        sumberRekomendasi:f.sumberRekomendasi||"Manual",
+        dasarRekomendasi:Array.isArray(f.dasarRekomendasi)?f.dasarRekomendasi.slice():[],
+        catatanRekomendasi:f.catatanRekomendasi||""};
     }
     function tahunRotasiOptions(selected){
       var years = [];
@@ -6323,6 +6940,11 @@
           '</div>';
       }).join("");
       var body =
+        (f.statusRekomendasi && /sementara/i.test(f.statusRekomendasi)
+          ? '<div class="warnbox"><b>Sementara — belum final.</b> Draft ini berasal dari '+esc(f.sumberRekomendasi||"LSU/SSU + Observasi")+
+            '. Dosis dan jadwal di bawah editable, tetapi label sementara tetap terbawa setelah disimpan sampai agronomis memvalidasinya.'+
+            ((f.dasarRekomendasi||[]).length ? '<br><span class="muted">'+f.dasarRekomendasi.map(esc).join("<br>")+'</span>' : '')+'</div>'
+          : '') +
         fieldHtml("Nama rekomendasi", '<input id="prNama" value="'+esc(f.nama)+'" data-inp="programField" data-field="nama">') +
         fieldHtml("Tahun rekomendasi (tahun program)", '<input id="prTahun" type="number" inputmode="numeric" value="'+f.tahun+'" data-inp="programField" data-field="tahun">',
           "Tahun program dipakai untuk perlakuan tanpa jadwal: janjang kosong/dolomite tanpa jadwal tidak boleh dobel pupuk yang sama pada blok yang sama di tahun program ini.") +
@@ -6668,6 +7290,10 @@
         p.grup = grupValid;
         p.bulan = bulanUnion;
         p.items = programItemsDariGrup(grupValid, blokTerpilih);
+        p.statusRekomendasi = f.statusRekomendasi || p.statusRekomendasi || "Berjalan";
+        p.sumberRekomendasi = f.sumberRekomendasi || p.sumberRekomendasi || "Manual";
+        p.dasarRekomendasi = Array.isArray(f.dasarRekomendasi) ? f.dasarRekomendasi.slice() : (p.dasarRekomendasi||[]);
+        p.catatanRekomendasi = f.catatanRekomendasi || p.catatanRekomendasi || "";
         /* Jadwal ulang: hapus pengingat rekomendasi yang belum realisasi, buat ulang;
            status disiapkan/disampaikan dipertahankan per blok-pupuk-jadwal-mode */
         data.rencana.filter(function(r){ return r.programId===p.id && !r.realisasi; }).forEach(function(r){
@@ -6677,7 +7303,11 @@
       } else {
         p = {id:nextId("PRG","program",data.program), nama:nama, tahun:Number(f.tahun)||TAHUN_INI,
           kebunId:ui.ctx.kebunId, blokIds:blokTerpilih.slice(), grup:grupValid,
-          bulan:bulanUnion, items:programItemsDariGrup(grupValid, blokTerpilih), dibuat:isoToday()};
+          bulan:bulanUnion, items:programItemsDariGrup(grupValid, blokTerpilih), dibuat:isoToday(),
+          statusRekomendasi:f.statusRekomendasi||"Berjalan",
+          sumberRekomendasi:f.sumberRekomendasi||"Manual",
+          dasarRekomendasi:Array.isArray(f.dasarRekomendasi)?f.dasarRekomendasi.slice():[],
+          catatanRekomendasi:f.catatanRekomendasi||""};
         data.program.push(p);
       }
       var jadwal = programJadwal(p);
@@ -6730,6 +7360,12 @@
         '<div class="cell"><div class="lbl">Terealisasi</div><div class="num" style="font-size:20px;">'+fmtKg(kgReal)+' kg</div></div>'+
         '</div>';
       h += '<div class="wrap">';
+      if(p.statusRekomendasi && /sementara/i.test(p.statusRekomendasi)){
+        h += '<div class="warnbox"><b>Sementara — belum final.</b> Rekomendasi ini disusun dari '+
+          esc(p.sumberRekomendasi||"LSU/SSU + Observasi")+' dan dosisnya masih harus divalidasi agronomis sebelum dijadikan keputusan final.'+
+          ((p.dasarRekomendasi||[]).length ? '<br><span class="muted">'+p.dasarRekomendasi.map(esc).join("<br>")+'</span>' : '')+
+          (p.catatanRekomendasi ? '<br><span class="muted">'+esc(p.catatanRekomendasi)+'</span>' : '')+'</div>';
+      }
       if(depan.length){
         var depanKg = round2(depan.reduce(function(a,r){ return a+kebutuhanOf(r); },0));
         var depanKarung = pengingatGrup(depan).reduce(function(a,g){ return a+g.karung; },0);
@@ -6784,6 +7420,368 @@
           save(); addLog("Pemupukan", "Hapus rekomendasi pemupukan", "Rekomendasi \""+p.nama+"\" dihapus — "+belumReal+" pengingat belum terealisasi ikut terhapus, "+sudahReal+" yang sudah terealisasi tetap tersimpan.");
           toast("Rekomendasi dihapus."); go("program");
         }});
+    };
+
+    /* ================== REKOMENDASI PINTAR SEMENTARA (saran 8) ==================
+       Draft disusun dari LSU/SSU terbaru + defisiensi/BBC observasi.
+       Dosis awal adalah titik mulai editable untuk ditinjau agronomis,
+       bukan dosis final. Simpan menghasilkan Rekomendasi Pemupukan berlabel
+       "Sementara — belum final" dan pengingat pemupukan seperti biasa. */
+    function pupukUntukUnsur(kunci){
+      var cocok = function(fn){ return data.pupuk.find(fn); };
+      if(kunci==="N") return cocok(function(p){ return (p.kadar.N||0)>=40; }) ||
+        cocok(function(p){ return /urea/i.test(p.nama); });
+      if(kunci==="P") return cocok(function(p){ return (p.kadar.P2O5||0)>=40; }) ||
+        cocok(function(p){ return /tsp|rock phosphate/i.test(p.nama); });
+      if(kunci==="K") return cocok(function(p){ return (p.kadar.K2O||0)>=50; }) ||
+        cocok(function(p){ return /mop|kcl/i.test(p.nama); });
+      if(kunci==="Mg" || kunci==="Ca" || kunci==="pH") return cocok(isDolomite) ||
+        cocok(function(p){ return (p.kadar.MgO||0)>0 || (p.kadar.CaO||0)>0; });
+      if(kunci==="B") return cocok(function(p){ return (p.kadar.B||0)>=20; }) ||
+        cocok(function(p){ return /borat/i.test(p.nama); });
+      if(kunci==="Corg") return cocok(isTkks);
+      if(kunci==="BBC") return cocok(function(p){ return p.kategori==="NPK" && (p.kadar.K2O||0)>=(p.kadar.N||0); }) ||
+        cocok(function(p){ return p.kategori==="NPK"; });
+      return null;
+    }
+    function dosisAwalPintar(kunci, indikator){
+      var dasar = {N:0.25,P:0.25,K:0.35,Mg:0.5,Ca:0.5,pH:0.5,B:0.03,Corg:15,BBC:0.5}[kunci] || 0.25;
+      if(indikator && indikator.nilai!=null && indikator.min>0){
+        var rasioKurang = Math.max(0, (indikator.min-indikator.nilai)/indikator.min);
+        dasar = dasar * (1 + Math.min(0.6, rasioKurang));
+      }
+      return round2(dasar);
+    }
+    function jadwalPintar(mode){
+      var depan = ymBulanDepan().split("-");
+      var tahun = parseInt(depan[0],10), bulan = parseInt(depan[1],10);
+      var bulan2 = bulan+6>12 ? bulan-6 : bulan+6;
+      if(mode==="tahunan") return {bulan:[], tahun:tahun, bulanSekali:0, tahunSekali:0};
+      if(mode==="sekali") return {bulan:[], tahun:tahun, bulanSekali:bulan, tahunSekali:tahun};
+      return {bulan:[bulan,bulan2].sort(function(a,b){ return a-b; }), tahun:tahun, bulanSekali:0, tahunSekali:0};
+    }
+    function buatDraftPintar(){
+      var bl = ctxBlok();
+      if(!bl.length) return null;
+      if(!ui.smartBlokId || !inCtxBlok(ui.smartBlokId)) ui.smartBlokId = bl[0].id;
+      var profilList;
+      if(ui.smartScope==="masalah"){
+        var dash = dashboardAgronomisData();
+        profilList = (dash.bermasalah.length ? dash.bermasalah : dash.profil).slice(0,6);
+      } else {
+        profilList = [profilBlokAgronomis(blokById(ui.smartBlokId))];
+      }
+      var itemMap = {}, dasar = [], catatanTinggi = [];
+      function tambahSaran(profil, kunci, indikator, alasan){
+        var pp = pupukUntukUnsur(kunci);
+        if(!pp){
+          dasar.push("Blok "+profil.blok.kode+": "+alasan+" — pupuk yang sesuai belum ada di katalog.");
+          return;
+        }
+        var mode = isTkks(pp) ? "tahunan" : isDolomite(pp) ? "sekali" : "rotasi";
+        var dosis = dosisAwalPintar(kunci, indikator);
+        var jadwal = jadwalPintar(mode);
+        var key = [pp.id,mode,dosis,jadwal.bulan.join(","),jadwal.tahun,jadwal.bulanSekali,jadwal.tahunSekali].join("|");
+        if(!itemMap[key]){
+          itemMap[key] = {id:"SMART"+Object.keys(itemMap).length, aktif:true, pupukId:pp.id,
+            dosis:dosis, mode:mode, bulan:jadwal.bulan, tahun:jadwal.tahun,
+            bulanSekali:jadwal.bulanSekali, tahunSekali:jadwal.tahunSekali,
+            blokIds:[], alasanList:[]};
+        }
+        var item = itemMap[key];
+        if(item.blokIds.indexOf(profil.blok.id)<0) item.blokIds.push(profil.blok.id);
+        var alasanBlok = "Blok "+profil.blok.kode+": "+alasan;
+        if(item.alasanList.indexOf(alasanBlok)<0) item.alasanList.push(alasanBlok);
+      }
+      profilList.forEach(function(p){
+        var unsurDitangani = {};
+        p.kurang.forEach(function(x){
+          var kunci = (x.kunci==="Mg" || x.kunci==="Ca" || x.kunci==="pH") ? "Mg" : x.kunci;
+          if(unsurDitangani[kunci]) return;
+          unsurDitangani[kunci] = true;
+          tambahSaran(p, x.kunci, x,
+            x.nama+" "+x.sumber+" "+fmtKg(x.nilai)+" "+x.satuan+" di bawah ambang contoh "+
+            fmtKg(x.min)+"–"+fmtKg(x.max)+" "+x.satuan);
+        });
+        p.defisiensiObs.forEach(function(kunci){
+          var normal = (kunci==="Mg" || kunci==="Ca") ? "Mg" : kunci;
+          if(unsurDitangani[normal]) return;
+          unsurDitangani[normal] = true;
+          tambahSaran(p, kunci, null,
+            "defisiensi "+(NAMA_UNSUR[kunci]||kunci)+" tercatat pada observasi terakhir");
+        });
+        if(p.bbc!=null && p.bbc<BBC_PERHATIAN && !unsurDitangani.K && !unsurDitangani.N){
+          tambahSaran(p, "BBC", null,
+            "BBC rendah "+fmtDesimal(p.bbc)+" dengan janjang/pokok "+fmtDesimal(p.janjang)+
+            "; pupuk majemuk seimbang sebagai dukungan awal sambil menunggu validasi");
+        }
+        p.tinggi.forEach(function(x){
+          catatanTinggi.push("Blok "+p.blok.kode+": "+x.nama+" "+x.sumber+" tinggi ("+
+            fmtKg(x.nilai)+" "+x.satuan+") — tahan penambahan hara ini dan cek riwayat pemupukan.");
+        });
+        dasar.push("Blok "+p.blok.kode+": BBC "+fmtDesimal(p.bbc)+", janjang/pokok "+
+          fmtDesimal(p.janjang)+", "+p.kurang.length+" hara kurang, "+p.optimal.length+
+          " optimal, "+p.tinggi.length+" tinggi, "+p.belumData.length+" belum ada data.");
+      });
+      var items = Object.keys(itemMap).map(function(k){
+        var it = itemMap[k];
+        it.alasan = it.alasanList.join("; ");
+        delete it.alasanList;
+        return it;
+      });
+      var tahun = parseInt(ymBulanDepan().split("-")[0],10);
+      return {scope:ui.smartScope, tahun:tahun,
+        nama:"Rekomendasi Sementara "+tahun+" — "+ctxKebun().nama,
+        blokIds:profilList.map(function(p){ return p.blok.id; }),
+        profilKode:profilList.map(function(p){ return p.blok.kode; }),
+        items:items, dasar:dasar.concat(catatanTinggi), dibuat:isoToday()};
+    }
+    ACTIONS.smartScope = function(d){
+      ui.smartScope = d.val;
+      ui.smartDraft = null;
+      rerenderKeepScroll();
+    };
+    CHANGES.smartBlok = function(el){
+      ui.smartBlokId = el.value;
+      ui.smartDraft = null;
+      rerenderKeepScroll();
+    };
+    ACTIONS.smartGenerate = function(){
+      if(data.pupuk.length===0){ toast("Katalog pupuk masih kosong — tambahkan pupuk dulu."); go("katalog"); return; }
+      ui.smartDraft = buatDraftPintar();
+      addLog("Generate", "Generate rekomendasi pintar sementara",
+        "Draft rekomendasi sementara dibuat untuk Blok "+ui.smartDraft.profilKode.join(", ")+" dari LSU/SSU + observasi ("+ui.smartDraft.items.length+" perlakuan).");
+      rerenderKeepScroll();
+      toast("Draft rekomendasi sementara dibuat — periksa dan edit dosis/jadwalnya sebelum disimpan.");
+    };
+    function smartItemUbah(el, d){
+      var draft = ui.smartDraft; if(!draft) return;
+      var item = draft.items[Number(d.idx)]; if(!item) return;
+      if(d.field==="aktif") item.aktif = !!el.checked;
+      else if(d.field==="dosis") item.dosis = parseFloat(el.value)||0;
+      else if(d.field==="bulanAwal"){
+        var bulan = parseInt(el.value,10)||1;
+        var bulan2 = bulan+6>12 ? bulan-6 : bulan+6;
+        item.bulan = [bulan,bulan2].sort(function(a,b){ return a-b; });
+      }
+      else if(d.field==="tahun" || d.field==="bulanSekali" || d.field==="tahunSekali")
+        item[d.field] = parseInt(el.value,10)||0;
+      else item[d.field] = el.value;
+      if(d.field==="pupukId" || d.field==="mode" || d.field==="aktif") rerenderKeepScroll();
+    }
+    INPUTS.smartField = smartItemUbah;
+    CHANGES.smartField = smartItemUbah;
+    INPUTS.smartNama = function(el){ if(ui.smartDraft) ui.smartDraft.nama = el.value; };
+    ACTIONS.smartHapusItem = function(d){
+      if(!ui.smartDraft) return;
+      ui.smartDraft.items.splice(Number(d.idx),1);
+      rerenderKeepScroll();
+    };
+    ACTIONS.smartTambahItem = function(){
+      if(!ui.smartDraft) ui.smartDraft = buatDraftPintar();
+      var pp = data.pupuk[0];
+      var mode = isTkks(pp) ? "tahunan" : isDolomite(pp) ? "sekali" : "rotasi";
+      var jadwal = jadwalPintar(mode);
+      ui.smartDraft.items.push({id:"SMART"+Date.now(), aktif:true, pupukId:pp?pp.id:"",
+        dosis:0.25, mode:mode, bulan:jadwal.bulan, tahun:jadwal.tahun,
+        bulanSekali:jadwal.bulanSekali, tahunSekali:jadwal.tahunSekali,
+        blokIds:ui.smartDraft.blokIds.slice(), alasan:"Perlakuan tambahan manual — isi dasar agronomisnya."});
+      rerenderKeepScroll();
+    };
+    function smartGrupValid(){
+      var draft = ui.smartDraft;
+      if(!draft) return {grup:[], dilewati:[]};
+      var aktif = draft.items.filter(function(it){ return it.aktif; });
+      var f = {id:null, tahun:draft.tahun, blokIds:draft.blokIds.slice(), grups:aktif};
+      var grup = [], dilewati = [];
+      aktif.forEach(function(it, gi){
+        var validBlok = [];
+        (it.blokIds||[]).filter(function(bid){ return inCtxBlok(bid); }).forEach(function(bid){
+          var dup = programBlokDuplikat(f, gi, bid);
+          if(dup) dilewati.push({blok:blokById(bid), pupuk:pupukById(it.pupukId),
+            jadwalTxt:dup.labels[0]||"Belum Terjadwal", ket:dup.ket});
+          else validBlok.push(bid);
+        });
+        if(validBlok.length){
+          grup.push({pupukId:it.pupukId, dosis:round2(it.dosis), mode:it.mode,
+            bulan:(it.bulan||[]).slice().sort(function(a,b){ return a-b; }),
+            tahun:Number(it.tahun)||draft.tahun,
+            bulanSekali:Number(it.bulanSekali)||0, tahunSekali:Number(it.tahunSekali)||0,
+            blokIds:validBlok, alasan:it.alasan||""});
+        }
+      });
+      return {grup:grup, dilewati:dilewati};
+    }
+    ACTIONS.smartKeForm = function(){
+      var draft = ui.smartDraft;
+      if(!draft){ toast("Generate draft rekomendasi sementara dulu."); return; }
+      var aktif = draft.items.filter(function(it){ return it.aktif; });
+      if(!aktif.length){ toast("Aktifkan minimal satu perlakuan dulu."); return; }
+      ui.form = {nama:draft.nama, tahun:draft.tahun, blokIds:draft.blokIds.slice(),
+        grups:aktif.map(function(it){
+          return {pupukId:it.pupukId, dosis:it.dosis, mode:it.mode, bulan:(it.bulan||[]).slice(),
+            tahun:it.tahun, bulanSekali:it.bulanSekali, tahunSekali:it.tahunSekali,
+            blokIds:(it.blokIds||[]).slice()};
+        }),
+        preview:true, statusRekomendasi:"Sementara — belum final",
+        sumberRekomendasi:"LSU/SSU + Observasi", dasarRekomendasi:draft.dasar.slice(),
+        catatanRekomendasi:aktif.map(function(it){
+          var pp = pupukById(it.pupukId);
+          return (pp?pp.nama:"Pupuk")+": "+it.alasan;
+        }).join(" ")};
+      go("formProgram", {});
+    };
+    ACTIONS.smartSimpan = function(){
+      var draft = ui.smartDraft;
+      if(!draft){ toast("Generate draft rekomendasi sementara dulu."); return; }
+      var nama = String(draft.nama||"").trim();
+      if(!nama){ toast("Nama rekomendasi sementara wajib diisi."); return; }
+      var aktif = draft.items.filter(function(it){ return it.aktif; });
+      if(!aktif.length){ toast("Aktifkan minimal satu perlakuan dulu."); return; }
+      for(var i=0;i<aktif.length;i++){
+        if(!pupukById(aktif[i].pupukId)){ toast("Perlakuan "+(i+1)+": pilih pupuk dari katalog dulu."); return; }
+        if(!(Number(aktif[i].dosis)>0)){ toast("Perlakuan "+(i+1)+": dosis editable wajib lebih dari 0 kg/pokok."); return; }
+        if(aktif[i].mode==="rotasi" && !(aktif[i].bulan||[]).length){
+          toast("Perlakuan "+(i+1)+" mode rotasi wajib punya bulan aplikasi."); return;
+        }
+        if(aktif[i].mode==="sekali" && (!!Number(aktif[i].bulanSekali) !== !!Number(aktif[i].tahunSekali))){
+          toast("Perlakuan "+(i+1)+" 1x perlakuan: bulan dan tahun wajib berpasangan atau kosongkan keduanya."); return;
+        }
+      }
+      var hasil = smartGrupValid();
+      if(!hasil.grup.length){
+        toast("Semua perlakuan duplikat dengan pengingat yang sudah ada — rekomendasi sementara tidak disimpan. Ubah pupuk/jadwalnya atau buka form rekomendasi untuk melihat duplikatnya.");
+        return;
+      }
+      var blokIds = [];
+      hasil.grup.forEach(function(g){ g.blokIds.forEach(function(bid){
+        if(blokIds.indexOf(bid)<0) blokIds.push(bid);
+      }); });
+      var bulanUnion = [];
+      hasil.grup.forEach(function(g){
+        if(g.mode==="rotasi") g.bulan.forEach(function(m){ if(bulanUnion.indexOf(m)<0) bulanUnion.push(m); });
+      });
+      var p = {id:nextId("PRG","program",data.program), nama:nama, tahun:draft.tahun,
+        kebunId:ui.ctx.kebunId, blokIds:blokIds, grup:hasil.grup,
+        bulan:bulanUnion.sort(function(a,b){ return a-b; }),
+        items:programItemsDariGrup(hasil.grup, blokIds), dibuat:isoToday(),
+        statusRekomendasi:"Sementara — belum final",
+        sumberRekomendasi:"LSU/SSU + Observasi",
+        dasarRekomendasi:draft.dasar.slice(),
+        catatanRekomendasi:hasil.grup.map(function(g){
+          var pp = pupukById(g.pupukId);
+          return (pp?pp.nama:"Pupuk")+": "+g.alasan;
+        }).join(" ")};
+      data.program.push(p);
+      var dibuat = 0, belumJadwal = 0;
+      programJadwal(p).forEach(function(j){
+        if(existingDupFor(j.blok.id, j.pupuk.id, j.jadwal, j.tahunProgram, p.id)) return;
+        data.rencana.push({id:nextId("RNC","rencana",data.rencana), blokId:j.blok.id,
+          pupukId:j.pupuk.id, dosis:j.dosis, jadwal:j.jadwal, realisasi:null, programId:p.id,
+          mode:j.mode, ket:j.ket, tahunProgram:j.tahunProgram, persiapan:"belum"});
+        dibuat++;
+        if(!j.jadwal) belumJadwal++;
+        addHistory(j.blok, "Rekomendasi sementara terbentuk",
+          j.pupuk.nama+" · dosis "+fmtKg(j.dosis)+" kg/pokok · penerapan "+j.label+
+          " · label Sementara — belum final, wajib validasi agronomis");
+      });
+      save();
+      addLog("Pemupukan", "Simpan rekomendasi pintar sementara",
+        "Rekomendasi sementara \""+nama+"\" disimpan dari LSU/SSU + observasi — "+dibuat+
+        " pengingat terbentuk"+(belumJadwal?" ("+belumJadwal+" belum terjadwal)":"")+
+        (hasil.dilewati.length?"; "+hasil.dilewati.length+" blok-perlakuan duplikat dilewati":"")+".");
+      ui.smartDraft = null;
+      toast("Rekomendasi sementara tersimpan — "+dibuat+" pengingat pemupukan terbentuk. Labelnya tetap Sementara — belum final sampai divalidasi agronomis."+
+        (hasil.dilewati.length?" "+hasil.dilewati.length+" duplikat dilewati.":""));
+      go("detailProgram", {id:p.id});
+    };
+    SCREENS.rekomendasiPintar = function(){
+      if(!ctxValid()) return layarBelumKonteks();
+      var bl = ctxBlok();
+      if(!ui.smartBlokId || !inCtxBlok(ui.smartBlokId)) ui.smartBlokId = bl.length ? bl[0].id : null;
+      var h = heroHtml({crumb:"AgroCore · Rekomendasi Pintar", title:"Rekomendasi Pintar Sementara",
+        sub:"Draft pemupukan dari LSU/SSU terbaru + defisiensi/BBC observasi. Semua dosis dan jadwal bisa diedit sebelum disimpan.", ctx:true});
+      h += '<div class="wrap">';
+      h += '<div style="margin-bottom:12px;"><span class="pill amber">SEMENTARA — BELUM FINAL</span></div>';
+      h += '<div class="warnbox"><b>Bukan rekomendasi final.</b> Dosis awal di bawah adalah titik mulai editable dari ambang contoh dan data tersimpan. Agronomis wajib memeriksa riwayat pemupukan, kondisi blok, hasil lab lengkap, dan standar yang berlaku sebelum dosis dijadikan keputusan final.</div>';
+      if(bl.length===0){
+        h += emptyCard("Belum ada blok di kebun ini","Tambahkan blok dan lengkapi observasi/LSU/SSU supaya draft rekomendasi bisa disusun.","Tambah Blok Pertama","tambahBlok");
+        return h + '</div>';
+      }
+      h += '<div class="scopegrid" style="grid-template-columns:1fr 1fr;">'+
+        '<button class="'+(ui.smartScope==="blok"?"on":"")+'" data-act="smartScope" data-val="blok">Satu Blok<span>fokus satu blok terpilih</span></button>'+
+        '<button class="'+(ui.smartScope==="masalah"?"on":"")+'" data-act="smartScope" data-val="masalah">Blok Bermasalah<span>maksimal 6 prioritas dashboard</span></button></div>';
+      if(ui.smartScope==="blok"){
+        h += '<div style="margin-top:14px;">'+fieldHtml("Pilih blok",
+          '<select id="smartBlok" data-chg="smartBlok">'+blokOptions(ui.smartBlokId)+'</select>')+'</div>';
+        var profil = profilBlokAgronomis(blokById(ui.smartBlokId));
+        h += '<div class="card" style="padding:16px; margin-bottom:14px;"><b>Dasar Blok '+esc(profil.blok.kode)+'</b>'+
+          '<div class="stats c3"><div class="s"><span>BBC</span><b>'+fmtDesimal(profil.bbc)+'</b></div>'+
+          '<div class="s"><span>Janjang/pokok</span><b>'+fmtDesimal(profil.janjang)+'</b></div>'+
+          '<div class="s"><span>Hara kurang</span><b>'+profil.kurang.length+'</b></div></div>'+
+          nutriChipsHtml(profil)+alasanChipsHtml(profil,6)+'</div>';
+      } else {
+        var dash = dashboardAgronomisData();
+        h += '<div class="card" style="padding:16px; margin:14px 0;"><b>Blok prioritas dashboard</b>'+
+          '<p class="small muted" style="margin:6px 0 0;">Draft akan menggabungkan blok dengan pupuk, dosis, dan jadwal yang sama. Blok prioritas saat ini: '+
+          esc((dash.bermasalah.length?dash.bermasalah:dash.profil).slice(0,6).map(function(p){ return p.blok.kode; }).join(", ")||"—")+'.</p></div>';
+      }
+      h += '<button class="btn solid wide" data-act="smartGenerate">'+(ui.smartDraft?"Generate Ulang Draft Sementara":"Generate Draft Sementara")+'</button>';
+      var draft = ui.smartDraft;
+      if(!draft){
+        h += '<div class="card empty" style="margin-top:14px;">Draft belum dibuat. Ketuk Generate Draft Sementara untuk menyusun perlakuan dari LSU/SSU + observasi.</div>';
+        return h + '</div>';
+      }
+      h += '<h2 class="sec">Draft Rekomendasi Sementara <span class="count">'+draft.items.length+' perlakuan</span></h2>';
+      h += '<div class="card formcard">'+fieldHtml("Nama rekomendasi",
+        '<input id="smartNama" value="'+esc(draft.nama)+'" data-inp="smartNama">',
+        "Blok tercakup: "+draft.profilKode.join(", ")+" · tahun program "+draft.tahun)+'</div>';
+      h += '<div class="okbox"><b>Dasar penyusunan:</b><br>'+draft.dasar.map(esc).join("<br>")+'</div>';
+      if(!draft.items.length){
+        h += '<div class="card empty">Tidak ada perlakuan otomatis yang disarankan dari data saat ini. Tambahkan perlakuan manual bila agronomis menilai perlu, atau pertahankan rekomendasi berjalan.</div>';
+      }
+      h += draft.items.map(function(it, idx){
+        var pp = pupukById(it.pupukId);
+        var blokKode = (it.blokIds||[]).map(function(bid){ var b=blokById(bid); return b?b.kode:bid; }).join(", ");
+        var jadwalHtml = "";
+        if(it.mode==="rotasi"){
+          var bulanAwal = (it.bulan||[])[0] || parseInt(ymBulanDepan().split("-")[1],10);
+          jadwalHtml = '<div class="grid2">'+
+            fieldHtml("Bulan aplikasi pertama", '<select data-chg="smartField" data-idx="'+idx+'" data-field="bulanAwal">'+
+              BULAN.map(function(nama,i){ return '<option value="'+(i+1)+'"'+(i+1===bulanAwal?" selected":"")+'>'+nama+'</option>'; }).join("")+'</select>',
+              "Aplikasi kedua otomatis 6 bulan berikutnya: "+(it.bulan||[]).map(function(m){ return BULAN_SINGKAT[m-1]; }).join(" + ")+".")+
+            fieldHtml("Tahun aplikasi", '<select data-chg="smartField" data-idx="'+idx+'" data-field="tahun">'+tahunRotasiOptions(it.tahun)+'</select>')+'</div>';
+        } else if(it.mode==="tahunan"){
+          jadwalHtml = '<div class="previewbox"><b>1x setahun, jadwal menyusul.</b><br><span class="muted">Pengingat masuk bagian Belum Terjadwal untuk tahun program '+draft.tahun+'.</span></div>';
+        } else {
+          jadwalHtml = '<div class="grid2">'+
+            fieldHtml("Bulan (boleh kosong)", '<select data-chg="smartField" data-idx="'+idx+'" data-field="bulanSekali">'+bulanJadwalOptions(it.bulanSekali)+'</select>')+
+            fieldHtml("Tahun (boleh kosong)", '<select data-chg="smartField" data-idx="'+idx+'" data-field="tahunSekali">'+tahunJadwalOptions(it.tahunSekali)+'</select>')+'</div>';
+        }
+        return '<div class="smartitem'+(it.aktif?"":" off")+'">'+
+          '<div class="smarthead"><input type="checkbox" data-chg="smartField" data-idx="'+idx+'" data-field="aktif"'+(it.aktif?" checked":"")+' aria-label="Aktifkan perlakuan '+(idx+1)+'">'+
+          '<div class="t"><b>Perlakuan '+(idx+1)+' — '+esc(pp?pp.nama:"Pupuk belum dipilih")+'</b>'+
+          '<span>Blok '+esc(blokKode)+' · '+esc(modeLabel(it.mode))+'</span></div>'+
+          '<span class="pill amber">Sementara</span></div>'+
+          fieldHtml("Pupuk (editable)", '<select data-chg="smartField" data-idx="'+idx+'" data-field="pupukId">'+pupukOptions(it.pupukId)+'</select>')+
+          '<div class="grid2">'+
+          fieldHtml(it.mode==="sekali"?"Dosis sekali aplikasi (kg/pokok)":"Dosis tahunan (kg/pokok/tahun)",
+            '<input type="number" step="0.01" min="0" inputmode="decimal" value="'+it.dosis+'" data-inp="smartField" data-idx="'+idx+'" data-field="dosis">',
+            "Dosis awal editable — validasi agronomis wajib.")+
+          fieldHtml("Jenis jadwal", '<select data-chg="smartField" data-idx="'+idx+'" data-field="mode">'+
+            ["rotasi","tahunan","sekali"].map(function(m){
+              return '<option value="'+m+'"'+(m===it.mode?" selected":"")+'>'+esc(MODE_JADWAL[m].label)+'</option>';
+            }).join("")+'</select>')+'</div>'+
+          jadwalHtml+
+          fieldHtml("Alasan / dasar perlakuan (editable)",
+            '<textarea rows="3" data-inp="smartField" data-idx="'+idx+'" data-field="alasan">'+esc(it.alasan)+'</textarea>')+
+          '<button class="btn danger wide" data-act="smartHapusItem" data-idx="'+idx+'" style="margin-bottom:14px;">Hapus Perlakuan Ini</button></div>';
+      }).join("");
+      h += '<button class="btn wide" data-act="smartTambahItem">+ Tambah Perlakuan Manual</button>';
+      h += '<div class="btnrow"><button class="btn" data-act="smartKeForm">Edit di Form Rekomendasi</button>'+
+        '<button class="btn solid" data-act="smartSimpan">Simpan Sementara</button></div>';
+      h += '<p class="small muted" style="margin-top:10px;">Simpan Sementara membuat Rekomendasi Pemupukan berlabel <b>Sementara — belum final</b> beserta pengingatnya. Duplikat pupuk yang sama pada blok dan bulan-tahun yang sama dilewati.</p>';
+      return h + '</div>';
     };
 
     /* ================== PEMBELIAN PUPUK ================== */
@@ -6998,24 +7996,56 @@
       toast(berubah ? berubah+" harga pupuk diperbarui — estimasi dihitung ulang." : "Harga pupuk sudah sama, tidak ada perubahan.");
     };
 
-    /* ================== GENERATE LAPORAN ================== */
-    var JENIS_LAPORAN = ["Rekomendasi Pemupukan","Master Perkebunan","Analisis Hara (LSU/SSU)","Observasi Lapangan","Estimasi Biaya"];
+    /* ================== LAPORAN TERPADU (saran 9) ==================
+       Cakupan per pelanggan (semua kebunnya), per kebun aktif, atau per
+       blok. Laporan Terpadu menggabungkan master, observasi/BBC, LSU/SSU,
+       rekomendasi & pengingat pemupukan, tindak lanjut, dan biaya.
+       Unduhan: PDF langsung, Word, Excel database multi-sheet, Excel
+       laporan, CSV, dan HTML cetak. */
+    var JENIS_LAPORAN = ["Laporan Terpadu Agronomis","Rekomendasi Pemupukan","Master Perkebunan",
+      "Analisis Hara (LSU/SSU)","Observasi Lapangan","Estimasi Biaya"];
     var STATUS_PENYAMPAIAN = ["Belum Dikirim","Terkirim","Diterima pelanggan"];
-    function kesiapanLaporan(jenis){
-      var bl = ctxBlok(), ids = ctxBlokIds();
-      var rencana = rencanaCtx();
+    function laporanScopeData(scope, blokId){
+      scope = scope || ui.lapScope || "kebun";
+      var p = ctxPelanggan(), k = ctxKebun();
+      var kebunList = [], blokList = [], label = "";
+      if(scope==="pelanggan"){
+        kebunList = kebunOfPelanggan(ui.ctx.pelangganId);
+        blokList = blokOfPelanggan(ui.ctx.pelangganId);
+        label = "Pelanggan "+(p?p.nama:"—")+" ("+kebunList.length+" kebun)";
+      } else if(scope==="blok"){
+        var b = blokById(blokId || ui.lapBlokId) || ctxBlok()[0];
+        blokList = b ? [b] : [];
+        kebunList = b && kebunById(b.kebunId) ? [kebunById(b.kebunId)] : [];
+        label = b ? "Blok "+b.kode+" · "+estateName(b) : "Blok belum dipilih";
+        blokId = b ? b.id : "";
+      } else {
+        scope = "kebun";
+        kebunList = k ? [k] : [];
+        blokList = ctxBlok();
+        label = "Kebun Estate "+(k?k.nama:"—");
+      }
+      return {scope:scope, blokId:blokId||"", pelanggan:p, kebunAktif:k,
+        kebunList:kebunList, blokList:blokList,
+        blokIds:blokList.map(function(b){ return b.id; }), label:label};
+    }
+    function kesiapanLaporan(jenis, scope, blokId){
+      var sc = laporanScopeData(scope, blokId);
+      var bl = sc.blokList, ids = sc.blokIds;
+      var rencana = data.rencana.filter(function(r){ return ids.indexOf(r.blokId)>=0; });
       var lsuHasil = data.lsu.filter(function(s){ return ids.indexOf(s.blokId)>=0 && s.status==="hasil"; }).length;
       var ssuHasil = data.ssu.filter(function(s){ return ids.indexOf(s.blokId)>=0 && s.status==="hasil"; }).length;
-      var obsSudah = bl.filter(function(b){ var o=data.observasi[b.id]; return o && o.status==="sudah"; }).length;
+      var obsSudah = bl.filter(function(b){ return !!obsTerbaruBlok(b); }).length;
       var items = [
-        {label:"Blok terdaftar di kebun aktif", ok:bl.length>0, ket:bl.length+" blok"},
+        {label:"Blok pada cakupan laporan", ok:bl.length>0, ket:bl.length+" blok · "+sc.label},
         {label:"Pengingat pemupukan tersedia", ok:rencana.length>0, ket:rencana.length+" pengingat"},
         {label:"Hasil LSU diterima", ok:lsuHasil>0, ket:lsuHasil+" sampel"},
         {label:"Hasil SSU diterima", ok:ssuHasil>0, ket:ssuHasil+" sampel"},
-        {label:"Observasi blok sudah diamati", ok:obsSudah>0, ket:obsSudah+" dari "+bl.length+" blok"},
+        {label:"Observasi/BBC tercatat", ok:obsSudah>0, ket:obsSudah+" dari "+bl.length+" blok"},
         {label:"Katalog pupuk & harga terisi", ok:data.pupuk.length>0 && data.pupuk.some(function(p){ return p.harga>0; }), ket:data.pupuk.length+" pupuk"}
       ];
       var wajib = {
+        "Laporan Terpadu Agronomis":[0],
         "Rekomendasi Pemupukan":[0,1,5],
         "Master Perkebunan":[0],
         "Analisis Hara (LSU/SSU)":[0,2,3],
@@ -7025,88 +8055,403 @@
       items.forEach(function(it,i){ it.wajib = wajib.indexOf(i)>=0; });
       return items;
     }
-    function reportData(jenis, periode){
-      var p = ctxPelanggan(), k = ctxKebun(), bl = ctxBlok(), ids = ctxBlokIds();
-      var judul = "Laporan " + jenis;
-      var meta = (p?p.nama:"") + " · Kebun Estate " + (k?k.nama:"") + " · Periode " + periode +
-        " · Dibuat " + fmtTglPanjang(isoToday());
-      var headers = [], rows = [], ringkasan = [];
-      if(jenis==="Master Perkebunan"){
-        headers = ["Blok","ID","Tahun","Fase","Luas (ha)","Populasi","SPH","Tanah"];
-        rows = bl.map(function(b){ return [b.kode, b.id, b.tahun, statusOf(b), fmtHa(b.luas), fmtInt(b.populasi), sphOf(b), b.tanah]; });
-        ringkasan = [bl.length+" blok · total "+fmtHa(bl.reduce(function(a,b){return a+b.luas;},0))+" ha · populasi "+fmtInt(bl.reduce(function(a,b){return a+b.populasi;},0))+" pokok"];
-      } else if(jenis==="Analisis Hara (LSU/SSU)"){
-        headers = ["Jenis","Blok","Tgl Sampel","Status","Lab / No. Laporan","Nilai Utama"];
-        data.lsu.filter(function(s){ return ids.indexOf(s.blokId)>=0; }).forEach(function(s){
-          var b = blokById(s.blokId);
-          rows.push(["LSU", b?b.kode:"—", fmtTgl(s.tglSampel), SAMPEL_STATUS[s.status], (s.lab||"")+(s.noLaporan?" / "+s.noLaporan:""),
-            Object.keys(s.nilai||{}).map(function(key){ return key+" "+fmtKg(s.nilai[key]); }).join(", ") || "—"]);
-        });
-        data.ssu.filter(function(s){ return ids.indexOf(s.blokId)>=0; }).forEach(function(s){
-          var b = blokById(s.blokId);
-          rows.push(["SSU", b?b.kode:"—", fmtTgl(s.tglSampel), SAMPEL_STATUS[s.status], (s.lab||"")+(s.noLaporan?" / "+s.noLaporan:""),
-            Object.keys(s.nilai||{}).map(function(key){ return key+" "+fmtKg(s.nilai[key]); }).join(", ") || "—"]);
-        });
-        ringkasan = [rows.length+" sampel tercatat di kebun ini"];
-      } else if(jenis==="Observasi Lapangan"){
-        headers = ["Blok","Status","Terakhir Diamati","Sensus Hidup","Populasi Master","Drainase","Hama"];
-        rows = bl.map(function(b){
-          var o = obsOf(b) || defaultObs(b);
-          return [b.kode, o.status==="sudah"?"Sudah diamati":o.status==="perlu"?"Perlu cek":"Belum diamati",
-            o.tanggal, fmtInt(o.sensusHidup), fmtInt(b.populasi), o.drainase+" — "+o.drainaseKet, o.hama];
-        });
-        ringkasan = [bl.filter(function(b){ var o=obsOf(b); return o && o.status==="sudah"; }).length+" dari "+bl.length+" blok sudah diamati"];
-      } else if(jenis==="Estimasi Biaya"){
-        var bd = biayaData();
-        headers = ["Blok","Aplikasi","Kebutuhan (kg)","Biaya Pupuk","Biaya Angkut","Biaya Aplikasi","Total"];
-        rows = bd.rows.map(function(r){
-          return [r.blok?r.blok.kode:"—", r.aplikasi, fmtKg(r.kg), fmtRp(r.pupuk), fmtRp(r.angkut), fmtRp(r.biayaAplikasi), fmtRp(r.total)];
-        });
-        rows.push(["TOTAL KEBUN","","", "", "", "", fmtRp(bd.totalKebun)]);
-        ringkasan = ["Total kebun "+fmtRp(bd.totalKebun)+" · total pelanggan "+fmtRp(bd.totalPelanggan),
-          "Parameter: aplikasi "+fmtRp(data.biaya.aplikasiPerHa)+"/ha · angkut "+fmtRp(data.biaya.angkutPerKg)+"/kg"];
-      } else { /* Rekomendasi Pemupukan */
-        var rek = rekomendasiData(ui.rekTahun, ui.rekBulan);
-        headers = ["Pupuk","Kategori","Aplikasi","Total (kg)","Kemasan (kg)","Karung"];
-        rows = rek.rows.map(function(r){
-          return [r.nama, r.pupuk?r.pupuk.kategori:"—", r.aplikasi, fmtKg(r.kg), fmtKg(r.kemasan), fmtInt(r.karung)];
-        });
-        rows.push(["TOTAL","","",fmtKg(rek.totalKg),"",fmtInt(rek.totalKarung)]);
-        ringkasan = ["Periode aplikasi "+BULAN[ui.rekBulan-1]+" "+ui.rekTahun+" · "+rek.aplikasi+" aplikasi",
-          "TKKS "+fmtKg(rek.tkksKg)+" kg ("+fmtInt(rek.tkksKarung)+" karung) · Non-TKKS "+fmtKg(rek.nonTkksKg)+" kg ("+fmtInt(rek.nonTkksKarung)+" karung)"];
+    function reportSection(judul, headers, rows, catatan){
+      return {judul:judul, headers:headers, rows:rows, catatan:catatan||[]};
+    }
+    function biayaScopeData(sc){
+      var perBlok = {};
+      data.rencana.filter(function(r){ return sc.blokIds.indexOf(r.blokId)>=0; }).forEach(function(r){
+        var c = biayaRencana(r);
+        if(!perBlok[r.blokId]) perBlok[r.blokId] = {blok:blokById(r.blokId), aplikasi:0, kg:0, pupuk:0, angkut:0, biayaAplikasi:0};
+        var a = perBlok[r.blokId];
+        a.aplikasi++; a.kg += c.kg; a.pupuk += c.pupuk; a.angkut += c.angkut; a.biayaAplikasi += c.biayaAplikasi;
+      });
+      var rows = Object.keys(perBlok).map(function(k){
+        var a = perBlok[k];
+        a.kg = round2(a.kg);
+        a.total = round2(a.pupuk+a.angkut+a.biayaAplikasi);
+        return a;
+      }).sort(function(a,b){ return b.total-a.total; });
+      return {rows:rows,
+        total:round2(rows.reduce(function(a,r){ return a+r.total; },0)),
+        totalKg:round2(rows.reduce(function(a,r){ return a+r.kg; },0))};
+    }
+    function reportData(jenis, periode, scope, blokId){
+      var sc = laporanScopeData(scope, blokId);
+      var p = sc.pelanggan, bl = sc.blokList, ids = sc.blokIds;
+      var judul = jenis==="Laporan Terpadu Agronomis" ? "Laporan Terpadu Agronomis" : "Laporan "+jenis;
+      var meta = (p?p.nama:"")+" · Cakupan: "+sc.label+" · Periode "+periode+
+        " · Dibuat "+fmtTglPanjang(isoToday())+" · AgroCore CBT 1 "+APP_VERSION_LABEL;
+      var sections = [], ringkasan = [];
+      var totalLuas = round2(bl.reduce(function(a,b){ return a+b.luas; },0));
+      var totalPop = bl.reduce(function(a,b){ return a+b.populasi; },0);
+      function sectionMaster(){
+        return reportSection("Master Blok",
+          ["Kebun","Blok","ID Blok","Tahun","Fase","Luas (ha)","Populasi","SPH","Tanah","GPS"],
+          bl.map(function(b){
+            var k = kebunById(b.kebunId);
+            return [k?k.nama:"—", b.kode, b.id, b.tahun, statusOf(b), fmtHa(b.luas),
+              fmtInt(b.populasi), sphOf(b), b.tanah, blokPunyaGps(b)?fmtKoord(b.lat,b.lng):"belum ada"];
+          }),
+          [bl.length+" blok · total "+fmtHa(totalLuas)+" ha · populasi "+fmtInt(totalPop)+" pokok"]);
       }
-      return {judul:judul, meta:meta, headers:headers, rows:rows, ringkasan:ringkasan};
+      function sectionObservasi(){
+        var rows = [];
+        bl.forEach(function(b){
+          var entries = obsEntriesBlok(b);
+          if(!entries.length){
+            var o = obsOf(b) || defaultObs(b);
+            rows.push([b.kode, o.tanggal||"—", "—", "—", "—", "—", "—",
+              o.status==="perlu"?"Perlu cek":o.status==="sudah"?"Sudah diamati":"Belum diamati",
+              (o.drainase||"")+(o.hama&&o.hama!=="Nihil"?" · "+o.hama:"")]);
+            return;
+          }
+          entries.forEach(function(o){
+            rows.push([b.kode, o.tanggal||"—", fmtInt(o.pokokDiamati||0),
+              fmtInt(o.hitam||0)+"/"+fmtInt(o.matang||0)+"/"+fmtInt(o.bakal||0),
+              fmtInt(o.totalJanjang||0), fmtDesimal(janjangPerPokok(o)), fmtDesimal(o.bbc),
+              o.defisiensi||"—", gpsValid(o.lat,o.lng)?fmtKoord(o.lat,o.lng):"—"]);
+          });
+        });
+        var dash = dashboardAgronomisData(bl);
+        return reportSection("Observasi & BBC",
+          ["Blok","Tanggal","Pokok Diamati","Hitam/Matang/Bakal","Total Janjang","Janjang/Pokok","BBC","Defisiensi/Status","GPS/Keterangan"],
+          rows,
+          ["Rata-rata BBC terakhir "+fmtDesimal(dash.rataBbc)+" dari "+dash.bbcList.length+
+            " blok · BBC rendah (<"+fmtDesimal(BBC_PERHATIAN)+") "+dash.bbcRendah.length+" blok"]);
+      }
+      function sectionAnalisis(){
+        var rows = [];
+        [["LSU",data.lsu],["SSU",data.ssu]].forEach(function(pair){
+          pair[1].filter(function(s){ return ids.indexOf(s.blokId)>=0; })
+            .sort(function(a,b){ return String(a.tglSampel).localeCompare(String(b.tglSampel)); })
+            .forEach(function(s){
+              var b = blokById(s.blokId);
+              rows.push([pair[0], b?b.kode:"—", fmtTgl(s.tglSampel), fmtTgl(s.tglKirim),
+                fmtTgl(s.tglHasil), SAMPEL_STATUS[s.status],
+                (s.lab||"")+(s.noLaporan?" / "+s.noLaporan:""),
+                Object.keys(s.nilai||{}).map(function(key){ return key+" "+fmtKg(s.nilai[key]); }).join(", ")||"—"]);
+            });
+        });
+        var dash = dashboardAgronomisData(bl);
+        return reportSection("Analisis Hara LSU/SSU",
+          ["Jenis","Blok","Tgl Sampel","Tgl Kirim","Tgl Hasil","Status","Lab / No. Laporan","Nilai"],
+          rows,
+          [rows.length+" sampel pada cakupan ini · defisiensi terbanyak: "+
+            (dash.defisiensi.length ? dash.defisiensi.slice(0,3).map(function(d){
+              return d.nama+" ("+d.blok+" blok)"; }).join(", ") : "belum ada data")+
+            ". Status hara memakai ambang contoh."]);
+      }
+      function sectionPemupukan(){
+        var ym = ui.rekTahun+"-"+String(ui.rekBulan).padStart(2,"0");
+        var rencana = data.rencana.filter(function(r){ return ids.indexOf(r.blokId)>=0; })
+          .sort(function(a,b){ return String(a.jadwal||"9999").localeCompare(String(b.jadwal||"9999")); });
+        var rows = rencana.map(function(r){
+          var b = blokById(r.blokId), pp = pupukById(r.pupukId);
+          var prog = r.programId ? data.program.find(function(x){ return x.id===r.programId; }) : null;
+          return [b?b.kode:"—", pp?pp.nama:"—", fmtKg(r.dosis), fmtKg(kebutuhanOf(r)),
+            jadwalLabel(r.jadwal), modeLabel(r.mode), rencanaKet(r)||"—",
+            r.realisasi ? "Selesai "+fmtTgl(r.realisasi.tanggal)+" ("+fmtKg(r.realisasi.kg)+" kg)" :
+              (STATUS_SAMPAI[r.persiapan]||"Belum Disiapkan"),
+            prog ? prog.nama+(prog.statusRekomendasi&&/sementara/i.test(prog.statusRekomendasi)?" [Sementara — belum final]":"") : "Manual"];
+        });
+        var bulanIni = rencana.filter(function(r){ return jadwalKey(r.jadwal)===ym; });
+        var kgBulan = round2(bulanIni.reduce(function(a,r){ return a+kebutuhanOf(r); },0));
+        return reportSection("Rekomendasi & Pengingat Pemupukan",
+          ["Blok","Pupuk","Dosis kg/pokok","Kebutuhan kg","Jadwal","Jenis","Keterangan","Status","Sumber Rekomendasi"],
+          rows,
+          [rencana.length+" pengingat pemupukan pada cakupan ini · periode aplikasi "+
+            BULAN[ui.rekBulan-1]+" "+ui.rekTahun+": "+bulanIni.length+" aplikasi, "+fmtKg(kgBulan)+" kg"]);
+      }
+      function sectionTindakLanjut(){
+        var rows = data.pengingat.filter(function(r){
+          return (r.blokId && ids.indexOf(r.blokId)>=0) ||
+            (!r.blokId && sc.kebunList.some(function(k){ return k.id===r.kebunId; }));
+        }).sort(function(a,b){ return String(a.tempo||"9999").localeCompare(String(b.tempo||"9999")); })
+        .map(function(r){
+          return [r.blokKode||"Kebun", r.judul, r.kategori, fmtTglPanjang(r.tempo), r.pic,
+            r.status, r.sumberObservasi?"Hasil Observasi":"AgroCore",
+            r.catatan||r.accNote||"—"];
+        });
+        var dash = dashboardAgronomisData(bl);
+        return reportSection("Tindak Lanjut & Pengingat",
+          ["Blok","Judul","Kategori","Target","PIC","Status","Sumber","Catatan"],
+          rows,
+          [rows.length+" tindak lanjut/pengingat · "+dash.tindakLewat.length+" terbuka lewat target"]);
+      }
+      function sectionBiaya(){
+        var bd = biayaScopeData(sc);
+        var rows = bd.rows.map(function(r){
+          var k = r.blok ? kebunById(r.blok.kebunId) : null;
+          return [k?k.nama:"—", r.blok?r.blok.kode:"—", r.aplikasi, fmtKg(r.kg),
+            fmtRp(r.pupuk), fmtRp(r.angkut), fmtRp(r.biayaAplikasi), fmtRp(r.total)];
+        });
+        rows.push(["TOTAL CAKUPAN","","",fmtKg(bd.totalKg),"","","",fmtRp(bd.total)]);
+        return reportSection("Estimasi Biaya",
+          ["Kebun","Blok","Aplikasi","Kebutuhan kg","Biaya Pupuk","Biaya Angkut","Biaya Aplikasi","Total"],
+          rows,
+          ["Total cakupan "+fmtRp(bd.total)+" · parameter aplikasi "+
+            fmtRp(data.biaya.aplikasiPerHa)+"/ha · angkut "+fmtRp(data.biaya.angkutPerKg)+"/kg"]);
+      }
+      function sectionPrioritas(){
+        var dash = dashboardAgronomisData(bl);
+        return reportSection("Ringkasan Prioritas Agronomis",
+          ["Peringkat","Blok","Skor Perhatian","BBC","Janjang/Pokok","Hara Kurang","Alasan Utama"],
+          dash.profil.slice(0,10).map(function(p,i){
+            return [i+1, p.blok.kode, p.skor, fmtDesimal(p.bbc), fmtDesimal(p.janjang),
+              p.kurang.length, p.alasan.slice(0,4).map(function(a){ return a.teks; }).join("; ")||"—"];
+          }),
+          [dash.bermasalah.length+" blok prioritas · "+dash.tindakLewat.length+
+            " tindak lanjut lewat target · "+dash.bbcRendah.length+" blok BBC rendah · "+
+            dash.pupukTerdekat.length+" pemupukan terjadwal mulai bulan ini"]);
+      }
+      if(jenis==="Laporan Terpadu Agronomis"){
+        sections = [sectionPrioritas(), sectionMaster(), sectionObservasi(),
+          sectionAnalisis(), sectionPemupukan(), sectionTindakLanjut(), sectionBiaya()];
+        var dashAll = dashboardAgronomisData(bl);
+        ringkasan = [
+          "Cakupan "+sc.label+": "+bl.length+" blok, "+fmtHa(totalLuas)+" ha, populasi "+fmtInt(totalPop)+" pokok.",
+          "Prioritas: "+dashAll.bermasalah.length+" blok bermasalah, "+dashAll.tindakLewat.length+
+            " tindak lanjut lewat target, "+dashAll.bbcRendah.length+" blok BBC rendah, rata-rata BBC "+fmtDesimal(dashAll.rataBbc)+".",
+          "Defisiensi terbanyak: "+(dashAll.defisiensi.length ?
+            dashAll.defisiensi.slice(0,3).map(function(d){ return d.nama+" ("+d.blok+" blok)"; }).join(", ") :
+            "belum ada data")+".",
+          "Rekomendasi berlabel Sementara — belum final wajib divalidasi agronomis sebelum menjadi keputusan final."
+        ];
+      } else if(jenis==="Master Perkebunan"){
+        sections = [sectionMaster()];
+        ringkasan = sections[0].catatan.slice();
+      } else if(jenis==="Analisis Hara (LSU/SSU)"){
+        sections = [sectionAnalisis()];
+        ringkasan = sections[0].catatan.slice();
+      } else if(jenis==="Observasi Lapangan"){
+        sections = [sectionObservasi(), sectionTindakLanjut()];
+        ringkasan = sections[0].catatan.concat(sections[1].catatan);
+      } else if(jenis==="Estimasi Biaya"){
+        sections = [sectionBiaya()];
+        ringkasan = sections[0].catatan.slice();
+      } else {
+        sections = [sectionPemupukan(), sectionBiaya()];
+        ringkasan = sections[0].catatan.concat(sections[1].catatan);
+      }
+      return {judul:judul, meta:meta, jenis:jenis, periode:periode,
+        scope:sc.scope, blokId:sc.blokId, scopeLabel:sc.label,
+        pelangganId:ui.ctx.pelangganId, kebunId:ui.ctx.kebunId,
+        sections:sections, headers:sections[0].headers, rows:sections[0].rows,
+        ringkasan:ringkasan};
     }
     /* Sama seperti evalDocHtml: penutup tag di string generate ter-escape
        (<\/style>, <\/head>, <\/body>, <\/html>) agar script utama tidak terputus. */
     function reportHtmlDoc(rd){
+      var sections = rd.sections || [reportSection(rd.judul, rd.headers, rd.rows, [])];
       return '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(rd.judul)+'</title>'+
-        '<style>body{font-family:Calibri,Arial,sans-serif;color:#1e2a22;margin:32px;}h1{color:#14432c;font-size:22px;margin:0 0 4px;}'+
-        '.meta{color:#68755f;font-size:13px;margin-bottom:18px;}table{border-collapse:collapse;width:100%;font-size:13px;}'+
-        'th{background:#14432c;color:#f6f0e0;text-align:left;padding:8px 10px;}td{border-bottom:1px solid #dde3d0;padding:8px 10px;}'+
-        '.ringkasan{margin-top:16px;font-size:13px;}<\/style><\/head><body>'+
+        '<style>body{font-family:Calibri,Arial,sans-serif;color:#1e2a22;margin:32px;}h1{color:#14432c;font-size:23px;margin:0 0 4px;}'+
+        'h2{color:#14432c;font-size:16px;margin:24px 0 8px;}.meta{color:#68755f;font-size:13px;margin-bottom:18px;}'+
+        'table{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:8px;}'+
+        'th{background:#14432c;color:#f6f0e0;text-align:left;padding:7px 8px;}td{border-bottom:1px solid #dde3d0;padding:7px 8px;vertical-align:top;}'+
+        '.ringkasan{margin:14px 0;font-size:13px;background:#eef4e3;border:1px solid #d5e2c4;padding:12px 14px;}'+
+        '.catatan{font-size:12px;color:#68755f;margin:4px 0 10px;}<\/style><\/head><body>'+
         '<h1>'+esc(rd.judul)+'</h1><div class="meta">'+esc(rd.meta)+'</div>'+
-        '<table><tr>'+rd.headers.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join("")+'</tr>'+
-        rd.rows.map(function(r){ return '<tr>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>'; }).join("")+
-        '</table><div class="ringkasan">'+rd.ringkasan.map(function(s){ return '<div>'+esc(s)+'</div>'; }).join("")+'</div>'+
+        '<div class="ringkasan">'+rd.ringkasan.map(function(s){ return '<div>'+esc(s)+'</div>'; }).join("")+'</div>'+
+        sections.map(function(sec){
+          return '<h2>'+esc(sec.judul)+'</h2>'+
+            (sec.rows.length
+              ? '<table><tr>'+sec.headers.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join("")+'</tr>'+
+                sec.rows.map(function(r){ return '<tr>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>'; }).join("")+'</table>'
+              : '<p>Belum ada data pada bagian ini.</p>')+
+            (sec.catatan||[]).map(function(s){ return '<div class="catatan">'+esc(s)+'</div>'; }).join("");
+        }).join("")+
         '<\/body><\/html>';
     }
+    function xmlEsc(s){
+      return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function excelSheetXml(nama, headers, rows){
+      var namaSheet = String(nama||"Sheet").replace(/[\\\/\?\*\[\]:]/g," ").slice(0,31) || "Sheet";
+      function cell(v, style){
+        var teks = String(v==null?"":v);
+        var angka = /^-?\d+(\.\d+)?$/.test(teks.trim());
+        return '<Cell'+(style?' ss:StyleID="'+style+'"':'')+'><Data ss:Type="'+
+          (angka?"Number":"String")+'">'+xmlEsc(teks)+'</Data></Cell>';
+      }
+      return '<Worksheet ss:Name="'+xmlEsc(namaSheet)+'"><Table>'+
+        '<Row>'+headers.map(function(h){ return cell(h,"header"); }).join("")+'</Row>'+
+        rows.map(function(r){ return '<Row>'+r.map(function(c){ return cell(c); }).join("")+'</Row>'; }).join("")+
+        '</Table></Worksheet>';
+    }
+    function reportExcelDatabase(rd){
+      var sc = laporanScopeData(rd.scope, rd.blokId);
+      var sheets = [];
+      sheets.push(excelSheetXml("Ringkasan", ["Item","Isi"],
+        [["Judul",rd.judul],["Meta",rd.meta],["Cakupan",rd.scopeLabel],["Periode",rd.periode]]
+          .concat(rd.ringkasan.map(function(s,i){ return ["Ringkasan "+(i+1),s]; }))));
+      (rd.sections||[]).forEach(function(sec){
+        sheets.push(excelSheetXml(sec.judul, sec.headers, sec.rows));
+      });
+      sheets.push(excelSheetXml("DB Blok",
+        ["idPelanggan","pelanggan","idKebun","kebun","idBlok","blok","tahun","fase","luasHa","populasi","sph","tanah","lat","lng"],
+        sc.blokList.map(function(b){
+          var k = kebunById(b.kebunId), p = k ? pelangganById(k.pelangganId) : null;
+          return [p?p.id:"",p?p.nama:"",b.kebunId,k?k.nama:"",b.id,b.kode,b.tahun,statusOf(b),
+            b.luas,b.populasi,sphOf(b),b.tanah,b.lat==null?"":b.lat,b.lng==null?"":b.lng];
+        })));
+      var obsRows = [];
+      sc.blokList.forEach(function(b){
+        obsEntriesBlok(b).forEach(function(o){
+          obsRows.push([b.id,b.kode,o.tanggal||"",o.titik||"",o.dari||"",o.pokokDiamati||"",
+            o.hitam==null?"":o.hitam,o.matang==null?"":o.matang,o.bakal==null?"":o.bakal,
+            o.totalJanjang||"",janjangPerPokok(o)==null?"":janjangPerPokok(o),
+            o.bbc==null?"":o.bbc,o.defisiensi||"",o.lat==null?"":o.lat,o.lng==null?"":o.lng,o.kunci||""]);
+        });
+      });
+      sheets.push(excelSheetXml("DB Observasi",
+        ["idBlok","blok","tanggal","titik","pengamat","pokokDiamati","hitam","matang","bakal","totalJanjang","janjangPerPokok","bbc","defisiensi","lat","lng","kunciSumber"],
+        obsRows));
+      [["DB LSU",data.lsu],["DB SSU",data.ssu]].forEach(function(pair){
+        sheets.push(excelSheetXml(pair[0],
+          ["id","idBlok","blok","tglSampel","tglKirim","tglHasil","status","lab","noLaporan","nilaiJson"],
+          pair[1].filter(function(s){ return sc.blokIds.indexOf(s.blokId)>=0; }).map(function(s){
+            var b = blokById(s.blokId);
+            return [s.id,s.blokId,b?b.kode:"",s.tglSampel,s.tglKirim||"",s.tglHasil||"",
+              s.status,s.lab||"",s.noLaporan||"",JSON.stringify(s.nilai||{})];
+          })));
+      });
+      sheets.push(excelSheetXml("DB Pemupukan",
+        ["id","idBlok","blok","idPupuk","pupuk","dosisKgPerPokok","kebutuhanKg","jadwal","mode","keterangan","persiapan","realisasiTanggal","realisasiKg","idRekomendasi","statusRekomendasi"],
+        data.rencana.filter(function(r){ return sc.blokIds.indexOf(r.blokId)>=0; }).map(function(r){
+          var b = blokById(r.blokId), pp = pupukById(r.pupukId);
+          var prog = r.programId ? data.program.find(function(x){ return x.id===r.programId; }) : null;
+          return [r.id,r.blokId,b?b.kode:"",r.pupukId,pp?pp.nama:"",r.dosis,kebutuhanOf(r),
+            r.jadwal||"",r.mode||"",rencanaKet(r),r.persiapan||"",
+            r.realisasi?r.realisasi.tanggal:"",r.realisasi?r.realisasi.kg:"",
+            r.programId||"",prog?prog.statusRekomendasi||"":""];
+        })));
+      sheets.push(excelSheetXml("DB Pengingat",
+        ["id","idBlok","blok","judul","kategori","target","pic","status","sumberObservasi","catatan"],
+        data.pengingat.filter(function(r){
+          return (r.blokId && sc.blokIds.indexOf(r.blokId)>=0) ||
+            (!r.blokId && sc.kebunList.some(function(k){ return k.id===r.kebunId; }));
+        }).map(function(r){
+          return [r.id,r.blokId||"",r.blokKode||"",r.judul,r.kategori,r.tempo||"",r.pic,
+            r.status,r.sumberObservasi?"ya":"tidak",r.catatan||r.accNote||""];
+        })));
+      return '<?xml version="1.0" encoding="UTF-8"?>\n'+
+        '<?mso-application progid="Excel.Sheet"?>\n'+
+        '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" '+
+        'xmlns:o="urn:schemas-microsoft-com:office:office" '+
+        'xmlns:x="urn:schemas-microsoft-com:office:excel" '+
+        'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+        '<Styles><Style ss:ID="header"><Font ss:Bold="1" ss:Color="#F6F0E0"/>'+
+        '<Interior ss:Color="#14432C" ss:Pattern="Solid"/></Style></Styles>'+
+        sheets.join("")+'</Workbook>';
+    }
+    function pdfTeksAman(s){
+      return String(s==null?"":s)
+        .replace(/[—–]/g,"-").replace(/·/g,"|").replace(/≈/g,"~")
+        .replace(/[“”]/g,'"').replace(/[‘’]/g,"'")
+        .replace(/[^\x20-\x7E]/g," ");
+    }
+    function pdfEscapeLaporan(s){
+      return pdfTeksAman(s).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+    }
+    function reportPdfBlob(rd){
+      var lines = [];
+      function wrap(teks, maks, indent){
+        teks = pdfTeksAman(teks);
+        var kata = teks.split(/\s+/), baris = indent||"";
+        kata.forEach(function(w){
+          if((baris+" "+w).trim().length>maks){
+            lines.push(baris.trim());
+            baris = (indent||"")+w;
+          } else baris += (baris.trim()?" ":"")+w;
+        });
+        if(baris.trim()) lines.push(baris.trim());
+      }
+      lines.push(rd.judul.toUpperCase());
+      wrap(rd.meta, 96);
+      lines.push("");
+      rd.ringkasan.forEach(function(s){ wrap("- "+s, 96, "  "); });
+      (rd.sections||[]).forEach(function(sec){
+        lines.push("");
+        lines.push(sec.judul.toUpperCase());
+        lines.push(sec.headers.join(" | "));
+        lines.push("-".repeat(96));
+        if(!sec.rows.length) lines.push("Belum ada data pada bagian ini.");
+        sec.rows.forEach(function(r){ wrap(r.join(" | "), 96, "  "); });
+        (sec.catatan||[]).forEach(function(s){ wrap("Catatan: "+s, 96, "  "); });
+      });
+      var perHalaman = 46, halaman = [];
+      for(var i=0;i<lines.length;i+=perHalaman) halaman.push(lines.slice(i,i+perHalaman));
+      if(!halaman.length) halaman.push(["Laporan kosong"]);
+      var objects = [];
+      function addObj(body){ objects.push(body); return objects.length; }
+      var fontId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+      var pageIds = [];
+      halaman.forEach(function(isi, idx){
+        var stream = "BT /F1 9 Tf 42 800 Td 13 TL\n" + isi.map(function(line, li){
+          var ukuran = li===0 && idx===0 ? 15 : 9;
+          return "/F1 "+ukuran+" Tf ("+pdfEscapeLaporan(line)+") Tj T*\n";
+        }).join("") + "ET";
+        var contentId = addObj("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream");
+        var pageId = addObj("<< /Type /Page /Parent PAGES_ID /MediaBox [0 0 595 842] "+
+          "/Resources << /Font << /F1 "+fontId+" 0 R >> >> /Contents "+contentId+" 0 R >>");
+        pageIds.push(pageId);
+      });
+      var pagesId = addObj("<< /Type /Pages /Kids ["+
+        pageIds.map(function(id){ return id+" 0 R"; }).join(" ")+"] /Count "+pageIds.length+" >>");
+      objects = objects.map(function(body){ return body.replace(/PAGES_ID/g, pagesId); });
+      var catalogId = addObj("<< /Type /Catalog /Pages "+pagesId+" 0 R >>");
+      var pdf = "%PDF-1.4\n", offsets = [0];
+      objects.forEach(function(body, idx){
+        offsets.push(pdf.length);
+        pdf += (idx+1)+" 0 obj\n"+body+"\nendobj\n";
+      });
+      var xref = pdf.length;
+      pdf += "xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+      for(var j=1;j<=objects.length;j++)
+        pdf += String(offsets[j]).padStart(10,"0")+" 00000 n \n";
+      pdf += "trailer\n<< /Size "+(objects.length+1)+" /Root "+catalogId+" 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+      return new Blob([pdf], {type:"application/pdf"});
+    }
+    ACTIONS.lapScope = function(d){
+      ui.lapScope = d.val;
+      if(ui.lapScope==="blok" && (!ui.lapBlokId || !inCtxBlok(ui.lapBlokId)))
+        ui.lapBlokId = ctxBlok().length ? ctxBlok()[0].id : null;
+      rerenderKeepScroll();
+    };
+    CHANGES.lapBlok = function(el){ ui.lapBlokId = el.value; rerenderKeepScroll(); };
     SCREENS.laporan = function(){
       if(!ctxValid()) return layarBelumKonteks();
       if(!ui.lapPeriode) ui.lapPeriode = BULAN[ui.rekBulan-1]+" "+ui.rekTahun;
-      var siap = kesiapanLaporan(ui.lapJenis);
+      if(!ui.lapBlokId || !inCtxBlok(ui.lapBlokId))
+        ui.lapBlokId = ctxBlok().length ? ctxBlok()[0].id : null;
+      var siap = kesiapanLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
       var wajibBelum = siap.filter(function(it){ return it.wajib && !it.ok; });
-      var lapCtx = data.laporan.filter(function(l){ return l.kebunId===ui.ctx.kebunId; })
-        .slice().sort(function(a,b){ return String(b.tanggal).localeCompare(String(a.tanggal)); });
-      var h = heroHtml({crumb:"AgroCore · Laporan", title:"Generate Laporan",
-        sub:"Susun laporan dari data nyata kebun aktif, unduh sebagai file, lalu catat status penyampaiannya.", ctx:true});
+      var kebunPelangganIds = kebunOfPelanggan(ui.ctx.pelangganId).map(function(k){ return k.id; });
+      var lapCtx = data.laporan.filter(function(l){
+        return l.pelangganId===ui.ctx.pelangganId || kebunPelangganIds.indexOf(l.kebunId)>=0;
+      }).slice().sort(function(a,b){ return String(b.tanggal).localeCompare(String(a.tanggal)); });
+      var h = heroHtml({crumb:"AgroCore · Laporan Terpadu", title:"Laporan Terpadu",
+        sub:"Susun laporan per pelanggan, kebun, atau blok dari data tersimpan. Unduh PDF, Word, atau Excel database, lalu catat status penyampaiannya.", ctx:true});
       h += '<div class="wrap">';
       h += '<div class="card formcard">' +
+        '<div class="field"><label>Cakupan laporan</label><div class="scopegrid">'+
+        '<button type="button" class="'+(ui.lapScope==="pelanggan"?"on":"")+'" data-act="lapScope" data-val="pelanggan">Pelanggan<span>semua kebun pelanggan aktif</span></button>'+
+        '<button type="button" class="'+(ui.lapScope==="kebun"?"on":"")+'" data-act="lapScope" data-val="kebun">Kebun<span>kebun aktif saja</span></button>'+
+        '<button type="button" class="'+(ui.lapScope==="blok"?"on":"")+'" data-act="lapScope" data-val="blok">Blok<span>satu blok terpilih</span></button>'+
+        '</div></div>' +
+        (ui.lapScope==="blok"
+          ? fieldHtml("Pilih blok", '<select id="lapBlok" data-chg="lapBlok">'+blokOptions(ui.lapBlokId)+'</select>')
+          : '') +
         fieldHtml("Jenis laporan", '<select id="lapJenis" data-chg="lapJenis">'+JENIS_LAPORAN.map(function(j){
           return '<option'+(j===ui.lapJenis?" selected":"")+'>'+esc(j)+'</option>';
-        }).join("")+'</select>') +
+        }).join("")+'</select>',
+        ui.lapJenis==="Laporan Terpadu Agronomis"
+          ? "Menggabungkan prioritas, master, observasi/BBC, LSU/SSU, pemupukan, tindak lanjut, dan biaya."
+          : "") +
         fieldHtml("Periode", '<input id="lapPeriode" value="'+esc(ui.lapPeriode)+'" data-inp="lapPeriode" placeholder="Mis. Juni 2026">',
-          ui.lapJenis==="Rekomendasi Pemupukan" ? "Isi rekomendasi mengikuti bulan aplikasi terpilih di menu Pembelian Pupuk ("+BULAN[ui.rekBulan-1]+" "+ui.rekTahun+")." : "") +
+          "Bagian pemupukan mengikuti bulan aplikasi terpilih di menu Pembelian Pupuk ("+BULAN[ui.rekBulan-1]+" "+ui.rekTahun+").") +
         '<div class="lbl-sm" style="margin-top:4px;">KESIAPAN DATA</div>' +
         siap.map(function(it){
           return '<div class="checkrow"><span class="st '+(it.ok?"ok":"no")+'">'+(it.ok?"✓":"!")+'</span>'+
@@ -7119,14 +8464,14 @@
       h += '<h2 class="sec">Riwayat Laporan <span class="count">'+lapCtx.length+' laporan</span></h2>';
       h += lapCtx.length ? lapCtx.map(function(l){
           return '<div class="card listcard"><div class="row"><div class="t"><b>'+esc(l.jenis)+'</b>'+
-            '<span>Periode '+esc(l.periode)+' · dibuat '+esc(fmtTglPanjang(l.tanggal))+'</span></div>'+
+            '<span>Cakupan '+esc(l.cakupanLabel||"Kebun aktif")+' · Periode '+esc(l.periode)+' · dibuat '+esc(fmtTglPanjang(l.tanggal))+'</span></div>'+
             '<span class="pill '+(l.statusPenyampaian==="Diterima pelanggan"?"tm":l.statusPenyampaian==="Terkirim"?"sage":"amber")+'">'+esc(l.statusPenyampaian)+'</span></div>'+
             '<div class="field" style="margin:12px 0 0;"><label>Status penyampaian ke pelanggan</label>'+
             '<select data-chg="lapStatus" data-id="'+l.id+'">'+STATUS_PENYAMPAIAN.map(function(s){
               return '<option'+(s===l.statusPenyampaian?" selected":"")+'>'+esc(s)+'</option>';
             }).join("")+'</select></div></div>';
         }).join("")
-        : '<div class="card empty">Belum ada laporan tercatat untuk kebun ini. Generate laporan pertama dari formulir di atas.</div>';
+        : '<div class="card empty">Belum ada laporan tercatat untuk pelanggan ini. Generate laporan pertama dari formulir di atas.</div>';
       return h + '</div>';
     };
     CHANGES.lapJenis = function(el){ ui.lapJenis = el.value; rerenderKeepScroll(); };
@@ -7141,91 +8486,98 @@
     ACTIONS.laporanPreview = function(){
       var periode = (ui.lapPeriode||"").trim();
       if(!periode){ toast("Isi periode laporan dulu."); return; }
-      ui.params = {jenis:ui.lapJenis, periode:periode};
+      if(ui.lapScope==="blok" && !ui.lapBlokId){ toast("Pilih blok untuk cakupan laporan dulu."); return; }
+      ui.params = {jenis:ui.lapJenis, periode:periode, scope:ui.lapScope, blokId:ui.lapBlokId};
       go("laporanPreview", ui.params);
     };
     SCREENS.laporanPreview = function(){
       var jenis = ui.params.jenis || ui.lapJenis;
       var periode = ui.params.periode || ui.lapPeriode;
-      var rd = reportData(jenis, periode);
-      var h = heroHtml({back:"laporan", backLabel:"Generate Laporan", title:"Pratinjau Laporan",
-        sub:"Periksa isi laporan, lalu unduh sebagai file untuk dikirim ke pelanggan."});
+      var rd = reportData(jenis, periode, ui.params.scope || ui.lapScope, ui.params.blokId || ui.lapBlokId);
+      var h = heroHtml({back:"laporan", backLabel:"Laporan Terpadu", title:"Pratinjau Laporan",
+        sub:"Periksa isi laporan, lalu unduh PDF, Word, atau Excel database untuk dikirim ke pelanggan."});
       h += '<div class="wrap">';
       h += '<div class="printdoc"><h3>'+esc(rd.judul)+'</h3><div class="meta">'+esc(rd.meta)+'</div>';
-      if(rd.rows.length===0){
-        h += '<p class="muted">Belum ada data untuk laporan ini pada konteks dan periode terpilih.</p>';
-      } else {
-        h += '<table class="cmp"><tr>'+rd.headers.map(function(x){ return '<th>'+esc(x)+'</th>'; }).join("")+'</tr>'+
-          rd.rows.map(function(r){
-            var total = String(r[0]).indexOf("TOTAL")===0;
-            return '<tr'+(total?' class="total"':'')+'>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>';
-          }).join("")+'</table>';
-      }
-      h += '<div style="margin-top:14px; font-size:13.5px;">'+rd.ringkasan.map(function(s){ return '<div>'+esc(s)+'</div>'; }).join("")+'</div></div>';
+      h += '<div class="okbox">'+rd.ringkasan.map(function(s){ return '<div>'+esc(s)+'</div>'; }).join("")+'</div>';
+      h += rd.sections.map(function(sec){
+        return '<div class="report-section"><h4>'+esc(sec.judul)+'</h4>'+
+          (sec.rows.length
+            ? '<table class="cmp"><tr>'+sec.headers.map(function(x){ return '<th>'+esc(x)+'</th>'; }).join("")+'</tr>'+
+              sec.rows.map(function(r){
+                var total = String(r[0]).indexOf("TOTAL")===0;
+                return '<tr'+(total?' class="total"':'')+'>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>';
+              }).join("")+'</table>'
+            : '<p class="muted">Belum ada data pada bagian ini.</p>')+
+          (sec.catatan||[]).map(function(s){ return '<p class="small muted" style="margin:8px 0 0;">'+esc(s)+'</p>'; }).join("")+
+          '</div>';
+      }).join("");
+      h += '</div>';
       h += '<div class="noprint"><h2 class="sec">Unduh Laporan</h2><div class="modgrid">'+
+        '<button data-act="lapUnduh" data-format="pdf"><span class="ic">'+ICON.laporan+'</span><b>PDF</b><span>Dokumen laporan siap kirim</span></button>'+
         '<button data-act="lapUnduh" data-format="doc"><span class="ic">'+ICON.laporan+'</span><b>Word (.doc)</b><span>Dokumen tabel siap edit</span></button>'+
-        '<button data-act="lapUnduh" data-format="xls"><span class="ic">'+ICON.katalog+'</span><b>Excel (.xls)</b><span>Tabel siap olah</span></button>'+
-        '<button data-act="lapUnduh" data-format="csv"><span class="ic">'+ICON.katalog+'</span><b>CSV</b><span>Data mentah tabel</span></button>'+
-        '<button data-act="lapUnduh" data-format="png"><span class="ic">'+ICON.mata+'</span><b>Gambar (PNG)</b><span>Ringkasan laporan</span></button>'+
-        '<button data-act="lapUnduh" data-format="html"><span class="ic">'+ICON.laporan+'</span><b>HTML untuk Cetak PDF</b><span>Buka file-nya, lalu cetak / simpan PDF dari browser</span></button>'+
+        '<button data-act="lapUnduh" data-format="xlsdb"><span class="ic">'+ICON.katalog+'</span><b>Excel Database (.xls)</b><span>Multi-sheet: ringkasan + database blok/observasi/LSU/SSU/pemupukan</span></button>'+
+        '<button data-act="lapUnduh" data-format="xls"><span class="ic">'+ICON.katalog+'</span><b>Excel Laporan (.xls)</b><span>Tabel laporan siap olah</span></button>'+
+        '<button data-act="lapUnduh" data-format="csv"><span class="ic">'+ICON.katalog+'</span><b>CSV</b><span>Data mentah semua bagian</span></button>'+
+        '<button data-act="lapUnduh" data-format="html"><span class="ic">'+ICON.laporan+'</span><b>HTML untuk Cetak</b><span>Buka file-nya, lalu cetak dari browser</span></button>'+
         '</div>';
       h += '<button class="btn solid wide" data-act="lapCatat" style="margin-top:14px;">Catat Laporan Ini ke Riwayat</button>';
-      h += '<p class="small muted" style="margin-top:10px;">Mencatat laporan menambahkan entri riwayat dengan status awal "Belum Dikirim" — ubah statusnya di halaman Generate Laporan setelah terkirim ke pelanggan.</p></div>';
+      h += '<p class="small muted" style="margin-top:10px;">Mencatat laporan menambahkan entri riwayat cakupan '+esc(rd.scopeLabel)+' dengan status awal "Belum Dikirim" — ubah statusnya di halaman Laporan Terpadu setelah terkirim ke pelanggan.</p></div>';
       return h + '</div>';
     };
     function lapFileBase(){
       var jenis = (ui.params.jenis||"Laporan").replace(/[^A-Za-z0-9]+/g,"_");
       var periode = (ui.params.periode||"").replace(/[^A-Za-z0-9]+/g,"_");
-      return "AgroCore_"+jenis+"_"+periode;
+      var scope = (ui.params.scope||ui.lapScope||"kebun").replace(/[^A-Za-z0-9]+/g,"_");
+      return "AgroCore_"+jenis+"_"+scope+"_"+periode;
     }
     ACTIONS.lapUnduh = function(d){
-      addLog("Generate", "Generate laporan", "Laporan \""+ui.params.jenis+"\" periode "+ui.params.periode+" diunduh (format "+String(d.format||"").toUpperCase()+").");
-      var rd = reportData(ui.params.jenis, ui.params.periode);
+      var rd = reportData(ui.params.jenis, ui.params.periode,
+        ui.params.scope || ui.lapScope, ui.params.blokId || ui.lapBlokId);
+      addLog("Generate", "Generate laporan terpadu",
+        "Laporan \""+ui.params.jenis+"\" cakupan "+rd.scopeLabel+" periode "+ui.params.periode+
+        " diunduh (format "+String(d.format||"").toUpperCase()+").");
       var base = lapFileBase();
-      if(d.format==="doc"){
+      if(d.format==="pdf"){
+        genDownloadBlob(base+".pdf", reportPdfBlob(rd));
+        toast("Laporan PDF diunduh: "+base+".pdf");
+      } else if(d.format==="doc"){
         downloadFile(base+".doc", reportHtmlDoc(rd), "application/msword");
         toast("Laporan Word diunduh: "+base+".doc");
+      } else if(d.format==="xlsdb"){
+        downloadFile(base+"_Database.xls", reportExcelDatabase(rd), "application/vnd.ms-excel");
+        toast("Excel database multi-sheet diunduh: "+base+"_Database.xls");
       } else if(d.format==="xls"){
         downloadFile(base+".xls", reportHtmlDoc(rd), "application/vnd.ms-excel");
         toast("Laporan Excel diunduh: "+base+".xls");
       } else if(d.format==="html"){
         downloadFile(base+".html", reportHtmlDoc(rd), "text/html");
-        toast("Laporan HTML diunduh — buka lalu cetak untuk menyimpan PDF.");
+        toast("Laporan HTML diunduh — buka lalu cetak dari browser.");
       } else if(d.format==="csv"){
         var lines = [rd.judul, rd.meta, ""];
-        lines.push(rd.headers.join(";"));
-        rd.rows.forEach(function(r){ lines.push(r.map(function(c){ return String(c).replace(/;/g,","); }).join(";")); });
-        lines.push(""); rd.ringkasan.forEach(function(s){ lines.push(s); });
+        rd.ringkasan.forEach(function(s){ lines.push(s); });
+        rd.sections.forEach(function(sec){
+          lines.push("", sec.judul);
+          lines.push(sec.headers.join(";"));
+          sec.rows.forEach(function(r){
+            lines.push(r.map(function(c){ return String(c).replace(/;/g,","); }).join(";"));
+          });
+          (sec.catatan||[]).forEach(function(s){ lines.push(s); });
+        });
         downloadFile(base+".csv", "﻿"+lines.join("\r\n"), "text/csv;charset=utf-8");
         toast("Laporan CSV diunduh: "+base+".csv");
-      } else if(d.format==="png"){
-        var cv = document.createElement("canvas");
-        var lines = [rd.meta].concat(rd.ringkasan).concat(["", rd.headers.join("  ·  ")])
-          .concat(rd.rows.slice(0,14).map(function(r){ return r.join("  ·  "); }));
-        if(rd.rows.length>14) lines.push("… dan "+(rd.rows.length-14)+" baris lainnya (lihat file Word/Excel)");
-        cv.width = 1080; cv.height = 240 + lines.length*44;
-        var ctx = cv.getContext("2d");
-        ctx.fillStyle = "#f6f0e0"; ctx.fillRect(0,0,cv.width,cv.height);
-        ctx.fillStyle = "#14432c"; ctx.fillRect(0,0,cv.width,150);
-        ctx.fillStyle = "#f6f0e0"; ctx.font = "800 44px sans-serif";
-        ctx.fillText(rd.judul, 48, 92);
-        ctx.fillStyle = "#1e2a22"; ctx.font = "400 29px sans-serif";
-        lines.forEach(function(line,i){ ctx.fillText(String(line).slice(0,64), 48, 220 + i*44); });
-        var a = document.createElement("a");
-        a.href = cv.toDataURL("image/png");
-        a.download = base+".png";
-        document.body.appendChild(a); a.click(); a.remove();
-        toast("Gambar ringkasan laporan diunduh: "+base+".png");
       }
     };
-
     ACTIONS.lapCatat = function(){
       var jenis = ui.params.jenis, periode = ui.params.periode;
+      var rd = reportData(jenis, periode, ui.params.scope || ui.lapScope, ui.params.blokId || ui.lapBlokId);
       data.laporan.unshift({id:nextId("LAP","laporan",data.laporan), jenis:jenis, periode:periode,
-        kebunId:ui.ctx.kebunId, tanggal:isoToday(), statusPenyampaian:"Belum Dikirim"});
+        kebunId:ui.ctx.kebunId, pelangganId:ui.ctx.pelangganId,
+        cakupan:rd.scope, cakupanLabel:rd.scopeLabel, blokId:rd.blokId||"",
+        tanggal:isoToday(), statusPenyampaian:"Belum Dikirim"});
       save();
-      addLog("Generate", "Catat laporan", "Laporan \""+jenis+"\" periode "+periode+" dicatat ke riwayat — status Belum Dikirim.");
-      toast("Laporan \""+jenis+"\" periode "+periode+" dicatat — status Belum Dikirim.");
+      addLog("Generate", "Catat laporan terpadu",
+        "Laporan \""+jenis+"\" cakupan "+rd.scopeLabel+" periode "+periode+" dicatat ke riwayat — status Belum Dikirim.");
+      toast("Laporan \""+jenis+"\" cakupan "+rd.scopeLabel+" periode "+periode+" dicatat — status Belum Dikirim.");
       go("laporan");
     };
 
@@ -7245,7 +8597,7 @@
       var u = currentUser();
       var payload = {
         aplikasi:"AgroCore Mobile", versi:3, versiAplikasi:APP_VERSION, jenis:jenis||"update",
-        cakupan:"Data agronomis: master pelanggan-kebun-blok (+GPS), pengingat, riwayat observasi import, LSU/SSU, rekomendasi & pengingat pemupukan, katalog pupuk, laporan, biaya. Tanpa akun, password, sesi, dan log aktivitas.",
+        cakupan:"Data agronomis: master pelanggan-kebun-blok (+GPS), dashboard/perbandingan turunan, pengingat, riwayat observasi import, LSU/SSU, rekomendasi manual & sementara beserta dasar LSU/SSU+observasi, pengingat pemupukan, katalog pupuk, laporan terpadu per pelanggan/kebun/blok, biaya. Tanpa akun, password, sesi, dan log aktivitas.",
         diekspor:new Date().toISOString(),
         dieksporOleh: u ? (u.nama+" ("+u.jabatan+")") : "",
         pelanggan:data.pelanggan, kebun:data.kebun, blok:data.blok, pengingat:data.pengingat,
@@ -8043,7 +9395,7 @@
       h += '<h2 class="sec">Tentang Prototipe</h2>';
       h += '<div class="card" style="padding:16px;">'+
         '<p style="margin:0 0 8px;"><b>AgroCore CBT 1 · '+APP_VERSION_LABEL+'</b></p>'+
-        '<p style="margin:0 0 8px;">AgroCore — pendataan agronomis: <b>Master Pelanggan–Kebun–Blok, Peta Blok + GPS, Observasi (import JSON), Analisis Hara LSU/SSU, Rekomendasi &amp; Pengingat Pemupukan, Riwayat Blok Terpadu,</b> dan <b>Backup/Kirim–Terima Data Agronomis</b>. Rencana kerja dan observasi lapangan adalah sistem sendiri; AgroCore menerima hasil observasi lewat import JSON ke riwayat blok.</p>'+
+        '<p style="margin:0 0 8px;">AgroCore — pendataan agronomis: <b>Dashboard Agronomis, Perbandingan Antarblok/Antarperiode, Master Pelanggan–Kebun–Blok, Peta Blok + Titik Observasi/GPS, Observasi (import JSON), Analisis Hara LSU/SSU, Rekomendasi Pintar Sementara, Rekomendasi &amp; Pengingat Pemupukan, Laporan Terpadu per Pelanggan/Kebun/Blok (PDF/Word/Excel Database), Riwayat Blok Terpadu,</b> dan <b>Backup/Kirim–Terima Data Agronomis</b>. Rencana kerja dan observasi lapangan adalah sistem sendiri; AgroCore menerima hasil observasi lewat import JSON ke riwayat blok.</p>'+
         '<p style="margin:0; color:var(--muted); font-size:13.5px;">Data awal di halaman ini adalah <b>data fiktif contoh</b> untuk keperluan demo desain. Perubahan tersimpan di perangkat ini saja. Tombol Reset Data Demo akan <b>menghapus semua data sampai kosong</b>, bukan mengembalikan data contoh — setelah reset kamu mulai lagi dengan menambahkan pelanggan pertama, atau memulihkan dari file update/backup.</p></div>';
       return h + '</div>';
     };
@@ -8078,7 +9430,9 @@
           ui.evalBlokId=null; ui.evalGen=null;
           ui.katalogSearch=""; ui.katalogFilter="semua";
           ui.rekTahun=new Date().getFullYear(); ui.rekBulan=new Date().getMonth()+1; ui.rekTouched=false;
-          ui.lapJenis="Rekomendasi Pemupukan"; ui.lapPeriode="";
+          ui.compareMode="antarblok"; ui.compareSort="masalah"; ui.compareFilter="semua"; ui.compareBlokId=null;
+          ui.smartScope="blok"; ui.smartBlokId=null; ui.smartDraft=null; ui.petaFilter="semua";
+          ui.lapJenis="Laporan Terpadu Agronomis"; ui.lapPeriode=""; ui.lapScope="kebun"; ui.lapBlokId=null;
           ui.gen={pelangganId:null, kebunId:null, bulan:null, tab:"gambar"};
           ui.form=null; ui.confirm=null;
           ui.pendingImport=null; ui.pendingObs=null; ui.pendingRestore=null; ui.importFrom="beranda";

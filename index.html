@@ -453,6 +453,24 @@
       .field .search input{width:auto;}
       @media (max-width:380px){ .inforow .k{width:112px;} }
 
+      /* ---------- Peta Blok & GPS ---------- */
+      .petabox{background:linear-gradient(180deg,#eef4e3,#f8f6ec); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:10px; margin-bottom:14px;}
+      .petabox svg{width:100%; height:auto; display:block;}
+      .petabox .gridline{stroke:#cfdcc4; stroke-width:1;}
+      .petabox .titik{cursor:pointer;}
+      .petabox .titik circle{fill:var(--primary); stroke:#fff; stroke-width:2.5;}
+      .petabox .titik.obs circle{fill:var(--amber);}
+      .petabox text{font-size:12px; font-weight:800; fill:var(--primary); font-family:inherit;}
+      .petabox .titik.obs text{fill:#8a5a12;}
+      .petalegend{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); font-weight:600; padding:4px 4px 2px;}
+      .petalegend i{width:11px; height:11px; border-radius:50%; display:inline-block; margin-right:5px; background:var(--primary);}
+      .petalegend i.obs{background:var(--amber);}
+      .gpsrow{display:flex; align-items:center; gap:11px; background:#fff; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:13px 15px; margin-bottom:10px;}
+      .gpsrow .t{flex:1; min-width:0;}
+      .gpsrow .t b{font-size:15px; display:block;}
+      .gpsrow .t span{font-size:12.5px; color:var(--muted); display:block; margin-top:1px; word-break:break-word;}
+      .gpsrow .acts{display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end;}
+
       /* ---------- Cetak laporan ---------- */
       .printdoc{background:#fff; border:1px solid var(--border); border-radius:var(--radius); padding:20px 18px; margin-bottom:14px;}
       .printdoc h3{margin:0 0 2px; font-size:19px;}
@@ -577,7 +595,7 @@
         pupuk:defaultPupuk(), rencana:defaultRencana(),
         lsu:defaultLsu(), ssu:defaultSsu(), program:defaultProgram(), laporan:defaultLaporan(),
         biaya:{aplikasiPerHa:350000, angkutPerKg:150}, genCatatan:{},
-        backupLog:[], meta:{lastBackup:nowIso, lastChange:nowIso},
+        backupLog:[], meta:{lastBackup:null, lastChange:nowIso},
         counter:{pelanggan:2, kebun:3, blok:24, pengingat:5, pupuk:8, rencana:7, lsu:6, ssu:4, program:1, laporan:2}
       };
     }
@@ -670,6 +688,9 @@
         if(!b.tanah) b.tanah="Mineral"; if(!Array.isArray(b.riwayat)) b.riwayat=[];
         if(typeof b.foto!=="string" || !(/^(data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+|assets\/[A-Za-z0-9._-]+)$/.test(b.foto))) b.foto=null;
         b.luas = Number(b.luas)||0; b.populasi = Number(b.populasi)||0; b.tahun = Number(b.tahun)||TAHUN_INI;
+        var la = Number(b.lat), ln = Number(b.lng);
+        if(b.lat==null || b.lng==null || isNaN(la) || isNaN(ln) || la<-90 || la>90 || ln<-180 || ln>180){ b.lat=null; b.lng=null; }
+        else { b.lat=Math.round(la*1e6)/1e6; b.lng=Math.round(ln*1e6)/1e6; }
       });
       d.pengingat.forEach(function(r){
         if(!r.blokId && r.blokKode){
@@ -791,6 +812,13 @@
         ((d.evaluasi[k]||{}).riwayat||[]).forEach(function(ev){
           if(Array.isArray(ev.ringkasan)) ev.ringkasan = ev.ringkasan.map(gantiNamaLama);
           (ev.tindakLanjut||[]).forEach(function(it){ it.judul=gantiNamaLama(it.judul); it.isi=gantiNamaLama(it.isi); });
+        });
+      });
+      Object.keys(d.obsRiwayat).forEach(function(k){
+        if(!Array.isArray(d.obsRiwayat[k])){ d.obsRiwayat[k]=[]; return; }
+        d.obsRiwayat[k].forEach(function(o){
+          var la=Number(o.lat), ln=Number(o.lng);
+          if(o.lat==null || o.lng==null || isNaN(la) || isNaN(ln) || la<-90 || la>90 || ln<-180 || ln>180){ o.lat=null; o.lng=null; }
         });
       });
       Object.keys(d.evaluasi).forEach(function(k){
@@ -1076,6 +1104,35 @@
       if(!data.catatan[blokId]) data.catatan[blokId] = [];
       data.catatan[blokId].unshift({tanggal:fmtTgl(isoToday()), kategori:kategori, isi:isi, progress:progress, pic:pic});
     }
+    /* GPS blok: koordinat TIDAK pernah dikarang — hanya dari input manual
+       agronomis, GPS perangkat, atau JSON observasi yang membawa koordinat. */
+    function gpsValid(lat,lng){
+      return lat!=null && lng!=null && !isNaN(Number(lat)) && !isNaN(Number(lng)) &&
+        Number(lat)>=-90 && Number(lat)<=90 && Number(lng)>=-180 && Number(lng)<=180;
+    }
+    function blokPunyaGps(b){ return !!b && gpsValid(b.lat,b.lng); }
+    function fmtKoord(lat,lng){ return Number(lat).toFixed(6)+", "+Number(lng).toFixed(6); }
+    function gmapsUrl(lat,lng){ return "https://www.google.com/maps/search/?api=1&query="+Number(lat)+","+Number(lng); }
+    function parseKoordInput(latStr,lngStr){
+      latStr=String(latStr==null?"":latStr).trim().replace(",",".");
+      lngStr=String(lngStr==null?"":lngStr).trim().replace(",",".");
+      if(!latStr && !lngStr) return {lat:null,lng:null};
+      var lat=Number(latStr), lng=Number(lngStr);
+      if(!latStr || !lngStr || !gpsValid(lat,lng)) return null;
+      return {lat:Math.round(lat*1e6)/1e6, lng:Math.round(lng*1e6)/1e6};
+    }
+    function ambilGpsPerangkat(latId,lngId){
+      if(!navigator.geolocation){ toast("Perangkat/browser ini tidak mendukung GPS. Isi koordinat manual saja."); return; }
+      toast("Mengambil posisi GPS perangkat… izinkan akses lokasi bila diminta.");
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var la=$(latId), ln=$(lngId);
+        if(la) la.value=pos.coords.latitude.toFixed(6);
+        if(ln) ln.value=pos.coords.longitude.toFixed(6);
+        toast("GPS perangkat terisi: "+fmtKoord(pos.coords.latitude,pos.coords.longitude)+" — periksa, lalu simpan.");
+      }, function(err){
+        toast("GPS tidak bisa diambil ("+(err&&err.message?err.message:"izin lokasi ditolak")+") — isi koordinat manual saja.");
+      }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+    }
     function isDataKosong(){ return data.pelanggan.length===0 && data.kebun.length===0 && data.blok.length===0; }
     function ctxValid(){
       var p = ctxPelanggan(), k = ctxKebun();
@@ -1232,7 +1289,7 @@
       pilihPelanggan:"beranda", pilihKebun:"beranda",
       beranda:"beranda", master:"master", detail:"master", kelolaPelanggan:"master", kelolaKebun:"master",
       formPelanggan:"master", formKebun:"master", formBlok:"master", formCatatan:"master", qrBlok:"master", riwayatBlok:"master",
-      pengingat:"pengingat", formPengingat:"pengingat", accPengingat:"pengingat",
+      pengingat:"pengingat", formPengingat:"pengingat", accPengingat:"pengingat", petaBlok:"master", formGps:"master",
       observasi:"observasi", importObs:"observasi", riwayatObs:"observasi",
       pemupukan:"beranda", formRencana:"beranda", formRealisasi:"beranda", generatePemupukan:"beranda",
       analisis:"beranda", formLsu:"beranda", formSsu:"beranda", evalGenerate:"beranda",
@@ -1248,7 +1305,7 @@
        Backup, Info Login, Log, dan form pelanggan/kebun sengaja TIDAK ada
        di daftar ini: semuanya tetap bisa dibuka sebelum kebun dipilih. */
     var BUTUH_KONTEKS = ["beranda","master","detail","kelolaKebun","formBlok","formCatatan",
-      "qrBlok","riwayatBlok","pengingat","formPengingat","accPengingat","observasi",
+      "qrBlok","riwayatBlok","pengingat","formPengingat","accPengingat","petaBlok","formGps","observasi",
       "importObs","riwayatObs","pemupukan","formRencana","formRealisasi","generatePemupukan",
       "analisis","formLsu","formSsu","evalGenerate","katalog","formPupuk","program",
       "formProgram","detailProgram","rekomendasi","laporan","laporanPreview","biaya"];
@@ -1848,6 +1905,7 @@
         program: progCtx.length,
         rekKg: rek.totalKg, rekKarung: rek.totalKarung, rekBulanTampil: rekBulanTampil,
         laporan: lapCtx.length,
+        gpsAda: ctxBlok().filter(blokPunyaGps).length,
         biayaTotal: biaya.totalKebun,
         backupWarn: backupPerlu()
       };
@@ -1862,6 +1920,7 @@
       var s = moduleStats();
       var mods = [
         ["master", ICON.peta, "Master Perkebunan", s.blok+" blok di kebun ini"],
+        ["petaBlok", ICON.pin, "Peta Blok + GPS", s.gpsAda+" dari "+s.blok+" blok sudah ada koordinat"],
         ["pengingat", ICON.lonceng, "Pengingat", s.pengMenunggu+" menunggu tindak lanjut"],
         ["observasi", ICON.mata, "Observasi", s.obsSudah+" dari "+s.blok+" blok sudah diamati"],
         ["pemupukan", ICON.daun, "Pengingat Pemupukan", s.depanN ? "1 bulan lagi: "+s.depanN+" aplikasi · "+fmtKg(s.depanKg)+" kg" : "Tidak ada penerapan 1 bulan lagi"],
@@ -2225,6 +2284,11 @@
         fieldHtml("Populasi (pokok)", '<input id="fPop" type="number" step="any" min="0" inputmode="decimal" value="'+(b?b.populasi:2720)+'" data-inp="blokPop">') +
         fieldHtml("SPH (pokok/ha)", '<input id="fSph" type="number" step="any" min="0" inputmode="decimal" value="'+(b?sphOf(b):136)+'" data-inp="blokSph">') +
         '</div>' +
+        '<div class="grid2">' +
+        fieldHtml("Latitude GPS (opsional)", '<input id="fLat" inputmode="decimal" placeholder="Mis. -0.123456" value="'+(b&&blokPunyaGps(b)?b.lat:"")+'">', "Kosongkan bila belum tahu — koordinat tidak dikarang.") +
+        fieldHtml("Longitude GPS (opsional)", '<input id="fLng" inputmode="decimal" placeholder="Mis. 100.123456" value="'+(b&&blokPunyaGps(b)?b.lng:"")+'">') +
+        '</div>' +
+        '<button class="btn ghost wide" data-act="gpsAmbilForm" style="margin-bottom:14px;">Ambil GPS Perangkat (saat di blok)</button>' +
         '<div class="previewbox" id="blokPreview"></div>';
       return formPage({back:back, backLabel: b ? "Detail Blok" : "Master Perkebunan",
         title: b ? "Edit Blok "+b.kode : "Tambah Blok Baru",
@@ -2268,9 +2332,12 @@
       if(!luas || luas<=0){ toast("Luas harus lebih dari 0 ha."); return; }
       if(isNaN(pop) || pop<0){ toast("Populasi tidak valid."); return; }
       luas = round2(luas); pop = Math.round(pop);
+      var koord = parseKoordInput($("fLat")?$("fLat").value:"", $("fLng")?$("fLng").value:"");
+      if(!koord){ toast("Koordinat GPS tidak valid — isi latitude (-90 s.d. 90) dan longitude (-180 s.d. 180), atau kosongkan dua-duanya."); return; }
       if(b){
         var lama = "tahun "+b.tahun+" · "+fmtHa(b.luas)+" ha · pop. "+fmtInt(b.populasi);
         b.kode = kode; b.tanah = $("fTanah").value; b.tahun = tahun; b.luas = luas; b.populasi = pop;
+        b.lat = koord.lat; b.lng = koord.lng;
         data.pengingat.forEach(function(r){ if(r.blokId===b.id) r.blokKode = kode; });
         addHistory(b, "Data blok diubah", lama+" → tahun "+tahun+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b));
         save(); addLog("Data", "Edit blok", "Blok "+kode+" diubah: "+lama+" → tahun "+tahun+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b)+".");
@@ -2278,7 +2345,7 @@
         go("detail", {id:b.id});
       } else {
         var nb = {id:uniqueId(kebunId+"-"+kode, data.blok), kode:kode, kebunId:kebunId, tahun:tahun,
-          luas:luas, populasi:pop, foto:null, tanah:$("fTanah").value, riwayat:[]};
+          luas:luas, populasi:pop, foto:null, tanah:$("fTanah").value, lat:koord.lat, lng:koord.lng, riwayat:[]};
         data.blok.push(nb);
         data.observasi[nb.id] = {sensusHidup:pop, drainase:"Parit 1,0 m", drainaseKet:"belum dicek",
           hama:"Nihil", hamaKet:"kumbang tanduk 0", tanggal:"—", status:"belum", selesaiCatatan:0, totalCatatan:0};
@@ -2288,6 +2355,7 @@
         go("detail", {id:nb.id});
       }
     };
+    ACTIONS.gpsAmbilForm = function(){ ambilGpsPerangkat("fLat","fLng"); };
     ACTIONS.hapusBlok = function(d){
       var b = blokById(d.id); if(!b) return;
       var terkait = {
@@ -2353,7 +2421,17 @@
         '<div class="cell"><div class="lbl">Populasi</div><div class="num">'+fmtInt(b.populasi)+'</div><div class="lbl">pokok</div></div>'+
         '<div class="cell"><div class="lbl">SPH</div><div class="num">'+sphOf(b)+'</div><div class="lbl">pokok per ha</div></div>'+
         '</div>';
-      h += '<div class="wrap"><h2 class="sec">Aksi Blok</h2><div class="actions">'+
+      h += '<div class="wrap"><h2 class="sec">Lokasi GPS Blok</h2>';
+      if(blokPunyaGps(b)){
+        h += '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>'+fmtKoord(b.lat,b.lng)+'</b><span>Titik blok terdaftar — tampil di Peta Blok</span></div>' +
+          '<div class="acts"><a class="btn" style="text-decoration:none; display:inline-flex; align-items:center;" href="'+gmapsUrl(b.lat,b.lng)+'" target="_blank" rel="noopener">Google Maps</a>' +
+          '<button class="btn ghost" data-act="editGps" data-id="'+b.id+'">Edit GPS</button></div></div>';
+      } else {
+        h += '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Belum ada koordinat GPS</b><span>Isi manual atau ambil GPS perangkat saat berada di blok — koordinat tidak dikarang.</span></div>' +
+          '<div class="acts"><button class="btn solid" data-act="editGps" data-id="'+b.id+'">Isi GPS</button></div></div>';
+      }
+      h += '<button class="btn ghost wide" data-act="bukaModul" data-screen="petaBlok">Buka Peta Blok Kebun Ini</button>';
+      h += '<h2 class="sec">Aksi Blok</h2><div class="actions">' +
         '<button data-act="editBlok" data-id="'+b.id+'">'+ic('<path d="M17 3.5 20.5 7 9 18.5l-4.2 1.3L6 15.6Z"/><path d="m14.5 6 3.5 3.5"/>',24)+'Edit</button>'+
         '<button data-act="fotoBlok" data-id="'+b.id+'">'+ic('<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/>',24)+'Foto</button>'+
         '<button data-act="catatanBlok" data-id="'+b.id+'">'+ic('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12.5h6M9 16.5h4"/>',24)+'Catatan</button>'+
@@ -2555,18 +2633,166 @@
       });
       var obs = data.observasi[b.id];
       if(obs && obs.tanggal!=="—") items.push({tanggal:obs.tanggal, judul:"Observasi lapangan terakhir", isi:"Sensus "+fmtInt(obs.sensusHidup)+" pokok hidup · "+obs.drainase+" ("+obs.drainaseKet+") · "+obs.hama});
-      data.rencana.filter(function(r){ return r.blokId===b.id && r.realisasi; }).forEach(function(r){
+      data.rencana.filter(function(r){ return r.blokId===b.id; }).forEach(function(r){
         var pp = pupukById(r.pupukId);
-        items.push({tanggal:fmtTgl(r.realisasi.tanggal), judul:"Pemupukan terealisasi", isi:(pp?pp.nama:"")+" · "+fmtKg(r.realisasi.kg)+" kg · PIC "+r.realisasi.pic});
+        if(r.realisasi){
+          items.push({tanggal:fmtTgl(r.realisasi.tanggal), judul:"Pemupukan terealisasi", isi:(pp?pp.nama:"")+" · "+fmtKg(r.realisasi.kg)+" kg · PIC "+r.realisasi.pic});
+        } else {
+          items.push({tanggal:r.jadwal?fmtTgl(r.jadwal):"Belum Terjadwal", judul:"Pengingat pemupukan", isi:(pp?pp.nama:"Pupuk")+" · dosis "+fmtKg(r.dosis)+" kg/pokok · penerapan "+jadwalLabel(r.jadwal)+(rencanaKet(r)?" · "+rencanaKet(r):"")+" · status "+(r.persiapan||"belum")});
+        }
       });
+      [["LSU",data.lsu],["SSU",data.ssu]].forEach(function(pair){
+        pair[1].filter(function(s){ return s.blokId===b.id; }).forEach(function(s){
+          items.push({tanggal:fmtTgl(s.tglHasil||s.tglKirim||s.tglSampel), judul:"Analisis "+pair[0]+" — "+(s.status==="hasil"?"hasil diterima":s.status==="menunggu"?"menunggu hasil lab":"sampel belum dikirim"),
+            isi:(s.lab||"Lab")+(s.noLaporan?" · "+s.noLaporan:"")+" · sampel "+fmtTgl(s.tglSampel)});
+        });
+      });
+      data.program.filter(function(p){ return (p.blokIds||[]).indexOf(b.id)>=0; }).forEach(function(p){
+        var grupBlok = (p.grup||[]).filter(function(g){ return (g.blokIds||[]).indexOf(b.id)>=0; });
+        items.push({tanggal:String(p.tahun), judul:"Rekomendasi pemupukan "+p.tahun,
+          isi:p.nama+" · "+grupBlok.map(function(g){ var pp=pupukById(g.pupukId); return (pp?pp.nama:"Pupuk")+" "+fmtKg(g.dosis)+" kg/pokok ("+modeLabel(g.mode)+")"; }).join("; ")});
+      });
+      (((data.evaluasi[b.id]||{}).riwayat)||[]).forEach(function(ev){
+        items.push({tanggal:ev.tanggal||"—", judul:"Evaluasi status hara (LSU/SSU)",
+          isi:((ev.ringkasan||[])[0]||"Evaluasi sementara tersimpan")+" · "+((ev.tindakLanjut||[]).length)+" tindak lanjut"});
+      });
+      var evManual = (data.evaluasi[b.id]||{}).rekomendasi;
+      if(evManual) items.push({tanggal:"—", judul:"Rekomendasi tindak lanjut agronomis", isi:evManual});
+      if(blokPunyaGps(b)) items.push({tanggal:"—", judul:"Titik GPS blok", isi:fmtKoord(b.lat,b.lng)});
+      /* Satu garis waktu: urut tanggal terbaru dulu bila tanggal terbaca */
+      var blnMap = {Jan:0,Feb:1,Mar:2,Apr:3,Mei:4,Jun:5,Jul:6,Agu:7,Sep:8,Okt:9,Nov:10,Des:11,
+        Januari:0,Februari:1,Maret:2,April:3,Juni:5,Juli:6,Agustus:7,September:8,Oktober:9,November:10,Desember:11};
+      function kunciTgl(t){
+        t=String(t||"");
+        var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t); if(m) return new Date(+m[1],+m[2]-1,+m[3]).getTime();
+        m=/^(\d{1,2})\s+(\w+)\s+(\d{4})/.exec(t); if(m && blnMap[m[2]]!=null) return new Date(+m[3],blnMap[m[2]],+m[1]).getTime();
+        m=/^(\d{4})$/.exec(t); if(m) return new Date(+m[1],0,1).getTime();
+        return -1;
+      }
+      items = items.map(function(it,i){ return {it:it,i:i,k:kunciTgl(it.tanggal)}; })
+        .sort(function(a,b2){ return (b2.k-a.k) || (a.i-b2.i); })
+        .map(function(x){ return x.it; });
       var h = heroHtml({back:"detail", backLabel:"Detail Blok", title:"Riwayat Blok "+b.kode,
-        sub:"Semua perubahan, catatan, observasi, dan realisasi yang tercatat untuk blok ini."});
+        sub:"Satu garis waktu terpadu: master, observasi import, LSU/SSU, rekomendasi, pengingat & realisasi pemupukan, catatan, dan GPS blok ini."});
       h += '<div class="wrap"><div class="card" style="padding:6px 16px;">' +
         (items.length ? items.map(function(r){
           return '<div class="histitem"><span class="dot"></span><div><b>'+esc(r.judul)+'</b><p>'+esc(r.tanggal)+' · '+esc(r.isi)+'</p></div></div>';
         }).join("") : '<div class="empty">Belum ada riwayat.</div>') +
         '</div></div>';
       return h;
+    };
+
+
+    /* ================== PETA BLOK + GPS (item 11) ==================
+       Titik hanya dari koordinat nyata: input manual, GPS perangkat, atau
+       koordinat yang dibawa JSON observasi. Tanpa koordinat, blok tampil di
+       daftar "belum ada GPS" — tidak ada titik karangan di peta. */
+    function titikObservasiCtx(){
+      var titik = [];
+      ctxBlok().forEach(function(b){
+        (data.obsRiwayat[b.id]||[]).forEach(function(o){
+          if(gpsValid(o.lat,o.lng)) titik.push({blok:b, lat:Number(o.lat), lng:Number(o.lng), tanggal:o.tanggal, dari:o.dari});
+        });
+      });
+      return titik;
+    }
+    ACTIONS.editGps = function(d){ ui.form = {from:ui.screen}; go("formGps", {id:d.id}); };
+    SCREENS.petaBlok = function(){
+      if(!ctxValid()) return layarBelumKonteks();
+      var bl = ctxBlok();
+      var ada = bl.filter(blokPunyaGps);
+      var belum = bl.filter(function(b){ return !blokPunyaGps(b); });
+      var obsTitik = titikObservasiCtx();
+      var h = heroHtml({crumb:"AgroCore · Peta Blok", title:"Peta Blok + GPS",
+        sub:ctxPelanggan().nama+" · Kebun Estate "+ctxKebun().nama+" — "+ada.length+" dari "+bl.length+" blok sudah ada koordinat.", ctx:true});
+      h += '<div class="wrap">';
+      if(bl.length===0){
+        h += emptyCard("Belum ada blok di kebun ini","Tambahkan blok pertama di Master Perkebunan, lalu isi koordinat GPS-nya di sini.","Ke Master Perkebunan","bukaModul",'data-screen="master"');
+        return h + '</div>';
+      }
+      var semua = ada.map(function(b){ return {lat:b.lat,lng:b.lng}; })
+        .concat(obsTitik.map(function(t){ return {lat:t.lat,lng:t.lng}; }));
+      if(semua.length){
+        var lats = semua.map(function(t){ return t.lat; }), lngs = semua.map(function(t){ return t.lng; });
+        var minLat=Math.min.apply(null,lats), maxLat=Math.max.apply(null,lats);
+        var minLng=Math.min.apply(null,lngs), maxLng=Math.max.apply(null,lngs);
+        if(maxLat-minLat<0.001){ minLat-=0.0005; maxLat+=0.0005; }
+        if(maxLng-minLng<0.001){ minLng-=0.0005; maxLng+=0.0005; }
+        var W=640,H=440,PAD=56;
+        function X(lng){ return PAD+(lng-minLng)/(maxLng-minLng)*(W-2*PAD); }
+        function Y(lat){ return H-PAD-(lat-minLat)/(maxLat-minLat)*(H-2*PAD); }
+        var svg = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Peta skematik titik blok">';
+        for(var i=0;i<=4;i++){
+          var gx=PAD+i*(W-2*PAD)/4, gy=PAD+i*(H-2*PAD)/4;
+          svg += '<line class="gridline" x1="'+gx+'" y1="'+PAD+'" x2="'+gx+'" y2="'+(H-PAD)+'"/>';
+          svg += '<line class="gridline" x1="'+PAD+'" y1="'+gy+'" x2="'+(W-PAD)+'" y2="'+gy+'"/>';
+        }
+        svg += '<text x="'+(W-PAD)+'" y="34" text-anchor="end">U ↑</text>';
+        obsTitik.forEach(function(t){
+          svg += '<g class="titik obs" data-act="bukaBlok" data-id="'+t.blok.id+'"><circle cx="'+X(t.lng).toFixed(1)+'" cy="'+Y(t.lat).toFixed(1)+'" r="9"/><text x="'+(X(t.lng)+13).toFixed(1)+'" y="'+(Y(t.lat)+4).toFixed(1)+'">Obs '+esc(t.blok.kode)+'</text></g>';
+        });
+        ada.forEach(function(b){
+          svg += '<g class="titik" data-act="bukaBlok" data-id="'+b.id+'"><circle cx="'+X(b.lng).toFixed(1)+'" cy="'+Y(b.lat).toFixed(1)+'" r="11"/><text x="'+(X(b.lng)+15).toFixed(1)+'" y="'+(Y(b.lat)+4).toFixed(1)+'">'+esc(b.kode)+'</text></g>';
+        });
+        svg += '</svg>';
+        h += '<div class="petabox">'+svg+
+          '<div class="petalegend"><span><i></i>Titik blok</span><span><i class="obs"></i>Titik observasi (dari JSON)</span><span>Ketuk titik untuk membuka detail blok</span></div></div>';
+        h += '<p class="small muted" style="margin:0 2px 14px;">Peta skematik dari koordinat tersimpan (bukan peta satelit). Untuk posisi persis di lapangan, buka Google Maps per titik di daftar bawah.</p>';
+      } else {
+        h += '<div class="warnbox"><b>Belum ada koordinat GPS di kebun ini.</b> Peta tampil setelah minimal satu blok diisi koordinatnya — isi manual dari catatan GPS, atau ketuk Isi GPS lalu Ambil GPS Perangkat saat berada di blok. Koordinat tidak dikarang oleh aplikasi.</div>';
+      }
+      h += '<h2 class="sec">Titik Blok <span class="count">'+ada.length+' blok ber-GPS</span></h2>';
+      h += ada.length ? ada.map(function(b){
+        return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b><span>'+fmtKoord(b.lat,b.lng)+' · '+fmtHa(b.luas)+' ha · pop. '+fmtInt(b.populasi)+'</span></div>' +
+          '<div class="acts"><button class="btn ghost" data-act="bukaBlok" data-id="'+b.id+'">Detail</button>' +
+          '<a class="btn" style="text-decoration:none; display:inline-flex; align-items:center;" href="'+gmapsUrl(b.lat,b.lng)+'" target="_blank" rel="noopener">Google Maps</a>' +
+          '<button class="btn ghost" data-act="editGps" data-id="'+b.id+'">Edit GPS</button></div></div>';
+      }).join("") : '<div class="card empty">Belum ada blok yang punya koordinat. Isi dari daftar di bawah.</div>';
+      if(obsTitik.length){
+        h += '<h2 class="sec">Titik Observasi <span class="count">'+obsTitik.length+' titik dari JSON</span></h2>';
+        h += obsTitik.map(function(t){
+          return '<div class="gpsrow"><span class="kode">'+esc(t.blok.kode)+'</span><div class="t"><b>Observasi Blok '+esc(t.blok.kode)+'</b><span>'+fmtKoord(t.lat,t.lng)+' · '+esc(t.tanggal)+' · dari '+esc(t.dari)+'</span></div>' +
+            '<div class="acts"><button class="btn ghost" data-act="bukaBlok" data-id="'+t.blok.id+'">Detail Blok</button>' +
+            '<a class="btn" style="text-decoration:none; display:inline-flex; align-items:center;" href="'+gmapsUrl(t.lat,t.lng)+'" target="_blank" rel="noopener">Google Maps</a></div></div>';
+        }).join("");
+      }
+      h += '<h2 class="sec">Belum Ada GPS <span class="count">'+belum.length+' blok</span></h2>';
+      h += belum.length ? belum.map(function(b){
+        return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b><span>'+fmtHa(b.luas)+' ha · pop. '+fmtInt(b.populasi)+' · koordinat belum diisi</span></div>' +
+          '<div class="acts"><button class="btn solid" data-act="editGps" data-id="'+b.id+'">Isi GPS</button></div></div>';
+      }).join("") : '<div class="card empty">Semua blok di kebun ini sudah punya koordinat GPS.</div>';
+      return h + '</div>';
+    };
+    SCREENS.formGps = function(){
+      var b = blokById(ui.params.id);
+      if(!b) return SCREENS.petaBlok();
+      var back = ui.form && ui.form.from==="detail" ? "detail" : "petaBlok";
+      var body =
+        '<div class="previewbox"><b>Blok '+esc(b.kode)+' · '+esc(estateName(b))+'</b><br><span class="muted">' +
+        (blokPunyaGps(b) ? "Koordinat saat ini: "+fmtKoord(b.lat,b.lng) : "Blok ini belum punya koordinat.") +
+        ' Isi manual, atau ambil GPS perangkat saat kamu berada di blok ini.</span></div>' +
+        '<div class="grid2">' +
+        fieldHtml("Latitude", '<input id="gLat" inputmode="decimal" placeholder="Mis. -0.123456" value="'+(blokPunyaGps(b)?b.lat:"")+'">', "Antara -90 dan 90.") +
+        fieldHtml("Longitude", '<input id="gLng" inputmode="decimal" placeholder="Mis. 100.123456" value="'+(blokPunyaGps(b)?b.lng:"")+'">', "Antara -180 dan 180.") +
+        '</div>' +
+        '<button class="btn ghost wide" data-act="gpsAmbilFormGps" style="margin-bottom:6px;">Ambil GPS Perangkat</button>' +
+        '<p class="small muted" style="margin:0;">Browser akan meminta izin lokasi. Hasilnya mengisi kolom di atas — periksa dulu, baru simpan. Kosongkan dua kolom lalu simpan untuk menghapus koordinat.</p>';
+      return formPage({back:back, backLabel: back==="detail" ? "Detail Blok" : "Peta Blok",
+        title:"GPS Blok "+b.kode, sub:"Koordinat titik blok untuk Peta Blok dan tautan Google Maps.",
+        body:body, saveAct:"simpanGps", saveLabel:"Simpan GPS"});
+    };
+    ACTIONS.gpsAmbilFormGps = function(){ ambilGpsPerangkat("gLat","gLng"); };
+    ACTIONS.simpanGps = function(){
+      var b = blokById(ui.params.id); if(!b) return;
+      var koord = parseKoordInput($("gLat").value, $("gLng").value);
+      if(!koord){ toast("Koordinat tidak valid — isi latitude dan longitude yang benar, atau kosongkan dua-duanya untuk menghapus."); return; }
+      var lama = blokPunyaGps(b) ? fmtKoord(b.lat,b.lng) : "belum ada";
+      b.lat = koord.lat; b.lng = koord.lng;
+      var baru = blokPunyaGps(b) ? fmtKoord(b.lat,b.lng) : "dihapus";
+      addHistory(b, "GPS blok diperbarui", lama+" → "+baru);
+      save(); addLog("Data", "GPS blok", "Koordinat Blok "+b.kode+": "+lama+" → "+baru+".");
+      toast(blokPunyaGps(b) ? "GPS Blok "+b.kode+" tersimpan: "+baru+"." : "Koordinat Blok "+b.kode+" dihapus.");
+      go(ui.form && ui.form.from==="detail" ? "detail" : "petaBlok", ui.form && ui.form.from==="detail" ? {id:b.id} : {});
     };
 
     /* ================== PENGINGAT ================== */
@@ -2795,7 +3021,8 @@
         h += '<h2 class="sec">Riwayat Observasi <span class="count">'+riw.length+' import</span></h2>';
         h += riw.length ? '<div class="card" style="padding:6px 16px;">' + riw.map(function(x){
             return '<div class="histitem"><span class="dot"></span><div><b>'+esc(x.tanggal)+' · dari '+esc(x.dari)+'</b>'+
-              '<p>Sensus '+fmtInt(x.sensusHidup)+' pokok hidup · '+esc(x.drainase)+' ('+esc(x.drainaseKet)+') · '+esc(x.hama)+'</p></div></div>';
+              '<p>Sensus '+fmtInt(x.sensusHidup)+' pokok hidup · '+esc(x.drainase)+' ('+esc(x.drainaseKet)+') · '+esc(x.hama)+
+              (gpsValid(x.lat,x.lng) ? ' · GPS '+fmtKoord(x.lat,x.lng) : '')+'</p></div></div>';
           }).join("") + '</div>'
           : '<div class="card empty">Belum ada riwayat import observasi untuk Blok '+esc(b.kode)+'. Import JSON dari sistem Observasi untuk memulai.</div>';
       } else if(bl.length===0){
@@ -2900,7 +3127,13 @@
         if(!isObj(x)) return null;
         var namaBlok = x.blok || x.namaBlok || x.kodeBlok || x.blokKode || "";
         namaBlok = String(namaBlok).replace(/^blok\s+/i,"").trim().toUpperCase();
+        var gpsSrc = isObj(x.gps) ? x.gps : (isObj(x.koordinat) ? x.koordinat : x);
+        var oLat = Number(gpsSrc.lat!=null ? gpsSrc.lat : gpsSrc.latitude);
+        var oLng = Number(gpsSrc.lng!=null ? gpsSrc.lng : (gpsSrc.lon!=null ? gpsSrc.lon : gpsSrc.longitude));
+        var adaGps = gpsValid(oLat,oLng) && (gpsSrc.lat!=null||gpsSrc.latitude!=null) && (gpsSrc.lng!=null||gpsSrc.lon!=null||gpsSrc.longitude!=null);
         return {
+          lat: adaGps ? Math.round(oLat*1e6)/1e6 : null,
+          lng: adaGps ? Math.round(oLng*1e6)/1e6 : null,
           namaBlok:namaBlok,
           tanggal: x.tanggal || isoToday(),
           dari: x.dari || x.petugas || x.pic || "Sistem Observasi",
@@ -2938,7 +3171,8 @@
         var rows = [
           ["Sensus pokok hidup", fmtInt(o.sensusHidup), fmtInt(c.item.sensusHidup), fmtInt(c.item.sensusHidup - o.sensusHidup)],
           ["Drainase", o.drainase+" — "+o.drainaseKet, c.item.drainase+" — "+c.item.drainaseKet, null],
-          ["Hama", o.hama, c.item.hama, null]
+          ["Hama", o.hama, c.item.hama, null],
+          ["Titik GPS observasi", "—", gpsValid(c.item.lat,c.item.lng) ? fmtKoord(c.item.lat,c.item.lng) : "tidak dibawa JSON", null]
         ];
         h += '<div class="card" style="padding:16px; margin-bottom:12px;">'+
           '<div class="small muted" style="margin-bottom:10px;">Nama blok <b style="color:var(--fg);">'+esc(c.item.namaBlok)+'</b> → ID blok <b style="color:var(--fg);">'+esc(c.blok.id)+'</b> · '+esc(estateName(c.blok))+
@@ -2979,7 +3213,7 @@
         data.observasi[b.id] = o;
         if(!data.obsRiwayat[b.id]) data.obsRiwayat[b.id] = [];
         data.obsRiwayat[b.id].unshift({tanggal:fmtTgl(it.tanggal), dari:it.dari, sensusHidup:it.sensusHidup,
-          drainase:it.drainase, drainaseKet:it.drainaseKet, hama:it.hama});
+          drainase:it.drainase, drainaseKet:it.drainaseKet, hama:it.hama, lat:it.lat, lng:it.lng});
         addCatatan(b.id, "Sensus", "Observasi diimpor — sensus "+fmtInt(lama)+" → "+fmtInt(it.sensusHidup)+" pokok hidup (dari "+it.dari+")", "Selesai", it.dari);
         addHistory(b, "Observasi diimpor dari JSON", "Sensus "+fmtInt(lama)+" → "+fmtInt(it.sensusHidup)+" · populasi master tetap "+fmtInt(b.populasi));
       });
@@ -6570,16 +6804,70 @@
     var KOLEKSI_LABEL = {pelanggan:"Pelanggan", kebun:"Kebun", blok:"Blok", pengingat:"Pengingat",
       pupuk:"Katalog pupuk", rencana:"Pengingat pemupukan", lsu:"Sampel LSU", ssu:"Sampel SSU",
       program:"Rekomendasi pemupukan", laporan:"Laporan"};
+    function payloadChecksum(p){
+      var inti = {};
+      KOLEKSI.concat(["catatan","observasi","obsRiwayat","evaluasi"]).forEach(function(k){ inti[k]=p[k]; });
+      var str = JSON.stringify(inti), h1=0x811c9dc5;
+      for(var i=0;i<str.length;i++){ h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 0x01000193) >>> 0; }
+      return ("0000000"+h1.toString(16)).slice(-8);
+    }
     function exportPayload(jenis){
-      return {
-        aplikasi:"AgroCore Mobile", versi:2, jenis:jenis||"update",
+      var u = currentUser();
+      var payload = {
+        aplikasi:"AgroCore Mobile", versi:3, jenis:jenis||"update",
+        cakupan:"Data agronomis: master pelanggan-kebun-blok (+GPS), pengingat, riwayat observasi import, LSU/SSU, rekomendasi & pengingat pemupukan, katalog pupuk, laporan, biaya. Tanpa akun, password, sesi, dan log aktivitas.",
         diekspor:new Date().toISOString(),
+        dieksporOleh: u ? (u.nama+" ("+u.jabatan+")") : "",
         pelanggan:data.pelanggan, kebun:data.kebun, blok:data.blok, pengingat:data.pengingat,
         catatan:data.catatan, observasi:data.observasi, obsRiwayat:data.obsRiwayat,
         evaluasi:data.evaluasi, obsUpdate:data.obsUpdate,
         pupuk:data.pupuk, rencana:data.rencana, lsu:data.lsu, ssu:data.ssu,
         program:data.program, laporan:data.laporan, biaya:data.biaya, genCatatan:data.genCatatan, counter:data.counter
       };
+      payload.ringkasan = {};
+      KOLEKSI.forEach(function(k){ payload.ringkasan[k] = data[k].length; });
+      payload.checksum = payloadChecksum(payload);
+      return payload;
+    }
+    /* Verifikasi isi file sebelum diterima: duplikat ID di dalam file,
+       kode blok ganda per kebun, relasi yatim, dan checksum. */
+    function verifikasiPayload(p){
+      var masalah = [];
+      if(!isObj(p)) return ["Isi file bukan objek data AgroCore"];
+      KOLEKSI.forEach(function(k){
+        if(!Array.isArray(p[k])) return;
+        var seen = {};
+        p[k].forEach(function(x){
+          if(!isObj(x) || !x.id){ masalah.push(KOLEKSI_LABEL[k]+": ada record tanpa ID"); return; }
+          if(seen[x.id]) masalah.push(KOLEKSI_LABEL[k]+": ID ganda di dalam file — "+x.id);
+          seen[x.id] = true;
+        });
+      });
+      var kodePerKebun = {};
+      (p.blok||[]).forEach(function(b){
+        var key = b.kebunId+"|"+String(b.kode||"").toUpperCase();
+        if(kodePerKebun[key]) masalah.push("Kode blok ganda di kebun yang sama: "+b.kode);
+        kodePerKebun[key] = true;
+        if(b.lat!=null && b.lng!=null && !gpsValid(b.lat,b.lng)) masalah.push("Blok "+b.kode+": koordinat GPS tidak valid");
+      });
+      var adaId = function(k,id){ return (p[k]||[]).some(function(x){ return x.id===id; }); };
+      (p.kebun||[]).forEach(function(k){ if(!adaId("pelanggan",k.pelangganId)) masalah.push("Kebun "+k.nama+" menunjuk pelanggan yang tidak ada di file"); });
+      (p.blok||[]).forEach(function(b){ if(!adaId("kebun",b.kebunId)) masalah.push("Blok "+b.kode+" menunjuk kebun yang tidak ada di file"); });
+      (p.rencana||[]).forEach(function(r){ if(!adaId("blok",r.blokId)) masalah.push("Pengingat pemupukan "+r.id+" menunjuk blok yang tidak ada di file"); });
+      ["lsu","ssu"].forEach(function(k){ (p[k]||[]).forEach(function(x){ if(!adaId("blok",x.blokId)) masalah.push("Sampel "+x.id+" menunjuk blok yang tidak ada di file"); }); });
+      var checksumOk = null;
+      if(p.checksum) checksumOk = (payloadChecksum(p)===p.checksum);
+      return {masalah:masalah, checksumOk:checksumOk};
+    }
+    function verifikasiHtml(p){
+      var v = verifikasiPayload(p);
+      var h = "";
+      if(v.checksumOk===true) h += '<div class="okbox"><b>File terverifikasi.</b> Checksum cocok — isi file tidak berubah sejak diekspor'+(p.dieksporOleh?' oleh '+esc(p.dieksporOleh):'')+'.</div>';
+      else if(v.checksumOk===false) h += '<div class="warnbox"><b>Checksum tidak cocok.</b> Isi file berubah atau rusak sejak diekspor. Periksa sumber file sebelum menerima — pilihan Ganti Total diblokir untuk file ini.</div>';
+      else h += '<div class="warnbox"><b>File lama tanpa checksum.</b> Isi tetap diperiksa duplikat &amp; relasinya di bawah, tapi keutuhan file tidak bisa diverifikasi.</div>';
+      if(v.masalah.length) h += '<div class="warnbox"><b>'+v.masalah.length+' masalah di dalam file:</b><br>'+v.masalah.slice(0,12).map(function(m){ return "• "+esc(m); }).join("<br>")+(v.masalah.length>12?"<br>• …dan "+(v.masalah.length-12)+" lainnya":"")+'</div>';
+      else h += '<div class="okbox"><b>Tidak ada duplikat di dalam file</b> dan semua relasi pelanggan–kebun–blok utuh.</div>';
+      return {html:h, v:v};
     }
     function payloadSummary(p){
       if(!isObj(p)) return null;
@@ -6653,9 +6941,9 @@
       go(layarKonteksTerakhir());
     }
     ACTIONS.kirimUpdate = function(){
-      addLog("Backup", "Kirim update", "File AgroCore_Update.json diunduh untuk dikirim (semua data, tanpa akun/sesi/log login).");
+      addLog("Backup", "Kirim update", "File AgroCore_Update.json diunduh untuk dikirim (data agronomis ber-checksum, tanpa akun/sesi/log).");
       downloadFile("AgroCore_Update.json", JSON.stringify(exportPayload("update"), null, 2), "application/json");
-      toast("File AgroCore_Update.json diunduh — berisi semua data, siap dikirim.");
+      toast("File AgroCore_Update.json diunduh — data agronomis ber-checksum, siap dikirim.");
     };
     ACTIONS.terimaUpdate = function(){
       ui.importFrom = ui.screen;
@@ -6685,15 +6973,33 @@
           var upd = items.length - baru;
           return '<tr><td><b>'+KOLEKSI_LABEL[k]+'</b></td><td class="num">'+items.length+'</td><td class="num">'+baru+'</td><td class="num">'+upd+'</td></tr>';
         }).join("")+'</table></div>';
-      h += '<p class="small muted">Catatan, observasi, riwayat observasi, evaluasi, dan parameter biaya ikut digabung. Setelah diterima, pilih pelanggan dan kebun untuk masuk ke Beranda.</p>';
-      h += '<div class="btnrow"><button class="btn danger" data-act="importTolak">Tolak</button>'+
-           '<button class="btn solid" data-act="importTerima">Terima Update</button></div>';
+      var ver = verifikasiHtml(p.data);
+      h += ver.html;
+      h += '<p class="small muted">Cakupan file: data agronomis (master + GPS, LSU/SSU, rekomendasi &amp; pengingat pemupukan, riwayat observasi, catatan, evaluasi, biaya). Akun, password, sesi, dan log aktivitas tidak ikut. <b>Gabung</b> menambah/memperbarui berdasarkan ID tanpa duplikat; <b>Ganti Total</b> mengganti semua data persis isi file.</p>';
+      h += '<button class="btn solid wide" data-act="importTerima">Terima — Gabung (aman)</button>';
+      h += '<button class="btn danger wide" data-act="importGanti" style="margin-top:10px; background:#fff;" '+(ver.v.checksumOk===false?"disabled":"")+'>Terima — Ganti Total</button>';
+      h += '<button class="btn ghost wide" data-act="importTolak" style="margin-top:10px;">Tolak</button>';
       return h + '</div>';
     };
     ACTIONS.importTolak = function(){
       ui.pendingImport = null;
       toast("Update ditolak — tidak ada data yang berubah.");
       go(ui.importFrom || "beranda");
+    };
+    ACTIONS.importGanti = function(){
+      var p = ui.pendingImport; if(!p) return;
+      if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Ganti Total diblokir. Gunakan Gabung atau minta file yang utuh."); return; }
+      askConfirm({back:"previewImport", title:"Ganti Total dari Update?", danger:true,
+        desc:"Semua data agronomis saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang. Akun dan log aktivitas tidak berubah.",
+        okLabel:"Ya, Ganti Total", onOk:function(){
+          replacePayload(p.data);
+          data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Terima update (ganti total)", keterangan:p.namaFile});
+          ui.pendingImport = null;
+          ui.ctx.pelangganId = null; ui.ctx.kebunId = null; saveCtx(); save();
+          addLog("Backup", "Terima update (ganti total)", "Semua data diganti persis dengan isi file "+p.namaFile+" (terverifikasi).", {pelanggan:"", kebun:""});
+          toast("Update ganti total selesai — data kembali seperti isi file.");
+          go("pilihPelanggan");
+        }});
     };
     ACTIONS.importTerima = function(){
       var p = ui.pendingImport; if(!p) return;
@@ -6768,7 +7074,7 @@
       var masalah = healthCheck();
       var totalData = KOLEKSI.reduce(function(a,k){ return a+data[k].length; },0);
       var h = heroHtml({crumb:"AgroCore · Keamanan", title:"Backup & Keamanan",
-        sub:"Cadangkan semua data ke file JSON dan periksa kesehatan database lokal.", ctx:true});
+        sub:"Cadangkan data agronomis ke satu file JSON ber-checksum, kirim/terima update dengan pratinjau & verifikasi, dan periksa kesehatan database lokal.", ctx:true});
       h += '<div class="wrap">';
       if(backupPerlu()){
         h += '<div class="warnbox"><b>Data belum dibackup.</b> '+
@@ -6785,8 +7091,10 @@
       h += '<div class="menu">'+
         '<button data-act="backupUnduh"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Backup Lengkap (JSON)</b><span class="sub">Unduh semua data: master, pengingat, observasi, pengingat & rekomendasi pemupukan, analisis, laporan, biaya</span></span></button>'+
         '<button data-act="restoreBackup"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Restore dari File</b><span class="sub">Pilih file backup/update, pratinjau, lalu gabung atau ganti total</span></span></button>'+
-        '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update</b><span class="sub">File yang sama untuk dikirim ke manager/agronomis</span></span></button>'+
+        '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update Data Agronomis</b><span class="sub">Satu file JSON ber-checksum untuk dikirim (mis. via WhatsApp) — tanpa akun/log</span></span></button>'+
+        '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pratinjau isi file, verifikasi checksum &amp; duplikat, lalu gabung atau ganti total</span></span></button>'+
         '</div>';
+      h += '<div class="okbox"><b>Cakupan backup &amp; update:</b> master pelanggan–kebun–blok (+GPS), pengingat, riwayat observasi hasil import, LSU/SSU, rekomendasi &amp; pengingat pemupukan, katalog pupuk, laporan, dan biaya. Akun, password, sesi, dan log aktivitas <b>tidak</b> ikut file. Rencana kerja dan observasi lapangan adalah sistem sendiri — yang masuk ke sini hanya hasil import JSON observasi.</div>';
       h += '<h2 class="sec">Validasi Database</h2>';
       h += '<div class="card" style="padding:6px 16px;">' +
         KOLEKSI.map(function(k){
@@ -6839,11 +7147,13 @@
         KOLEKSI.map(function(k){
           return '<tr><td><b>'+KOLEKSI_LABEL[k]+'</b></td><td class="num">'+s[k]+'</td><td class="num">'+data[k].length+'</td></tr>';
         }).join("")+'</table></div>';
+      var verR = verifikasiHtml(p.data);
+      h += verR.html;
       h += '<div class="warnbox"><b>Dua pilihan restore:</b><br>'+
         '<b>Gabung</b> — data file digabung berdasarkan ID, data saat ini yang tidak ada di file tetap aman.<br>'+
         '<b>Ganti Total</b> — semua data saat ini diganti isi file persis. Gunakan untuk memulihkan setelah reset.</div>';
       h += '<button class="btn solid wide" data-act="restoreGabung">Restore — Gabung (aman)</button>';
-      h += '<button class="btn danger wide" data-act="restoreGanti" style="margin-top:10px; background:#fff;">Restore — Ganti Total</button>';
+      h += '<button class="btn danger wide" data-act="restoreGanti" style="margin-top:10px; background:#fff;" '+(verR.v.checksumOk===false?"disabled":"")+'>Restore — Ganti Total</button>';
       h += '<button class="btn ghost wide" data-act="restoreTolak" style="margin-top:10px;">Batal</button>';
       return h + '</div>';
     };
@@ -6864,6 +7174,7 @@
     };
     ACTIONS.restoreGanti = function(){
       var p = ui.pendingRestore; if(!p) return;
+      if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Restore Ganti Total diblokir. Gunakan Gabung atau minta file backup yang utuh."); return; }
       askConfirm({back:"previewRestore", title:"Ganti Total Semua Data?", danger:true,
         desc:"Semua data saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang.",
         okLabel:"Ya, Ganti Total", onOk:function(){
@@ -6926,7 +7237,7 @@
           pAktif ? "Lanjut ke Perkebunan" : "Pilih Pelanggan", "lanjutKonteks");
       }
       h += '<h2 class="sec">Data &amp; Update</h2><div class="menu">'+
-        '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update</b><span class="sub">Unduh semua data sebagai file JSON</span></span></button>'+
+        '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update</b><span class="sub">Unduh data agronomis sebagai satu file JSON ber-checksum</span></span></button>'+
         '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pilih file JSON, pratinjau, lalu terima atau tolak</span></span></button>'+
         '<button data-act="bukaModul" data-screen="backup"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Backup &amp; Keamanan</b><span class="sub">'+((s ? s.backupWarn : backupPerlu())?"Ada perubahan belum dibackup":"Backup, restore, validasi, audit duplikat")+'</span></span></button>'+
         '<button data-act="gantiKonteks"><span class="ic">'+ICON.gedung+'</span><span class="tx"><b>Ganti Pelanggan / Kebun</b><span class="sub">Kembali ke pemilihan konteks</span></span></button>'+
@@ -6934,7 +7245,7 @@
         '</div>';
       h += '<h2 class="sec">Tentang Prototipe</h2>';
       h += '<div class="card" style="padding:16px;">'+
-        '<p style="margin:0 0 8px;">AgroCore Mobile — prototipe interaktif: <b>Master Perkebunan, Pengingat, Observasi, Rekomendasi &amp; Pengingat Pemupukan, Analisis Hara LSU/SSU, Katalog Pupuk, Pembelian Pupuk, Generate Laporan, Estimasi Biaya,</b> dan <b>Backup &amp; Keamanan</b>.</p>'+
+        '<p style="margin:0 0 8px;">AgroCore — pendataan agronomis: <b>Master Pelanggan–Kebun–Blok, Peta Blok + GPS, Observasi (import JSON), Analisis Hara LSU/SSU, Rekomendasi &amp; Pengingat Pemupukan, Riwayat Blok Terpadu,</b> dan <b>Backup/Kirim–Terima Data Agronomis</b>. Rencana kerja dan observasi lapangan adalah sistem sendiri; AgroCore menerima hasil observasi lewat import JSON ke riwayat blok.</p>'+
         '<p style="margin:0; color:var(--muted); font-size:13.5px;">Data awal di halaman ini adalah <b>data fiktif contoh</b> untuk keperluan demo desain. Perubahan tersimpan di perangkat ini saja. Tombol Reset Data Demo akan <b>menghapus semua data sampai kosong</b>, bukan mengembalikan data contoh — setelah reset kamu mulai lagi dengan menambahkan pelanggan pertama, atau memulihkan dari file update/backup.</p></div>';
       return h + '</div>';
     };

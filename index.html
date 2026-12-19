@@ -434,13 +434,6 @@
       .pwrow input{flex:1; min-width:0;}
       .pwrow button{flex:none; border:1px solid var(--border); background:var(--sage); color:var(--primary); border-radius:13px; font-weight:800; font-size:13px; padding:0 14px; min-height:48px;}
       .login-err{background:var(--red-soft); border:1px solid var(--red); color:#7c2d1c; border-radius:14px; padding:12px 14px; font-size:13.5px; font-weight:600; margin-bottom:14px;}
-      .demoacc{width:100%; display:flex; align-items:center; gap:12px; background:#fff; border:1.5px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:13px 15px; margin-bottom:10px; text-align:left; color:var(--fg);}
-      .demoacc.on{border-color:var(--primary); background:var(--sage);}
-      .demoacc .ava{width:44px; height:44px; border-radius:50%; flex:none; display:grid; place-items:center; font-weight:800; font-size:14px; color:#fff;}
-      .demoacc .t{flex:1; min-width:0;}
-      .demoacc .t b{font-size:15px; display:block;}
-      .demoacc .t span{font-size:12.5px; color:var(--muted); display:block; margin-top:1px; word-break:break-word;}
-      .demoacc code{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12.5px; background:var(--sage); border-radius:7px; padding:2px 7px; color:var(--primary); font-weight:700;}
       .profil-head{display:flex; align-items:center; gap:14px; padding:18px 16px 6px;}
       .profil-head .ava{width:62px; height:62px; border-radius:50%; flex:none; display:grid; place-items:center; font-weight:800; font-size:20px; color:#fff;}
       .profil-head b{font-size:19px; display:block; line-height:1.2;}
@@ -1321,7 +1314,7 @@
       }
       if(!u || u.password!==password){
         ui.loginPass = "";
-        ui.loginError = "Username atau password salah. Coba lagi, atau ketuk salah satu akun demo di bawah untuk mengisi otomatis.";
+        ui.loginError = "Username atau password salah. Coba lagi.";
         addLog("Login", "Login gagal",
           "Percobaan masuk dengan username \""+username+"\" ditolak — username/password tidak cocok.",
           {username:username, nama:"-", jabatan:"-", pelanggan:"", kebun:""});
@@ -1351,13 +1344,6 @@
       var pe = $("loginPass");
       if(pe){ pe.focus(); try{ pe.setSelectionRange(pe.value.length, pe.value.length); }catch(e){} }
     };
-    ACTIONS.isiAkunDemo = function(d){
-      var u = userByUsername(d.user);
-      if(!u) return;
-      ui.loginUser = u.username; ui.loginPass = u.password; ui.loginError = "";
-      rerenderKeepScroll();
-      toast("Akun demo "+u.jabatan+" terisi — tekan Masuk untuk masuk.");
-    };
     INPUTS.loginUser = function(el){ ui.loginUser = el.value; };
     INPUTS.loginPass = function(el){ ui.loginPass = el.value; };
     SCREENS.login = function(){
@@ -1370,22 +1356,13 @@
       h += '<form id="loginForm" class="card formcard" autocomplete="on">';
       if(ui.loginError) h += '<div class="login-err" role="alert">'+esc(ui.loginError)+'</div>';
       h += fieldHtml("Username",
-        '<input id="loginUser" name="username" autocomplete="username" autocapitalize="none" placeholder="Mis. agronomis" value="'+esc(ui.loginUser)+'" data-inp="loginUser" />');
+        '<input id="loginUser" name="username" autocomplete="username" autocapitalize="none" placeholder="Username" value="'+esc(ui.loginUser)+'" data-inp="loginUser" />');
       h += fieldHtml("Password",
-        '<div class="pwrow"><input id="loginPass" name="password" type="'+(ui.loginShowPw?"text":"password")+'" autocomplete="current-password" placeholder="Password demo" value="'+esc(ui.loginPass)+'" data-inp="loginPass" />' +
+        '<div class="pwrow"><input id="loginPass" name="password" type="'+(ui.loginShowPw?"text":"password")+'" autocomplete="current-password" placeholder="Password" value="'+esc(ui.loginPass)+'" data-inp="loginPass" />' +
         '<button type="button" data-act="loginTogglePw" aria-label="'+(ui.loginShowPw?"Sembunyikan password":"Tampilkan password")+'">'+(ui.loginShowPw?"Sembunyi":"Lihat")+'</button></div>');
       h += '<button type="submit" class="btn solid wide" data-act="loginMasuk" style="margin-bottom:12px;">Masuk</button>';
       h += '<p class="small muted" style="margin:0 0 12px; text-align:center;">Login lokal di perangkat ini saja — bukan akun server/online. Akun, sesi, dan log aktivitas tersimpan di perangkat dan tetap berfungsi offline.</p>';
       h += '</form>';
-      h += '<h2 class="sec">Akun Demo <span class="count">ketuk untuk mengisi</span></h2>';
-      h += authStore.users.filter(function(u){ return u.contoh && u.aktif!==false; }).map(function(u){
-        var on = ui.loginUser.trim().toLowerCase()===u.username;
-        return '<button class="demoacc'+(on?" on":"")+'" data-act="isiAkunDemo" data-user="'+esc(u.username)+'">' +
-          '<span class="ava" style="background:'+u.warna+'">'+esc(initials(u.nama))+'</span>' +
-          '<span class="t"><b>'+esc(u.nama)+'</b><span>'+esc(u.jabatan)+' · username <code>'+esc(u.username)+'</code> · password <code>'+esc(u.password)+'</code></span></span>' +
-          ICON.chev + '</button>';
-      }).join("");
-      h += '<p class="small muted" style="text-align:center; margin:14px 8px 0;">Akun <b>admin / 123</b> adalah admin lokal untuk pengembangan (hak penuh, termasuk Kelola Pengguna). Akun lain adalah contoh fiktif jabatan agronomis, manager, mandor, dan pemilik kebun. ID baru ditambahkan admin lewat menu Kelola Pengguna.</p>';
       return h + '</div>';
     };
     ACTIONS.bukaInfoLogin = function(){ ui.infoBack = ui.screen; go("infoLogin"); };

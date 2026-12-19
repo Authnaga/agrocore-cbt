@@ -5147,6 +5147,13 @@
       } else lines.push("- Belum ada tindak lanjut.");
       return lines;
     }
+    /* String HTML generate: penutup tag ditulis ter-escape (<\/style>, <\/head>,
+       <\/body>, <\/html>) supaya tidak ada penutup mentah di dalam script.
+       Sisipan packaging PWA (manifest / registrasi service worker) yang mencari
+       penutup head/body tidak boleh mendarat di dalam string ini — penutup
+       script mentah di sini memutus script utama dan layar login jadi kosong
+       saat file dibuka langsung / di GitHub Pages. Hasil string tetap sama:
+       <\/body> di string JS terbaca sebagai penutup body biasa. */
     function evalDocHtml(d){
       var indRows = (d.indikator||[]).map(function(x){
         return '<tr><td>'+esc(x.sumber)+'</td><td>'+esc(x.nama)+'</td><td>'+
@@ -5164,7 +5171,7 @@
         '.meta{color:#68755f;font-size:13px;margin:10px 0 16px;line-height:1.6;}'+
         'table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 18px;}'+
         'th{background:#14432c;color:#f6f0e0;text-align:left;padding:8px 10px;}td{border-bottom:1px solid #dde3d0;padding:8px 10px;vertical-align:top;}'+
-        'h2{color:#14432c;font-size:16px;margin:20px 0 6px;}p{line-height:1.6;font-size:14px;}</style></head><body>'+
+        'h2{color:#14432c;font-size:16px;margin:20px 0 6px;}p{line-height:1.6;font-size:14px;}<\/style><\/head><body>'+
         '<span class="label">EVALUASI SEMENTARA</span>'+
         '<h1>Evaluasi Sementara — Blok '+esc(d.blokKode||"—")+'</h1>'+
         '<div class="meta"><b>Bukan rekomendasi final</b> sebelum hasil lab lengkap dan divalidasi agronomis.<br>'+
@@ -5179,7 +5186,7 @@
         '<h2>Tindak Lanjut</h2>'+
         (tlRows?'<table><tr><th>No</th><th>Tindak lanjut</th><th>PIC</th><th>Target</th></tr>'+tlRows+'</table>'
           :'<p>Belum ada tindak lanjut.</p>')+
-        '<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script></body></html>';
+        '<\/body><\/html>';
     }
     function unduhEvaluasi(d, format){
       var base = "Evaluasi_Sementara_Blok"+(d.blokKode||"")+"_"+(d.tanggalGenerate||isoToday());
@@ -6339,17 +6346,19 @@
       }
       return {judul:judul, meta:meta, headers:headers, rows:rows, ringkasan:ringkasan};
     }
+    /* Sama seperti evalDocHtml: penutup tag di string generate ter-escape
+       (<\/style>, <\/head>, <\/body>, <\/html>) agar script utama tidak terputus. */
     function reportHtmlDoc(rd){
       return '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(rd.judul)+'</title>'+
         '<style>body{font-family:Calibri,Arial,sans-serif;color:#1e2a22;margin:32px;}h1{color:#14432c;font-size:22px;margin:0 0 4px;}'+
         '.meta{color:#68755f;font-size:13px;margin-bottom:18px;}table{border-collapse:collapse;width:100%;font-size:13px;}'+
         'th{background:#14432c;color:#f6f0e0;text-align:left;padding:8px 10px;}td{border-bottom:1px solid #dde3d0;padding:8px 10px;}'+
-        '.ringkasan{margin-top:16px;font-size:13px;}</style></head><body>'+
+        '.ringkasan{margin-top:16px;font-size:13px;}<\/style><\/head><body>'+
         '<h1>'+esc(rd.judul)+'</h1><div class="meta">'+esc(rd.meta)+'</div>'+
         '<table><tr>'+rd.headers.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join("")+'</tr>'+
         rd.rows.map(function(r){ return '<tr>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>'; }).join("")+
         '</table><div class="ringkasan">'+rd.ringkasan.map(function(s){ return '<div>'+esc(s)+'</div>'; }).join("")+'</div>'+
-        '</body></html>';
+        '<\/body><\/html>';
     }
     SCREENS.laporan = function(){
       if(!ctxValid()) return SCREENS.pilihPelanggan();
@@ -6971,5 +6980,6 @@
     /* ================== INIT ================== */
     go(currentUser() ? "pilihPelanggan" : "login");
     </script>
-  </body>
-</html>
+  <!-- Akhir dokumen asli: satu-satunya penutup body/html mentah di file ini.
+       String HTML generate di dalam script memakai penutup ter-escape. -->
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script></body></html>

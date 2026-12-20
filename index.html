@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>AgroCore CBT 1 — Versi 1.4.0</title>
+    <title>AgroCore CBT 1 — Versi 1.4.2</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -564,17 +564,17 @@
     <script>
     "use strict";
     /* ============================================================
-       AgroCore Mobile — prototipe interaktif, data fiktif contoh.
+       AgroCore Mobile — pendataan agronomis, mulai dari data kosong.
        Alur: Pilih Pelanggan -> Pilih Perkebunan -> Beranda.
        Semua modul mengikuti konteks pelanggan + kebun aktif.
        ============================================================ */
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.4.0";
+    var APP_VERSION = "1.4.2";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
-    var PICS = ["Bu Rina","Pak Dedi","Bu Sari","Pak Andi"];
-    var PIC_COLORS = {"Bu Rina":"#c96f2e","Pak Dedi":"#2e6da4","Bu Sari":"#7a4fa3","Pak Andi":"#3d7a4e"};
+    /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
+       (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
     var BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
     var BULAN_SINGKAT = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
     var KATEGORI_PUPUK = ["NPK","Tunggal","Organik / TKKS","Mikro","Pembenah Tanah"];
@@ -593,208 +593,10 @@
       return m ? BULAN[parseInt(m[2],10)-1]+" "+m[1] : "Belum Terjadwal";
     }
 
-    /* ================== DATA CONTOH FIKSI ================== */
-    function seedData(){
-      var pelanggan = [
-        {id:"PLG1", nama:"PT Sawit Contoh Lestari", kontak:"Pak Dedi (contoh)", telepon:"0812-0000-0001", status:"Aktif"},
-        {id:"PLG2", nama:"CV Sumber Tani Fiktif", kontak:"Bu Sari (contoh)", telepon:"0812-0000-0002", status:"Aktif"}
-      ];
-      var kebun = [
-        {id:"KBN1", pelangganId:"PLG1", nama:"Sungai Fiktif", divisi:"Divisi 1", kabupaten:"Kab. Contoh", provinsi:"Provinsi Contoh", luasTBM:54.6, luasTM:306.8},
-        {id:"KBN2", pelangganId:"PLG1", nama:"Bukit Contoh", divisi:"Divisi 2", kabupaten:"Kab. Contoh", provinsi:"Provinsi Contoh", luasTBM:36.5, luasTM:48.3},
-        {id:"KBN3", pelangganId:"PLG2", nama:"Muara Contoh", divisi:"Divisi 1", kabupaten:"Kab. Fiktif", provinsi:"Provinsi Contoh", luasTBM:0, luasTM:36.4}
-      ];
-      var raw = [
-        ["A01","KBN1",2014,21.4,2910],["A02","KBN1",2014,20.8,2829],["A03","KBN1",2015,19.6,2666],
-        ["A04","KBN1",2015,22.3,3033],["A05","KBN1",2016,18.9,2570],["A06","KBN1",2016,21.0,2856],
-        ["B01","KBN1",2017,20.2,2747],["B02","KBN1",2017,19.4,2638],["B03","KBN1",2018,23.1,3142],
-        ["B04","KBN1",2018,17.8,2421],["B05","KBN1",2019,20.5,2788],["B06","KBN1",2019,21.7,2951],
-        ["B07","KBN1",2022,18.5,2294],["B08","KBN1",2022,19.2,2381],["C01","KBN1",2020,20.0,2720],
-        ["C02","KBN1",2020,21.9,2978],["C03","KBN1",2021,18.2,2475],["C04","KBN1",2023,16.9,2096],
-        ["D01","KBN2",2013,24.5,3332],["D02","KBN2",2013,23.8,3237],["D03","KBN2",2021,19.0,2584],["D04","KBN2",2022,17.5,2170],
-        ["E01","KBN3",2018,20.6,2802],["E02","KBN3",2019,15.8,2149]
-      ];
-      /* Koordinat contoh fiktif hanya untuk data demo awal supaya peta
-         gabungan langsung terlihat; blok lain sengaja belum ber-GPS. */
-      var gpsContoh = {
-        BLK1:[-0.4512,100.5124], BLK2:[-0.4498,100.5151], BLK3:[-0.4484,100.5178],
-        BLK4:[-0.4469,100.5204], BLK5:[-0.4455,100.5230], BLK6:[-0.4441,100.5256],
-        BLK7:[-0.4550,100.5138], BLK8:[-0.4536,100.5165], BLK9:[-0.4522,100.5191],
-        BLK13:[-0.4602,100.5218], BLK15:[-0.4588,100.5244], BLK16:[-0.4574,100.5270],
-        BLK19:[-0.4710,100.5410], BLK20:[-0.4696,100.5437], BLK23:[-0.4820,100.5610]
-      };
-      var blok = raw.map(function(r,i){
-        var id = "BLK"+(i+1), gps = gpsContoh[id] || [null,null];
-        return {id:id, kode:r[0], kebunId:r[1], tahun:r[2], luas:r[3], populasi:r[4], foto:null,
-          lat:gps[0], lng:gps[1], tanah: i%5===3 ? "Gambut" : "Mineral", riwayat:[]};
-      });
-      var pengingat = [
-        {id:"PNG1", blokId:"BLK1", blokKode:"A01", judul:"Sensus pokok", kategori:"Sensus", tempo:"2026-05-14", status:"terlambat", pic:"Bu Rina"},
-        {id:"PNG2", blokId:"BLK13", blokKode:"B07", judul:"Drainase parit 1,2 m", kategori:"Drainase", tempo:"2026-05-16", status:"diproses", pic:"Pak Dedi"},
-        {id:"PNG3", blokId:"BLK3", blokKode:"A03", judul:"Hama ulat api", kategori:"Hama", tempo:"2026-05-17", status:"baru", pic:"Bu Rina"},
-        {id:"PNG4", blokId:"BLK16", blokKode:"C02", judul:"Pemupukan susulan", kategori:"Pemupukan", tempo:"2026-05-10", status:"selesai", pic:"Pak Dedi", accNote:"Sudah diaplikasi, dicek mandor."},
-        {id:"PNG5", blokId:"BLK19", blokKode:"D01", judul:"Sensus pokok lanjutan", kategori:"Sensus", tempo:"2026-05-18", status:"baru", pic:"Bu Sari"},
-        {id:"PNG6", blokId:"BLK2", blokKode:"A02", judul:"Panen: cek brondolan tertinggal di piringan", kategori:"Panen", tempo:"2026-05-20", status:"baru", pic:"Pak Dedi", sumberObservasi:true, catatan:"Temuan contoh dari hasil Observasi. Prioritas Tinggi."},
-        {id:"PNG7", blokId:"BLK7", blokKode:"B01", judul:"Pemeliharaan: bersihkan piringan dan akses panen", kategori:"Pemeliharaan", tempo:"2026-05-22", status:"diproses", pic:"Bu Rina", sumberObservasi:true, catatan:"Temuan contoh dari hasil Observasi. Prioritas Sedang."}
-      ];
-      var catatan = {
-        "BLK1":[
-          {tanggal:"12 Mei 2026", kategori:"Drainase", isi:"Parit 1,2 m tersumbat sebagian", progress:"Diproses", pic:"Bu Rina"},
-          {tanggal:"28 Apr 2026", kategori:"Sensus", isi:"Sensus pokok selesai — 16 pokok mati ditemukan", progress:"Selesai", pic:"Pak Dedi"},
-          {tanggal:"15 Apr 2026", kategori:"Hama", isi:"Ulat api ditemukan di 3 titik, sudah disemprot", progress:"Selesai", pic:"Bu Rina"}
-        ],
-        "BLK13":[
-          {tanggal:"9 Mei 2026", kategori:"Drainase", isi:"Parit koleksi mulai dangkal di ujung blok", progress:"Baru", pic:"Bu Sari"}
-        ]
-      };
-      var observasi = {};
-      blok.forEach(function(b, i){
-        var hidup = b.populasi - (6 + (i*7) % 22);
-        observasi[b.id] = {
-          sensusHidup: (b.id==="BLK1") ? 2894 : hidup,
-          drainase: (b.id==="BLK1") ? "Parit 1,2 m" : (i%3===0 ? "Parit lancar" : (i%3===1 ? "Parit 0,8 m" : "Parit 1,0 m")),
-          drainaseKet: (b.id==="BLK1") ? "tersumbat sebagian" : (i%3===0 ? "aliran baik" : "perlu pembersihan ringan"),
-          hama: (b.id==="BLK1") ? "Ulat api, 3 titik" : (i%4===0 ? "Nihil" : "Ulat api, 1 titik"),
-          hamaKet: "kumbang tanduk 0",
-          tanggal: (i%3===0) ? "12 Mei 2026" : (i%3===1 ? "8 Mei 2026" : "—"),
-          status: (b.id==="BLK1") ? "perlu" : (i%3===2 ? "belum" : "sudah"),
-          selesaiCatatan: 3, totalCatatan: 5
-        };
-      });
-      /* Riwayat observasi contoh fiktif dua periode: cukup untuk dashboard,
-         perbandingan antarblok/antarperiode, BBC, dan titik GPS observasi. */
-      function obsContoh(idBlok, kode, tanggal, titik, pokok, hitam, matang, bakal, defisiensi, lat, lng){
-        var total = hitam+matang+bakal;
-        return {kunci:"contoh:"+idBlok+":"+tanggal+":"+titik, sumberId:"CONTOH-"+idBlok+"-"+tanggal,
-          idPelanggan:"PLG1", idKebun:"KBN1", idBlok:idBlok, titik:titik, tanggal:tanggal,
-          dari:"Bu Rina (contoh)", sensusHidup:null, pokokDiamati:pokok, hitam:hitam,
-          matang:matang, bakal:bakal, totalJanjang:total, bbc:round2(hitam/pokok),
-          defisiensi:defisiensi, drainase:"", drainaseKet:"", hama:"", lat:lat, lng:lng, blokKode:kode};
-      }
-      var obsRiwayat = {
-        BLK1:[
-          obsContoh("BLK1","A01","12 Mei 2026","01",15,51,19,26,"K",-0.4510,100.5126),
-          obsContoh("BLK1","A01","12 Nov 2025","01",15,45,17,24,"K, Mg",-0.4511,100.5125)
-        ],
-        BLK2:[
-          obsContoh("BLK2","A02","12 Mei 2026","01",15,31,14,20,"K, B",-0.4496,100.5153),
-          obsContoh("BLK2","A02","12 Nov 2025","01",15,38,16,22,"K",-0.4497,100.5152)
-        ],
-        BLK3:[
-          obsContoh("BLK3","A03","12 Mei 2026","01",15,36,15,21,"Mg, B",-0.4482,100.5180),
-          obsContoh("BLK3","A03","12 Nov 2025","01",15,41,16,23,"Mg",-0.4483,100.5179)
-        ],
-        BLK7:[
-          obsContoh("BLK7","B01","8 Mei 2026","01",15,58,21,29,"",-0.4548,100.5140),
-          obsContoh("BLK7","B01","8 Nov 2025","01",15,52,19,27,"N",-0.4549,100.5139)
-        ],
-        BLK13:[
-          obsContoh("BLK13","B07","8 Mei 2026","01",15,27,11,18,"N, K, B",-0.4600,100.5220),
-          obsContoh("BLK13","B07","8 Nov 2025","01",15,33,13,20,"N, K",-0.4601,100.5219)
-        ],
-        BLK15:[
-          obsContoh("BLK15","C01","8 Mei 2026","01",15,47,18,25,"Mg",-0.4586,100.5246)
-        ],
-        BLK16:[
-          obsContoh("BLK16","C02","12 Mei 2026","01",15,43,17,24,"K, Mg",-0.4572,100.5272)
-        ]
-      };
-      /* Ringkasan observasi terakhir mengikuti riwayat contoh di atas. */
-      Object.keys(obsRiwayat).forEach(function(blokId){
-        var terakhir = obsRiwayat[blokId][0];
-        observasi[blokId].pokokDiamati = terakhir.pokokDiamati;
-        observasi[blokId].hitam = terakhir.hitam;
-        observasi[blokId].matang = terakhir.matang;
-        observasi[blokId].bakal = terakhir.bakal;
-        observasi[blokId].totalJanjang = terakhir.totalJanjang;
-        observasi[blokId].bbc = terakhir.bbc;
-        observasi[blokId].defisiensi = terakhir.defisiensi;
-        observasi[blokId].tanggal = terakhir.tanggal;
-        if(observasi[blokId].status==="belum") observasi[blokId].status = "sudah";
-      });
-      var nowIso = new Date().toISOString();
-      return {
-        pelanggan:pelanggan, kebun:kebun, blok:blok, pengingat:pengingat,
-        catatan:catatan, observasi:observasi, obsRiwayat:obsRiwayat, evaluasi:{},
-        obsUpdate:{status:"pending", dari:"Bu Rina", tanggal:"13 Mei 2026, pukul 07.40", blokId:"BLK1",
-          sensusBaru:2880, drainaseBaru:"Parit 1,2 m", drainaseKetBaru:"sudah dibersihkan sebagian", hamaBaru:"Ulat api, 1 titik"},
-        pupuk:defaultPupuk(), rencana:defaultRencana(),
-        lsu:defaultLsu(), ssu:defaultSsu(), program:defaultProgram(), laporan:defaultLaporan(),
-        biaya:{aplikasiPerHa:350000, angkutPerKg:150}, genCatatan:{},
-        backupLog:[], ujiPerangkat:{}, meta:{lastBackup:null, lastAutoBackup:null, autoBackupGagal:null, lastChange:nowIso},
-        counter:{pelanggan:2, kebun:3, blok:24, pengingat:7, pupuk:8, rencana:7, lsu:11, ssu:8, program:1, laporan:2}
-      };
-    }
-    function defaultPupuk(){
-      return [
-        {id:"PPK1", nama:"NPK Contoh 15-15-15", merek:"Contoh", kategori:"NPK", kadar:{N:15,P2O5:15,K2O:15,MgO:0,CaO:0,S:0,B:0,Zn:0,Cu:0}, kemasan:50, harga:8500},
-        {id:"PPK2", nama:"Urea Contoh", merek:"Contoh", kategori:"Tunggal", kadar:{N:46,P2O5:0,K2O:0,MgO:0,CaO:0,S:0,B:0,Zn:0,Cu:0}, kemasan:50, harga:6800},
-        {id:"PPK3", nama:"TSP Contoh", merek:"Contoh", kategori:"Tunggal", kadar:{N:0,P2O5:46,K2O:0,MgO:0,CaO:20,S:0,B:0,Zn:0,Cu:0}, kemasan:50, harga:9200},
-        {id:"PPK4", nama:"MOP Contoh", merek:"Contoh", kategori:"Tunggal", kadar:{N:0,P2O5:0,K2O:60,MgO:0,CaO:0,S:0,B:0,Zn:0,Cu:0}, kemasan:50, harga:7800},
-        {id:"PPK5", nama:"Dolomite Contoh", merek:"Contoh", kategori:"Pembenah Tanah", kadar:{N:0,P2O5:0,K2O:0,MgO:18,CaO:30,S:0,B:0,Zn:0,Cu:0}, kemasan:50, harga:1200},
-        {id:"PPK6", nama:"NPK Contoh 12-12-17-2", merek:"Contoh", kategori:"NPK", kadar:{N:12,P2O5:12,K2O:17,MgO:2,CaO:0,S:0,B:0.3,Zn:0,Cu:0}, kemasan:50, harga:9600},
-        {id:"PPK7", nama:"Janjang Kosong / TKKS Contoh", merek:"Contoh", kategori:"Organik / TKKS", kadar:{N:1.5,P2O5:0.5,K2O:2.5,MgO:0.5,CaO:1,S:0,B:0,Zn:0,Cu:0}, kemasan:25, harga:600},
-        {id:"PPK8", nama:"Borate Contoh", merek:"Contoh", kategori:"Mikro", kadar:{N:0,P2O5:0,K2O:0,MgO:0,CaO:0,S:0,B:48,Zn:0,Cu:0}, kemasan:25, harga:18500}
-      ];
-    }
-    function defaultRencana(){
-      /* Pengingat Pemupukan contoh: fokus penerapan 1 bulan lagi */
-      var depan = ymBulanDepan()+"-01", ini = ymHariIni()+"-01", lalu = ymGeser(ymHariIni(),-1);
-      return [
-        {id:"RNC1", blokId:"BLK1", pupukId:"PPK1", dosis:0.25, jadwal:depan, realisasi:null, programId:null, persiapan:"belum", mode:"manual", ket:""},
-        {id:"RNC2", blokId:"BLK1", pupukId:"PPK5", dosis:0.5, jadwal:"", realisasi:null, programId:null, persiapan:"belum", mode:"sekali", ket:"1x perlakuan, jadwal menyusul", tahunProgram:TAHUN_INI},
-        {id:"RNC3", blokId:"BLK2", pupukId:"PPK2", dosis:0.2, jadwal:lalu+"-01", realisasi:{tanggal:lalu+"-21", kg:560, pic:"Pak Dedi", catatan:"Selesai sesuai jadwal, sisa dikembalikan ke gudang"}, programId:null, persiapan:"disampaikan", mode:"manual", ket:""},
-        {id:"RNC4", blokId:"BLK13", pupukId:"PPK3", dosis:0.3, jadwal:ini, realisasi:null, programId:null, persiapan:"disiapkan", mode:"manual", ket:""},
-        {id:"RNC5", blokId:"BLK19", pupukId:"PPK4", dosis:0.25, jadwal:depan, realisasi:null, programId:null, persiapan:"belum", mode:"manual", ket:""},
-        {id:"RNC6", blokId:"BLK1", pupukId:"PPK7", dosis:15, jadwal:depan, realisasi:null, programId:"PRG1", persiapan:"disiapkan", mode:"rotasi", ket:"Rotasi janjang kosong/TKKS"},
-        {id:"RNC7", blokId:"BLK3", pupukId:"PPK6", dosis:0.35, jadwal:depan, realisasi:null, programId:"PRG1", persiapan:"belum", mode:"rotasi", ket:"Rotasi"}
-      ];
-    }
-    function defaultLsu(){
-      return [
-        {id:"LSU1", blokId:"BLK1", tglSampel:"2024-02-10", tglKirim:"2024-02-12", tglHasil:"2024-03-01", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2024-011", status:"hasil", nilai:{N:2.31,P:0.14,K:0.84,Mg:0.22,Ca:0.58,B:14}},
-        {id:"LSU2", blokId:"BLK1", tglSampel:"2025-02-11", tglKirim:"2025-02-13", tglHasil:"2025-03-03", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2025-014", status:"hasil", nilai:{N:2.42,P:0.15,K:0.92,Mg:0.24,Ca:0.61,B:16}},
-        {id:"LSU3", blokId:"BLK1", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-009", status:"hasil", nilai:{N:2.55,P:0.16,K:1.02,Mg:0.26,Ca:0.64,B:18}},
-        {id:"LSU4", blokId:"BLK3", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"", status:"menunggu", nilai:{}},
-        {id:"LSU5", blokId:"BLK13", tglSampel:"2026-05-02", tglKirim:"", tglHasil:"", pelepah:9, pokokSampel:20, lab:"Lab Contoh", noLaporan:"", status:"belum", nilai:{}},
-        {id:"LSU6", blokId:"BLK19", tglSampel:"2026-02-15", tglKirim:"2026-02-17", tglHasil:"2026-03-05", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-021", status:"hasil", nilai:{N:2.88,P:0.18,K:1.31,Mg:0.19,Ca:0.49,B:12}},
-        {id:"LSU7", blokId:"BLK2", tglSampel:"2025-02-11", tglKirim:"2025-02-13", tglHasil:"2025-03-03", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2025-015", status:"hasil", nilai:{N:2.48,P:0.15,K:0.86,Mg:0.23,Ca:0.57,B:14}},
-        {id:"LSU8", blokId:"BLK2", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-010", status:"hasil", nilai:{N:2.36,P:0.14,K:0.78,Mg:0.21,Ca:0.55,B:11}},
-        {id:"LSU9", blokId:"BLK7", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-011", status:"hasil", nilai:{N:2.62,P:0.17,K:1.08,Mg:0.27,Ca:0.66,B:19}},
-        {id:"LSU10", blokId:"BLK15", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-012", status:"hasil", nilai:{N:2.51,P:0.16,K:0.94,Mg:0.18,Ca:0.52,B:16}},
-        {id:"LSU11", blokId:"BLK16", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-02-27", pelepah:17, pokokSampel:25, lab:"Lab Contoh", noLaporan:"LC-2026-013", status:"hasil", nilai:{N:2.44,P:0.15,K:0.83,Mg:0.19,Ca:0.54,B:15}}
-      ];
-    }
-    function defaultSsu(){
-      return [
-        {id:"SSU1", blokId:"BLK1", tglSampel:"2025-02-11", tglKirim:"2025-02-13", tglHasil:"2025-03-06", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2025-006", status:"hasil", nilai:{pH:4.6,Corg:1.4,Ntot:0.14,P:16,K:0.24,Mg:0.31,Ca:0.85}},
-        {id:"SSU2", blokId:"BLK1", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-004", status:"hasil", nilai:{pH:4.8,Corg:1.6,Ntot:0.16,P:19,K:0.29,Mg:0.35,Ca:0.92}},
-        {id:"SSU3", blokId:"BLK3", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"", kedalaman:"30–60 cm", posisi:"Gawangan", lab:"Lab Contoh", noLaporan:"", status:"menunggu", nilai:{}},
-        {id:"SSU4", blokId:"BLK13", tglSampel:"2026-05-02", tglKirim:"", tglHasil:"", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"", status:"belum", nilai:{}},
-        {id:"SSU5", blokId:"BLK2", tglSampel:"2025-02-11", tglKirim:"2025-02-13", tglHasil:"2025-03-06", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2025-007", status:"hasil", nilai:{pH:4.5,Corg:1.2,Ntot:0.13,P:14,K:0.22,Mg:0.29,Ca:0.78}},
-        {id:"SSU6", blokId:"BLK2", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-005", status:"hasil", nilai:{pH:4.3,Corg:0.9,Ntot:0.11,P:11,K:0.17,Mg:0.24,Ca:0.66}},
-        {id:"SSU7", blokId:"BLK7", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-006", status:"hasil", nilai:{pH:4.9,Corg:1.7,Ntot:0.17,P:21,K:0.32,Mg:0.38,Ca:0.98}},
-        {id:"SSU8", blokId:"BLK16", tglSampel:"2026-02-09", tglKirim:"2026-02-11", tglHasil:"2026-03-02", kedalaman:"0–30 cm", posisi:"Piringan", lab:"Lab Contoh", noLaporan:"LC-T-2026-007", status:"hasil", nilai:{pH:4.4,Corg:1.1,Ntot:0.12,P:13,K:0.19,Mg:0.27,Ca:0.72}}
-      ];
-    }
-    function defaultProgram(){
-      /* Rekomendasi Pemupukan contoh: rotasi mulai 1 bulan lagi */
-      var depan = ymBulanDepan().split("-");
-      var thn = parseInt(depan[0],10), bln = parseInt(depan[1],10);
-      var bln2 = bln+6>12 ? bln-6 : bln+6;
-      return [
-        {id:"PRG1", nama:"Rekomendasi Pemupukan "+thn+" — Sungai Fiktif", tahun:thn, kebunId:"KBN1", bulan:[bln,bln2],
-         items:[{blokId:"BLK1", pupukId:"PPK7", dosisTahunan:30},{blokId:"BLK3", pupukId:"PPK6", dosisTahunan:0.7}],
-         statusRekomendasi:"Berjalan", sumberRekomendasi:"Manual", dasarRekomendasi:[], catatanRekomendasi:"",
-         dibuat:isoToday()}
-      ];
-    }
-    function defaultLaporan(){
-      return [
-        {id:"LAP1", jenis:"Rekomendasi Pemupukan", periode:ymLabel(ymBulanDepan()), kebunId:"KBN1", tanggal:isoToday(), statusPenyampaian:"Terkirim"},
-        {id:"LAP2", jenis:"Analisis Hara (LSU/SSU)", periode:"2026", kebunId:"KBN1", tanggal:"2026-03-10", statusPenyampaian:"Diterima pelanggan"}
-      ];
-    }
+    /* ================== DATA AWAL KOSONG ==================
+       Tidak ada seed: kunjungan pertama langsung kosong siap tambah
+       pelanggan pertama. Update v1.4.2 juga mengosongkan data lama yang
+       sudah tersimpan di perangkat, sekali jalan — lihat migrasi di STATE. */
     function emptyData(){
       return {pelanggan:[], kebun:[], blok:[], pengingat:[], catatan:{}, observasi:{}, obsRiwayat:{}, evaluasi:{},
         obsUpdate:null, pupuk:[], rencana:[], lsu:[], ssu:[], program:[], laporan:[],
@@ -992,15 +794,50 @@
     /* ================== STATE ================== */
     var LS_KEY = "agrocore-mobile-demo-v1";
     var CTX_KEY = "agrocore-mobile-ctx-v1";
+    var AUTH_KEY = "agrocore-cbt-auth-v1";
+    var LOG_KEY = "agrocore-cbt-log-v1";
+    /* Penanda migrasi kosongkan v1.4.2: sekali jalan saja. */
+    var KOSONG_KEY = "agrocore-mobile-kosong-v142";
+    var KOSONG_TANDA = "selesai-1.4.2";
+    /* MIGRASI KOSONGKAN SEKALI JALAN (v1.4.2, permintaan ro: real kosong
+       semua, termasuk yang sudah ada di perangkat). Saat update ini pertama
+       dibuka, semua kunci AgroCore dihapus — data lama/fiktif, snapshot
+       backup otomatis, konteks aktif, dan log lama — KECUALI akun login
+       lokal (AUTH_KEY, termasuk sesi) supaya tetap bisa masuk. Lalu
+       ditandai selesai: bukaan berikutnya tidak menghapus lagi, jadi data
+       baru yang ditambah sesudahnya aman dari reload/update berikutnya.
+       Penanda ini juga dikecualikan dari sapu Reset Data (lihat
+       sapuKunciAgroCore) supaya reset manual tidak memicu pengosongan ulang
+       yang bisa menghapus data baru. */
+    (function migrasiKosongkanSekali(){
+      var sudah = false;
+      try{ sudah = localStorage.getItem(KOSONG_KEY) === KOSONG_TANDA; }catch(e){}
+      if(sudah) return;
+      [function(){ return localStorage; }, function(){ return sessionStorage; }].forEach(function(ambil){
+        try{
+          var store = ambil(), hapus = [];
+          for(var i=0; i<store.length; i++){
+            var k = store.key(i);
+            if(k && /agrocore/i.test(k) && k!==AUTH_KEY && k!==KOSONG_KEY) hapus.push(k);
+          }
+          hapus.forEach(function(k){ try{ store.removeItem(k); }catch(e){} });
+        }catch(e){}
+      });
+      try{ localStorage.setItem(KOSONG_KEY, KOSONG_TANDA); }catch(e){}
+    })();
     var data;
-    /* Data contoh HANYA untuk kunjungan pertama (belum ada kunci tersimpan).
-       Kalau kunci sudah ada — termasuk hasil reset yang kosong — jangan pernah
-       reseed, supaya reload setelah reset tetap kosong. Data tersimpan yang
-       rusak juga jatuh ke kosong, bukan ke data contoh. */
+    /* Setelah migrasi di atas (atau kunjungan pertama) mulai dari data
+       KOSONG — tidak ada seed fiktif. Data baru yang ditambah sesudahnya
+       dibaca apa adanya dan tidak dihapus reload/update berikutnya.
+       Hasil reset yang kosong juga tetap kosong setelah reload.
+       Data tersimpan yang rusak jatuh ke kosong. */
     var savedRaw = null, storageBisaDibaca = true;
     try{ savedRaw = localStorage.getItem(LS_KEY); }catch(e){ storageBisaDibaca = false; }
     if(!storageBisaDibaca || savedRaw==null){
-      data = normalizeData(seedData());
+      data = normalizeData(emptyData());
+      /* Tulis penanda kosong supaya status "sudah pernah dibuka" jelas;
+         data pertama yang ditambah user akan menimpa penanda ini. */
+      if(storageBisaDibaca){ try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e){} }
     } else {
       try{ data = normalizeData(JSON.parse(savedRaw)) || emptyData(); }
       catch(e){ data = emptyData(); }
@@ -1083,9 +920,8 @@
        Akun demo, sesi, dan log HANYA tersimpan di perangkat ini
        (localStorage) — tidak ada server/akun online, tetap jalan offline.
        Kunci terpisah dari data demo supaya Reset Data tidak menghapus
-       akun demo, sesi login, dan log aktivitas. */
-    var AUTH_KEY = "agrocore-cbt-auth-v1";
-    var LOG_KEY = "agrocore-cbt-log-v1";
+       akun demo, sesi login, dan log aktivitas.
+       (AUTH_KEY & LOG_KEY dideklarasikan di STATE, sebelum migrasi v1.4.2.) */
     /* Akun contoh awal. Admin utama untuk pengembangan: admin / 123.
        Registry pengguna disimpan lokal di authStore.users supaya admin bisa
        menambah/mengedit/menonaktifkan ID dan pengguna baru bisa langsung login. */
@@ -1490,8 +1326,45 @@
         return '<option value="'+p.id+'"'+(p.id===selectedId?" selected":"")+'>'+esc(p.nama)+'</option>';
       }).join("");
     }
+    function daftarPic(){
+      var hasil = [];
+      function tambah(nama){
+        nama = String(nama||"").trim();
+        if(nama && hasil.indexOf(nama)<0) hasil.push(nama);
+      }
+      /* Pengguna terdaftar yang ditambahkan admin (+ admin utama);
+         akun demo tidak dijadikan PIC bawaan. */
+      ((typeof authStore!=="undefined" && authStore.users) || []).forEach(function(u){
+        if(u.aktif!==false && (!u.contoh || u.utama)) tambah(u.panggilan || u.nama);
+      });
+      /* PIC yang sudah dipakai data lokal lama tetap bisa dipilih lagi. */
+      data.pengingat.forEach(function(r){ tambah(r.pic); });
+      Object.keys(data.catatan||{}).forEach(function(k){
+        (data.catatan[k]||[]).forEach(function(n){ tambah(n.pic); });
+      });
+      data.rencana.forEach(function(r){ if(r.realisasi) tambah(r.realisasi.pic); });
+      if(!hasil.length) tambah("Admin");
+      return hasil;
+    }
+    function defaultPic(){
+      var u = (typeof currentUser==="function") ? currentUser() : null;
+      if(u && (!u.contoh || u.utama)) return u.panggilan || u.nama;
+      return daftarPic()[0];
+    }
+    function picColor(nama){
+      var u = ((typeof authStore!=="undefined" && authStore.users) || []).find(function(x){
+        return (x.panggilan||x.nama)===nama;
+      });
+      if(u && u.warna) return u.warna;
+      var palet = ["#14432c","#2e6da4","#c96f2e","#7a4fa3","#8a5a12","#3d7a4e"];
+      var h = 0, t = String(nama||"");
+      for(var i=0;i<t.length;i++) h = (h*31 + t.charCodeAt(i)) % palet.length;
+      return palet[h];
+    }
     function picOptions(selected){
-      return PICS.map(function(p){ return '<option'+(p===selected?" selected":"")+'>'+esc(p)+'</option>'; }).join("");
+      var list = daftarPic();
+      if(selected && list.indexOf(selected)<0) list.unshift(selected);
+      return list.map(function(p){ return '<option'+(p===selected?" selected":"")+'>'+esc(p)+'</option>'; }).join("");
     }
     function fieldHtml(label, inner, hint){
       return '<div class="field"><label>'+esc(label)+'</label>'+inner+(hint?'<div class="hint">'+esc(hint)+'</div>':"")+'</div>';
@@ -2059,8 +1932,8 @@
              '<button class="btn ghost" data-act="restoreBackup">Restore Backup</button></div>';
       }
       h += data.pelanggan.length===0
-        ? '<p class="small muted" style="text-align:center; margin:16px 8px 0;">Semua data kosong (0) — tidak ada data contoh yang tersisa. Data yang kamu tambahkan tersimpan di perangkat ini.</p>'
-        : '<p class="small muted" style="text-align:center; margin:16px 8px 0;">Data awal adalah data fiktif contoh untuk demo. Perubahan tersimpan di perangkat ini.</p>';
+        ? '<p class="small muted" style="text-align:center; margin:16px 8px 0;">Semua data kosong (0). Data yang kamu tambahkan tersimpan di perangkat ini.</p>'
+        : '<p class="small muted" style="text-align:center; margin:16px 8px 0;">Perubahan tersimpan di perangkat ini.</p>';
       return h + '</div>';
     };
     ACTIONS.pilihPelanggan = function(d){
@@ -2420,7 +2293,7 @@
         : '<div class="card empty">Tidak ada pengingat yang menunggu di kebun ini. Semua beres.</div>';
       h += '<button class="btn ghost wide" data-act="bukaModul" data-screen="pengingat">Lihat semua pengingat</button>';
       h += '<h2 class="sec">Reset Data</h2>'+
-        '<button class="btn danger wide" data-act="resetData" style="display:flex; align-items:center; justify-content:center; gap:9px; background:#fff;">'+ICON.reset+'Reset Data Demo</button>'+
+        '<button class="btn danger wide" data-act="resetData" style="display:flex; align-items:center; justify-content:center; gap:9px; background:#fff;">'+ICON.reset+'Reset Data</button>'+
         '<p class="small muted" style="text-align:center; margin:8px 6px 0;">Hapus semua data sampai kosong — pelanggan, kebun, blok, catatan, pengingat, observasi, pengingat pemupukan, analisis, rekomendasi pemupukan, dan laporan akan hilang semua. Akun demo, sesi login, dan log aktivitas tidak ikut terhapus.</p>';
       return h + '</div>';
     };
@@ -2696,14 +2569,14 @@
       var back = (ui.form && ui.form.from==="pilihPelanggan") ? "pilihPelanggan"
         : (ui.form && ui.form.from==="lainnya") ? "lainnya" : "kelolaPelanggan";
       var body =
-        fieldHtml("Nama pelanggan", '<input id="fNama" placeholder="Mis. PT Contoh Sejahtera" value="'+esc(p?p.nama:"")+'">') +
+        fieldHtml("Nama pelanggan", '<input id="fNama" placeholder="Mis. PT Sawit Sejahtera" value="'+esc(p?p.nama:"")+'">') +
         '<div class="grid2">' +
         fieldHtml("Kontak (PIC)", '<input id="fKontak" placeholder="Mis. Pak Dedi" value="'+esc(p?p.kontak:"")+'">') +
         fieldHtml("Telepon / WA", '<input id="fTelepon" inputmode="tel" placeholder="08xx-xxxx-xxxx" value="'+esc(p?p.telepon:"")+'">') +
         '</div>' +
         fieldHtml("Status", '<select id="fStatus">'+["Aktif","Nonaktif"].map(function(s){ return '<option'+(p&&p.status===s?" selected":"")+'>'+s+'</option>'; }).join("")+'</select>') +
         (p ? '<div class="previewbox"><b>ID pelanggan: '+esc(p.id)+'</b><br><span class="muted">ID dibuat otomatis dan tidak berubah.</span></div>'
-           : '<div class="previewbox"><b>ID pelanggan dibuat otomatis</b> dari inisial nama, mis. PT Sawit Contoh Lestari → SCL. Tidak akan ganda.</div>');
+           : '<div class="previewbox"><b>ID pelanggan dibuat otomatis</b> dari inisial nama, mis. PT Sawit Lestari → SL. Tidak akan ganda.</div>');
       return formPage({back:back, backLabel: back==="pilihPelanggan" ? "Pilih Pelanggan" : back==="lainnya" ? "Lainnya" : "Kelola Pelanggan",
         title: p ? "Edit Pelanggan" : "Pelanggan Baru",
         sub: p ? p.nama : "Langkah pertama sebelum membuat kebun dan blok.",
@@ -2809,11 +2682,11 @@
       var body =
         fieldHtml("Pelanggan", '<select id="fPel">'+data.pelanggan.map(function(p){ return '<option value="'+p.id+'"'+(p.id===pelId?" selected":"")+'>'+esc(p.nama)+'</option>'; }).join("")+'</select>') +
         '<div class="grid2">' +
-        fieldHtml("Nama kebun / estate", '<input id="fNama" placeholder="Mis. Sungai Contoh" value="'+esc(k?k.nama:"")+'">') +
+        fieldHtml("Nama kebun / estate", '<input id="fNama" placeholder="Mis. Sungai Pinang" value="'+esc(k?k.nama:"")+'">') +
         fieldHtml("Divisi", '<input id="fDivisi" placeholder="Mis. Divisi 1" value="'+esc(k?k.divisi:"")+'">') +
         '</div><div class="grid2">' +
-        fieldHtml("Kabupaten", '<input id="fKab" placeholder="Mis. Kab. Contoh" value="'+esc(k?k.kabupaten:"")+'">') +
-        fieldHtml("Provinsi", '<input id="fProv" placeholder="Mis. Provinsi Contoh" value="'+esc(k?k.provinsi:"")+'">') +
+        fieldHtml("Kabupaten", '<input id="fKab" placeholder="Mis. Kab. Lima Puluh Kota" value="'+esc(k?k.kabupaten:"")+'">') +
+        fieldHtml("Provinsi", '<input id="fProv" placeholder="Mis. Sumatera Barat" value="'+esc(k?k.provinsi:"")+'">') +
         '</div><div class="grid2">' +
         fieldHtml("Luas TBM tercatat (ha)", '<input id="fLuasTBM" type="number" step="0.01" min="0" inputmode="decimal" value="'+(k?k.luasTBM:"0")+'">') +
         fieldHtml("Luas TM tercatat (ha)", '<input id="fLuasTM" type="number" step="0.01" min="0" inputmode="decimal" value="'+(k?k.luasTM:"0")+'">') +
@@ -3151,7 +3024,7 @@
         '<button data-act="riwayatBlok" data-id="'+b.id+'">'+ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',24)+'Riwayat</button>'+
         '</div>';
       if(b.foto){
-        h += '<button class="btn ghost wide" data-act="hapusFoto" data-id="'+b.id+'" style="margin-top:12px;">Hapus Foto (kembali ke foto contoh)</button>';
+        h += '<button class="btn ghost wide" data-act="hapusFoto" data-id="'+b.id+'" style="margin-top:12px;">Hapus Foto (kembali ke foto bawaan)</button>';
       }
       var notes = notesOf(b.id);
       h += '<h2 class="sec">Catatan Blok <span class="count">'+notes.length+' catatan</span></h2>';
@@ -3247,7 +3120,7 @@
         fieldHtml("Kategori", '<select id="nKat">'+["Drainase","Sensus","Hama","Pemupukan","Jalan","Lainnya"].map(function(k){ return '<option>'+k+'</option>'; }).join("")+'</select>') +
         fieldHtml("Progress", '<select id="nProg"><option>Baru</option><option>Diproses</option><option>Selesai</option></select>') +
         '</div>' +
-        fieldHtml("PIC", '<select id="nPic">'+picOptions(PICS[0])+'</select>') +
+        fieldHtml("PIC", '<select id="nPic">'+picOptions(defaultPic())+'</select>') +
         fieldHtml("Catatan penyelesaian (wajib bila Selesai)", '<textarea id="nSelesai" rows="2" placeholder="Isi bila progress langsung Selesai"></textarea>');
       return formPage({back:"detail", backLabel:"Detail Blok", title:"Tambah Catatan — Blok "+b.kode,
         sub:"Catatan bertanggal hari ini ("+fmtTglPanjang(isoToday())+"), lengkap dengan kategori, progress, dan PIC.",
@@ -3273,8 +3146,8 @@
     ACTIONS.hapusFoto = function(d){
       var b = blokById(d.id); if(!b) return;
       b.foto = null;
-      addHistory(b, "Foto blok dihapus", "Kembali ke foto contoh");
-      save(); addLog("Data", "Hapus foto blok", "Foto Blok "+b.kode+" dihapus, kembali ke foto contoh.");
+      addHistory(b, "Foto blok dihapus", "Kembali ke foto bawaan");
+      save(); addLog("Data", "Hapus foto blok", "Foto Blok "+b.kode+" dihapus, kembali ke foto bawaan.");
       rerenderKeepScroll(); toast("Foto Blok "+b.kode+" dihapus.");
     };
     /* QR blok */
@@ -3431,7 +3304,7 @@
     /* ================== PETA BLOK + TITIK OBSERVASI/GPS (saran 10) ==================
        Satu tampilan untuk titik blok dan titik observasi. Titik hanya dari
        koordinat tersimpan: input manual, GPS perangkat, JSON observasi,
-       atau koordinat contoh fiktif pada data demo awal. Tanpa koordinat,
+       atau koordinat GPS blok. Tanpa koordinat,
        blok tampil di daftar "belum ada GPS" — tidak ada titik karangan. */
     function titikObservasiCtx(){
       var titik = [];
@@ -3615,7 +3488,7 @@
       if(r.status==="selesai" && r.accNote){
         html += '<p class="small muted" style="margin:8px 0 0;">ACC: '+esc(r.accNote)+'</p>';
       }
-      html += '<div class="remfoot"><span class="avatar" style="background:'+(PIC_COLORS[r.pic]||"#14432c")+'">'+esc(initials(r.pic))+'</span>'+
+      html += '<div class="remfoot"><span class="avatar" style="background:'+picColor(r.pic)+'">'+esc(initials(r.pic))+'</span>'+
         '<div class="pic"><span>PIC</span><b>'+esc(r.pic)+'</b></div>';
       if(withActions){
         html += '<div class="acts">';
@@ -3629,7 +3502,7 @@
       html += '</div>';
       if(withActions && ui.picOpenId===r.id){
         html += '<div class="picopts"><span class="small muted" style="width:100%; font-weight:700;">Pilih PIC baru — menyelesaikan pengingat wajib pakai catatan ACC:</span>' +
-          PICS.filter(function(p){ return p!==r.pic; }).map(function(p){
+          daftarPic().filter(function(p){ return p!==r.pic; }).map(function(p){
             return '<button data-act="remPicSet" data-id="'+r.id+'" data-pic="'+esc(p)+'">'+esc(p)+'</button>';
           }).join("") + '</div>';
       }
@@ -3690,7 +3563,7 @@
         fieldHtml("Kategori", '<select id="rKat">'+["Sensus","Drainase","Hama","Pemupukan","Jalan","Lainnya"].map(function(k){ return '<option'+(r&&r.kategori===k?" selected":"")+'>'+k+'</option>'; }).join("")+'</select>') +
         fieldHtml("Jatuh tempo", '<input id="rTempo" type="date" value="'+(r && /^\d{4}-\d{2}-\d{2}$/.test(r.tempo||"") ? r.tempo : isoToday())+'">') +
         '</div><div class="grid2">' +
-        fieldHtml("PIC", '<select id="rPic">'+picOptions(r?r.pic:PICS[0])+'</select>') +
+        fieldHtml("PIC", '<select id="rPic">'+picOptions(r?r.pic:defaultPic())+'</select>') +
         fieldHtml("Status", '<select id="rStatus">'+[["baru","Baru"],["diproses","Diproses"],["terlambat","Terlambat"],["selesai","Selesai"]].map(function(s){ return '<option value="'+s[0]+'"'+(r&&r.status===s[0]?" selected":"")+'>'+s[1]+'</option>'; }).join("")+'</select>',
           "Status Selesai hanya lewat ACC dengan catatan.") +
         '</div>';
@@ -3863,7 +3736,7 @@
       var u = data.obsUpdate;
       var h = '<h2 class="sec">Terima Update Observasi</h2>';
       if(!u || u.blokId!==b.id){
-        return h + '<div class="card empty">Tidak ada update observasi contoh yang menunggu untuk Blok '+esc(b.kode)+'. Gunakan Import JSON Observasi untuk menerima data dari sistem Observasi.</div>';
+        return h + '<div class="card empty">Tidak ada update observasi yang menunggu untuk Blok '+esc(b.kode)+'. Gunakan Import JSON Observasi untuk menerima data dari sistem Observasi.</div>';
       }
       if(u.status==="accepted"){
         return h + '<div class="card empty">Update dari '+esc(u.dari)+' sudah <b>diterima</b> dan tercatat sebagai riwayat observasi Blok '+esc(b.kode)+'. Populasi master tidak berubah.</div>';
@@ -4723,7 +4596,7 @@
         fieldHtml("Tanggal realisasi", '<input id="realTgl" type="date" value="'+(r.realisasi?r.realisasi.tanggal:isoToday())+'">') +
         fieldHtml("Pupuk terpakai (kg)", '<input id="realKg" type="number" step="0.01" min="0" inputmode="decimal" value="'+(r.realisasi?r.realisasi.kg:"")+'" placeholder="'+fmtKg(keb)+'" data-inp="realPreview">') +
         '</div>' +
-        fieldHtml("PIC", '<select id="realPic">'+picOptions(r.realisasi?r.realisasi.pic:PICS[0])+'</select>') +
+        fieldHtml("PIC", '<select id="realPic">'+picOptions(r.realisasi?r.realisasi.pic:defaultPic())+'</select>') +
         fieldHtml("Catatan", '<textarea id="realNote" rows="2" placeholder="Mis. Selesai sesuai jadwal, sisa dikembalikan ke gudang">'+esc(r.realisasi?r.realisasi.catatan||"":"")+'</textarea>') +
         '<div class="previewbox" id="realBox"></div>';
       return formPage({back:"pemupukan", backLabel:"Pengingat Pemupukan",
@@ -5588,9 +5461,9 @@
         return fieldHtml(k+" (%)", '<input id="kadar_'+k+'" type="number" step="0.01" min="0" max="100" inputmode="decimal" value="'+(p?p.kadar[k]:0)+'" data-inp="kadarPreview">');
       }).join("");
       var body =
-        fieldHtml("Nama pupuk", '<input id="ppNama" placeholder="Mis. NPK Contoh 12-12-17" value="'+esc(p?p.nama:"")+'">') +
+        fieldHtml("Nama pupuk", '<input id="ppNama" placeholder="Mis. NPK 12-12-17" value="'+esc(p?p.nama:"")+'">') +
         '<div class="grid2">' +
-        fieldHtml("Merek", '<input id="ppMerek" placeholder="Mis. Contoh" value="'+esc(p?p.merek:"")+'">') +
+        fieldHtml("Merek", '<input id="ppMerek" placeholder="Nama merek" value="'+esc(p?p.merek:"")+'">') +
         fieldHtml("Kategori", '<select id="ppKat">'+KATEGORI_PUPUK.map(function(k){ return '<option'+(p&&p.kategori===k?" selected":"")+'>'+k+'</option>'; }).join("")+'</select>') +
         '</div>' +
         '<div class="lbl-sm" style="margin-top:4px;">KADAR HARA (%)</div>' +
@@ -5798,7 +5671,7 @@
             fieldHtml("Posisi sampling", '<select id="sPosisi">'+["Piringan","Gawangan","Antar pokok"].map(function(k){ return '<option'+(s&&s.posisi===k?" selected":"")+'>'+k+'</option>'; }).join("")+'</select>') +
             '</div>') +
         '<div class="grid2">' +
-        fieldHtml("Laboratorium", '<input id="sLab" placeholder="Mis. Lab Contoh" value="'+esc(s?s.lab:"Lab Contoh")+'">') +
+        fieldHtml("Laboratorium", '<input id="sLab" placeholder="Nama laboratorium" value="'+esc(s?s.lab:"")+'">') +
         fieldHtml("No. laporan lab", '<input id="sNoLap" placeholder="Mis. LC-2026-009" value="'+esc(s?s.noLaporan||"":"")+'">') +
         '</div>' +
         fieldHtml("Status sampel", '<select id="sStatus">'+Object.keys(SAMPEL_STATUS).map(function(k){
@@ -6008,7 +5881,7 @@
         ' · SSU terbaru: '+(ssu?fmtTglPanjang(ssu.tglHasil)+" ("+esc(ssu.noLaporan||ssu.lab)+")":"belum ada hasil")+'</div></div>';
       h += '<button class="btn solid wide" data-act="generateEvaluasi" style="margin-bottom:6px;">Generate Evaluasi Sementara</button>';
       h += '<p class="small muted" style="margin:0 2px 14px;">Susun ringkasan evaluasi sementara + tindak lanjut otomatis dari data LSU/SSU Blok '+esc(b.kode)+' — bisa diedit, disimpan ke riwayat, dijadikan pengingat, dan diunduh.</p>';
-      h += '<div class="warnbox"><b>Ambang contoh untuk demo.</b> Batas Kurang/Optimal/Tinggi di bawah adalah contoh transparan untuk prototipe — sesuaikan dengan standar agronomi yang berlaku sebelum dipakai mengambil keputusan.</div>';
+      h += '<div class="warnbox"><b>Ambang contoh.</b> Batas Kurang/Optimal/Tinggi di bawah adalah ambang awal yang transparan — sesuaikan dengan standar agronomi yang berlaku sebelum dipakai mengambil keputusan.</div>';
       if(!lsu && !ssu){
         h += emptyCard("Belum ada hasil lab untuk Blok "+b.kode,
           "Catat sampel LSU/SSU dan isi nilai hasil labnya — indikator hara akan muncul di sini.",
@@ -6320,7 +6193,7 @@
     ACTIONS.evalGenTambahItem = function(){
       var d = sinkronDraftDariForm(); if(!d) return;
       var tgt = targetBerikutnya();
-      d.tindakLanjut.push({id:"TL"+Date.now(), teks:"", pic:PICS[0],
+      d.tindakLanjut.push({id:"TL"+Date.now(), teks:"", pic:defaultPic(),
         bulan:tgt.bulan, tahun:tgt.tahun, kategori:"Lainnya", pengingatId:null});
       rerenderKeepScroll();
       toast("Tindak lanjut baru ditambahkan — isi teks, PIC, dan target bulan-tahunnya.");
@@ -6344,7 +6217,7 @@
       });
       if(duplikat) return "sudah";
       var baru = {id:nextId("PNG","pengingat",data.pengingat), blokId:b.id, blokKode:b.kode,
-        judul:judul, kategori:it.kategori||"Lainnya", tempo:tempo, pic:it.pic||PICS[0], status:"baru"};
+        judul:judul, kategori:it.kategori||"Lainnya", tempo:tempo, pic:it.pic||defaultPic(), status:"baru"};
       data.pengingat.unshift(baru);
       it.pengingatId = baru.id;
       addHistory(b, "Pengingat dari tindak lanjut evaluasi", judul+" · PIC "+baru.pic+" · target "+BULAN[bln-1]+" "+thn);
@@ -9390,32 +9263,34 @@
         '<button data-act="bukaModul" data-screen="ujiPerangkat"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Checklist Uji Perangkat</b><span class="sub">Kamera, GPS, EXIF, watermark, restore ZIP, import identitas &amp; hasil observasi — tandai lulus/belum + catatan</span></span></button>'+
         '<button data-act="bukaModul" data-screen="backup"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Backup &amp; Keamanan</b><span class="sub">'+((s ? s.backupWarn : backupPerlu())?"Pengingat backup: ada perubahan belum dibackup manual":"Manual: "+(data.meta.lastBackup?fmtWaktu(data.meta.lastBackup):"belum pernah")+" · otomatis: "+(data.meta.lastAutoBackup?fmtWaktu(data.meta.lastAutoBackup):"belum ada"))+'</span></span></button>'+
         '<button data-act="gantiKonteks"><span class="ic">'+ICON.gedung+'</span><span class="tx"><b>Ganti Pelanggan / Kebun</b><span class="sub">Kembali ke pemilihan konteks</span></span></button>'+
-        '<button data-act="resetData"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.reset+'</span><span class="tx"><b>Reset Data Demo</b><span class="sub">Hapus semua data sampai kosong — mulai lagi dari nol</span></span></button>'+
+        '<button data-act="resetData"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.reset+'</span><span class="tx"><b>Reset Data</b><span class="sub">Hapus semua data sampai kosong — mulai lagi dari nol</span></span></button>'+
         '</div>';
-      h += '<h2 class="sec">Tentang Prototipe</h2>';
+      h += '<h2 class="sec">Tentang Aplikasi</h2>';
       h += '<div class="card" style="padding:16px;">'+
         '<p style="margin:0 0 8px;"><b>AgroCore CBT 1 · '+APP_VERSION_LABEL+'</b></p>'+
         '<p style="margin:0 0 8px;">AgroCore — pendataan agronomis: <b>Dashboard Agronomis, Perbandingan Antarblok/Antarperiode, Master Pelanggan–Kebun–Blok, Peta Blok + Titik Observasi/GPS, Observasi (import JSON), Analisis Hara LSU/SSU, Rekomendasi Pintar Sementara, Rekomendasi &amp; Pengingat Pemupukan, Laporan Terpadu per Pelanggan/Kebun/Blok (PDF/Word/Excel Database), Riwayat Blok Terpadu,</b> dan <b>Backup/Kirim–Terima Data Agronomis</b>. Rencana kerja dan observasi lapangan adalah sistem sendiri; AgroCore menerima hasil observasi lewat import JSON ke riwayat blok.</p>'+
-        '<p style="margin:0; color:var(--muted); font-size:13.5px;">Data awal di halaman ini adalah <b>data fiktif contoh</b> untuk keperluan demo desain. Perubahan tersimpan di perangkat ini saja. Tombol Reset Data Demo akan <b>menghapus semua data sampai kosong</b>, bukan mengembalikan data contoh — setelah reset kamu mulai lagi dengan menambahkan pelanggan pertama, atau memulihkan dari file update/backup.</p></div>';
+        '<p style="margin:0; color:var(--muted); font-size:13.5px;">Aplikasi mulai dari <b>data kosong</b>. Perubahan tersimpan di perangkat ini saja. Tombol Reset Data akan <b>menghapus semua data sampai kosong</b> — setelah reset kamu mulai lagi dengan menambahkan pelanggan pertama, atau memulihkan dari file update/backup.</p></div>';
       return h + '</div>';
     };
     /* Sapu semua kunci penyimpanan AgroCore (termasuk kunci lama/migrasi dari
        versi sebelumnya) supaya tidak ada data lama yang bisa muncul lagi.
-       KECUALI kunci login lokal & log aktivitas: akun demo, sesi, dan log
-       tidak boleh ikut terhapus oleh Reset Data. */
+       KECUALI kunci login lokal, log aktivitas, dan penanda migrasi
+       kosongkan v1.4.2: akun demo, sesi, dan log tidak boleh ikut terhapus
+       oleh Reset Data, dan penanda harus selamat supaya migrasi sekali
+       jalan tidak terpicu lagi dan menghapus data baru setelah reset. */
     function sapuKunciAgroCore(store){
       try{
         var hapus = [];
         for(var i=0; i<store.length; i++){
           var k = store.key(i);
-          if(k && /agrocore/i.test(k) && k!==AUTH_KEY && k!==LOG_KEY) hapus.push(k);
+          if(k && /agrocore/i.test(k) && k!==AUTH_KEY && k!==LOG_KEY && k!==KOSONG_KEY) hapus.push(k);
         }
         hapus.forEach(function(k){ try{ store.removeItem(k); }catch(e){} });
       }catch(e){}
     }
     ACTIONS.resetData = function(){
       askConfirm({back:ui.screen, title:"Hapus Semua Data?", danger:true,
-        desc:"Reset ini akan mengosongkan semuanya sampai benar-benar kosong — bukan mengembalikan data contoh. Tindakan ini tidak bisa dibatalkan.",
+        desc:"Reset ini akan mengosongkan semuanya sampai benar-benar kosong. Tindakan ini tidak bisa dibatalkan.",
         detail:"<b>Yang akan dihapus semua:</b><br><span class=\"muted\">Pelanggan, kebun, blok, foto blok, catatan, pengingat, observasi, katalog pupuk, rekomendasi &amp; pengingat pemupukan, sampel LSU/SSU, evaluasi &amp; tindak lanjut, laporan &amp; status penyampaian, estimasi biaya, catatan manual generate, riwayat backup, snapshot backup otomatis lokal, dan konteks pelanggan/kebun aktif — semua jadi 0 / kosong. Setelah reset, mulai lagi dengan menambahkan pelanggan pertama, atau Terima Update / Restore Backup untuk memulihkan data.</span><br><br><b>Tidak ikut terhapus:</b><br><span class=\"muted\">Akun demo, sesi login kamu, dan log aktivitas tetap tersimpan di perangkat — reset ini sendiri akan tercatat di Log Aktivitas.</span>",
         okLabel:"Ya, Hapus Semua", onOk:function(){
           /* 1) Semua koleksi data jadi kosong/nol */
@@ -9439,14 +9314,17 @@
           fotoTargetId = null;
           lastCtx = null;
           /* 3) Hapus semua kunci lama, lalu tulis data kosong sebagai penanda
-                "sudah pernah dipakai" agar reload tidak reseed data contoh */
+                "sudah pernah dipakai" agar reload tetap kosong */
           sapuKunciAgroCore(localStorage);
           try{ sapuKunciAgroCore(sessionStorage); }catch(e){}
+          /* Tegaskan lagi penanda migrasi kosongkan: data baru sesudah
+             reset ini tidak boleh terhapus oleh migrasi sekali jalan. */
+          try{ localStorage.setItem(KOSONG_KEY, KOSONG_TANDA); }catch(e){}
           var tersimpan = save(true);
           /* Akun demo, sesi, dan log selamat dari sapu kunci di atas —
              catat reset ini ke log supaya tetap ada jejaknya setelah reset. */
           addLog("Sistem", "Reset data",
-            "Semua data demo dihapus sampai kosong (0) — pelanggan, kebun, blok, pemupukan, analisis, laporan, dan konteks aktif. Akun demo, sesi login, dan log aktivitas tidak ikut terhapus.",
+            "Semua data dihapus sampai kosong (0) — pelanggan, kebun, blok, pemupukan, analisis, laporan, dan konteks aktif. Akun demo, sesi login, dan log aktivitas tidak ikut terhapus.",
             {pelanggan:"", kebun:""});
           /* 4) Verifikasi: baca ulang dari penyimpanan, pastikan benar-benar 0 */
           var terverifikasi = false;

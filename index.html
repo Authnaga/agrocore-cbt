@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>AgroCore CBT 1 — Versi 1.4.2</title>
+    <title>AgroCore CBT 1 — Versi 1.5.0</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -534,14 +534,82 @@
       .printdoc{background:#fff; border:1px solid var(--border); border-radius:var(--radius); padding:20px 18px; margin-bottom:14px;}
       .printdoc h3{margin:0 0 2px; font-size:19px;}
       .printdoc .meta{color:var(--muted); font-size:13px; margin-bottom:14px;}
+
+      /* ---------- Mode laptop landscape (>=1024px) v1.5.0 ----------
+         Sidebar hijau berikon di kiri + konten melebar, mengikuti pola
+         Rencana Kerja Agronomis. Di bawah 1024px tidak ada aturan di
+         blok ini yang berlaku: tampilan HP portrait persis seperti
+         sebelumnya. UI saja — logic/data/storage tidak berubah. */
+      .sidebrand,.sidefoot,nav.bottom button.sideonly{display:none;}
+      @media (min-width:1024px){
+        .app{max-width:1528px; display:grid; grid-template-columns:248px minmax(0,1fr); align-items:start;}
+        .app:has(> nav.bottom.hidden){grid-template-columns:minmax(0,1fr);}
+        main{grid-column:2; grid-row:1; min-width:0; width:100%; max-width:1280px; margin:0 auto; padding-bottom:44px;}
+        main.nonnav{padding-bottom:44px;}
+        .app:has(> nav.bottom.hidden) main{grid-column:1; max-width:880px;}
+        nav.bottom{grid-column:1; grid-row:1; position:sticky; top:0; height:100dvh; width:248px;
+          left:auto; bottom:auto; transform:none; display:flex; flex-direction:column; align-items:stretch;
+          gap:4px; padding:20px 14px 16px; overflow-y:auto; border-top:0;
+          border-right:1px solid rgba(20,67,44,.35);
+          background:linear-gradient(180deg,#14432c 0%,#1d5c3d 58%,#22704a 100%);
+          box-shadow:6px 0 24px rgba(30,42,34,.14);}
+        nav.bottom.hidden{display:none;}
+        .sidebrand{display:flex; align-items:center; gap:11px; color:#f6f0e0;
+          padding:2px 6px 16px; margin-bottom:12px; border-bottom:1px solid rgba(246,240,224,.22);}
+        .sidebrand .mark{width:42px; height:42px; flex:none; border-radius:13px;
+          background:rgba(246,240,224,.15); display:grid; place-items:center;}
+        .sidebrand b{font-size:16px; display:block; line-height:1.2;}
+        .sidebrand span{font-size:12px; color:#cfdcc4; display:block; margin-top:2px;}
+        nav.bottom button{flex-direction:row; justify-content:flex-start; text-align:left;
+          gap:11px; padding:11px 12px; min-height:48px; font-size:14.5px; font-weight:700;
+          color:#e4edd8; border-radius:13px;}
+        nav.bottom button svg{flex:none;}
+        nav.bottom button:hover{background:rgba(246,240,224,.12);}
+        nav.bottom button.on{background:#fff; color:var(--primary); font-weight:800;
+          box-shadow:0 6px 16px rgba(0,0,0,.18);}
+        nav.bottom button.sideonly{display:flex;}
+        .sidefoot{display:block; margin-top:auto; color:#b9cba9; font-size:12px; line-height:1.55;
+          padding:14px 6px 0; border-top:1px solid rgba(246,240,224,.18);}
+        .hero{margin:20px 28px 0; border-radius:24px; padding:26px 30px 28px;}
+        .hero h1{font-size:33px;}
+        .hero .brand{display:none;}
+        .wrap{padding:22px 28px 12px;}
+        h2.sec{margin-top:26px;}
+        .kpi,.kpi2{margin:18px 28px 0; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}
+        .kpi .cell,.kpi2 .cell{border-bottom:0; border-right:1px solid var(--border); padding:18px 20px;}
+        .kpi .cell:last-child,.kpi2 .cell:last-child{border-right:0;}
+        .kpi .cell::before,.kpi2 .cell::before{content:""; display:block; width:38px; height:38px;
+          border-radius:11px; margin-bottom:10px; background-color:var(--sage);
+          background-repeat:no-repeat; background-position:center; background-size:20px 20px;}
+        .kpi .cell:nth-child(4n+1)::before,.kpi2 .cell:nth-child(4n+1)::before{background-color:#e7ecd9; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d5c3d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21.5v-7'/%3E%3Cpath d='M12 14.5c0-4-3-7-7.5-7 0 4.5 3 7 7.5 7Z'/%3E%3Cpath d='M12 11.5c0-3.8 2.8-6.5 7.5-6.5 0 4.7-2.8 7-7.5 6.5Z'/%3E%3C/svg%3E");}
+        .kpi .cell:nth-child(4n+2)::before,.kpi2 .cell:nth-child(4n+2)::before{background-color:#f7e8cd; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a5a12' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-6.5-5.4-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.6 12 21 12 21Z'/%3E%3Cpath d='M9.6 10.5a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0'/%3E%3C/svg%3E");}
+        .kpi .cell:nth-child(4n+3)::before,.kpi2 .cell:nth-child(4n+3)::before{background-color:#dde8f5; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232e6da4' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z'/%3E%3Cpath d='M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5'/%3E%3Cpath d='M16 4.6a3.5 3.5 0 0 1 0 6.8M18.2 15.2c1.9.6 3 2 3.4 4.8'/%3E%3C/svg%3E");}
+        .kpi .cell:nth-child(4n+4)::before,.kpi2 .cell:nth-child(4n+4)::before{background-color:#f6ddd3; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4452f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Z'/%3E%3Cpath d='M10 21a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");}
+        .quick{grid-template-columns:repeat(4,1fr);}
+        .modgrid{grid-template-columns:repeat(auto-fill,minmax(232px,1fr));}
+        .menu{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start;}
+        .formcard{padding:24px 26px 10px;}
+        .tablewrap{overflow-x:auto; padding:8px 18px;}
+        table.cmp{font-size:14px;}
+        .tabs{max-width:560px;}
+        .search{max-width:640px;}
+        .blokcard,.listcard{padding:18px 20px;}
+        .gen-poster,.gen-sheet,.printdoc{max-width:880px; margin-left:auto; margin-right:auto;}
+        .toast{bottom:28px;}
+      }
       @media print{
         body{background:#fff;}
-        .app{box-shadow:none; max-width:none;}
+        .app{box-shadow:none; max-width:none; display:block;}
         nav.bottom,.toast,.noprint,.gen-controls,.gen-tabs,.gen-actions{display:none !important;}
-        main{padding-bottom:0;}
+        main{padding-bottom:0; max-width:none;}
         .hero{display:none;}
-        .printdoc{border:0; border-radius:0; padding:0;}
-        .gen-poster,.gen-sheet{box-shadow:none; border:0; border-radius:0;}
+        .wrap{padding:18px 16px 8px;}
+        .kpi,.kpi2{grid-template-columns:1fr 1fr; margin:16px 16px 0;}
+        .kpi .cell::before,.kpi2 .cell::before{display:none;}
+        .quick,.modgrid{grid-template-columns:1fr 1fr;}
+        .menu{display:flex; flex-direction:column;}
+        .printdoc{border:0; border-radius:0; padding:0; max-width:none;}
+        .gen-poster,.gen-sheet{box-shadow:none; border:0; border-radius:0; max-width:none;}
       }
     </style>
   <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"></head>
@@ -549,11 +617,15 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.0 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
         <button data-act="nav" data-screen="observasi"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>Observasi</button>
+        <button class="sideonly" data-act="nav" data-screen="katalog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>Katalog Pupuk</button>
+        <button class="sideonly" data-act="nav" data-screen="laporan"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 13h6m-6 4h6"/></svg>Laporan</button>
         <button data-act="nav" data-screen="lainnya"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>Lainnya</button>
+        <div class="sidefoot">Data tersimpan lokal di perangkat ini. Di HP tampilan tetap portrait seperti biasa.</div>
       </nav>
     </div>
     <div class="toast" id="toast" role="status"></div>
@@ -571,7 +643,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.4.2";
+    var APP_VERSION = "1.5.0";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.0</title>
+    <title>AgroCore CBT 1 — Versi 1.5.1</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -617,7 +617,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.0 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.1 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -643,7 +643,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.0";
+    var APP_VERSION = "1.5.1";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -8009,7 +8009,7 @@
         var c = biayaRencana(r);
         if(!perBlok[r.blokId]) perBlok[r.blokId] = {blok:blokById(r.blokId), aplikasi:0, kg:0, pupuk:0, angkut:0, biayaAplikasi:0};
         var a = perBlok[r.blokId];
-        a.aplikasi++; a.kg += c.kg; a.pupuk += c.pupuk; a.angkut += c.angkut; a.biayaAplikasi += c.biayaAplikasi;
+        a.aplikasi++; a.kg += c.kg; a.pupuk += c.pupuk; a.angkut += c.angkut; a.biayaAplikasi += c.aplikasi;
       });
       var rows = Object.keys(perBlok).map(function(k){
         var a = perBlok[k];
@@ -8405,7 +8405,8 @@
         (wajibBelum.length
           ? '<div class="warnbox" style="margin-top:14px;"><b>Data wajib belum lengkap:</b> '+esc(wajibBelum.map(function(it){ return it.label; }).join(", "))+'. Laporan tetap bisa dibuat, tetapi isinya akan kosong sebagian.</div>'
           : '<div class="okbox" style="margin-top:14px;">Data wajib untuk laporan ini sudah lengkap.</div>') +
-        '<button class="btn solid wide" data-act="laporanPreview">Pratinjau &amp; Generate Laporan</button></div>';
+        '<button class="btn solid wide" data-act="laporanPreview">Pratinjau &amp; Generate Laporan</button>' +
+        '<button class="btn wide" style="margin-top:10px;" data-act="mintaPptNagisa">📊 Minta PPT ke Nagisa</button></div>';
       h += '<h2 class="sec">Riwayat Laporan <span class="count">'+lapCtx.length+' laporan</span></h2>';
       h += lapCtx.length ? lapCtx.map(function(l){
           return '<div class="card listcard"><div class="row"><div class="t"><b>'+esc(l.jenis)+'</b>'+
@@ -8457,7 +8458,9 @@
           '</div>';
       }).join("");
       h += '</div>';
-      h += '<div class="noprint"><h2 class="sec">Unduh Laporan</h2><div class="modgrid">'+
+      h += '<div class="noprint"><h2 class="sec">Unduh Laporan</h2>' +
+        '<button class="btn solid wide" style="margin-bottom:12px;" data-act="mintaPptNagisa">📊 Minta PPT ke Nagisa</button>' +
+        '<div class="modgrid">'+
         '<button data-act="lapUnduh" data-format="pdf"><span class="ic">'+ICON.laporan+'</span><b>PDF</b><span>Dokumen laporan siap kirim</span></button>'+
         '<button data-act="lapUnduh" data-format="doc"><span class="ic">'+ICON.laporan+'</span><b>Word (.doc)</b><span>Dokumen tabel siap edit</span></button>'+
         '<button data-act="lapUnduh" data-format="xlsdb"><span class="ic">'+ICON.katalog+'</span><b>Excel Database (.xls)</b><span>Multi-sheet: ringkasan + database blok/observasi/LSU/SSU/pemupukan</span></button>'+
@@ -8511,6 +8514,172 @@
         downloadFile(base+".csv", "﻿"+lines.join("\r\n"), "text/csv;charset=utf-8");
         toast("Laporan CSV diunduh: "+base+".csv");
       }
+    };
+    /* ================== MINTA PPT KE NAGISA ==================
+       Tombol di Laporan Terpadu + Pratinjau (Unduh Laporan). Klik membuat
+       SATU file JSON paket data laporan yang sedang dipilih/dibuka saja
+       (jenis + periode + cakupan pelanggan/kebun/blok aktif), bukan seluruh
+       database. Paket dibagikan lewat share sheet bila didukung, selain itu
+       diunduh untuk dikirim manual ke Nagisa. Data tidak dikirim dari PWA
+       ke server mana pun. */
+    var PPT_TEMPLATE_SLIDE = ["Cover: pelanggan · kebun · periode",
+      "Angka kunci: luas · blok · populasi/SPH · BBC",
+      "Peta blok & kondisi kebun",
+      "Rekomendasi pemupukan per blok",
+      "Jadwal & pengingat pemupukan",
+      "Biaya & kebutuhan pupuk",
+      "Kesimpulan & tindak lanjut"];
+    function pptSanitasiNama(s){
+      return String(s || "").replace(/[^A-Za-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "Laporan";
+    }
+    function pptPaketLaporan(){
+      var dariPreview = ui.screen === "laporanPreview" && ui.params && ui.params.jenis;
+      var jenis = dariPreview ? ui.params.jenis : ui.lapJenis;
+      var periode = String((dariPreview ? ui.params.periode : ui.lapPeriode) || "").trim();
+      var scope = dariPreview ? (ui.params.scope || ui.lapScope) : ui.lapScope;
+      var blokId = dariPreview ? (ui.params.blokId || ui.lapBlokId) : ui.lapBlokId;
+      if(!periode) periode = BULAN[ui.rekBulan - 1] + " " + ui.rekTahun;
+      var sc = laporanScopeData(scope, blokId);
+      if(!sc.blokList.length) return null;
+      var rd = reportData(jenis, periode, scope, blokId);
+      /* Laporan terpilih kosong (mis. analisis tanpa sampel, rekomendasi/
+         biaya tanpa pengingat pemupukan) tidak dibuatkan paket. Baris
+         TOTAL cakupan saja tidak dihitung sebagai isi. */
+      var adaIsi = rd.sections.some(function(sec){
+        return (sec.rows || []).some(function(r){
+          return String(r[0]).indexOf("TOTAL") !== 0;
+        });
+      });
+      if(!adaIsi) return null;
+      var bl = sc.blokList, ids = sc.blokIds;
+      var totalLuas = round2(bl.reduce(function(a, b){ return a + (Number(b.luas) || 0); }, 0));
+      var totalPop = bl.reduce(function(a, b){ return a + (Number(b.populasi) || 0); }, 0);
+      var dash = dashboardAgronomisData(bl);
+      var bd = biayaScopeData(sc);
+      var rencana = data.rencana.filter(function(r){ return ids.indexOf(r.blokId) >= 0; })
+        .sort(function(a, b){ return String(a.jadwal || "9999").localeCompare(String(b.jadwal || "9999")); });
+      var tindak = data.pengingat.filter(function(r){
+        return (r.blokId && ids.indexOf(r.blokId) >= 0) ||
+          (!r.blokId && sc.kebunList.some(function(k){ return k.id === r.kebunId; }));
+      }).sort(function(a, b){ return String(a.tempo || "9999").localeCompare(String(b.tempo || "9999")); });
+      return {
+        paket: "minta-ppt-nagisa",
+        versiPaket: 1,
+        sistem: "AgroCore CBT 1",
+        jenisLaporan: jenis,
+        judul: rd.judul + " · " + sc.label,
+        periode: periode,
+        dibuatPada: new Date().toISOString(),
+        templateSlide: PPT_TEMPLATE_SLIDE.slice(),
+        instruksi: "Buatkan PPT yang bagus dari data laporan ini mengikuti templateSlide, upload ke Google Slides, kirim link Slides + file PPTX editable.",
+        data: {
+          konteks: {
+            pelanggan: sc.pelanggan ? {id: sc.pelanggan.id, nama: sc.pelanggan.nama} : null,
+            kebunAktif: sc.kebunAktif ? {id: sc.kebunAktif.id, nama: sc.kebunAktif.nama} : null,
+            cakupan: sc.scope,
+            cakupanLabel: sc.label,
+            blokTerpilih: sc.scope === "blok" && bl.length ? bl[0].kode : ""
+          },
+          metaLaporan: rd.meta,
+          angkaKunci: {
+            jumlahKebun: sc.kebunList.length,
+            jumlahBlok: bl.length,
+            totalLuasHa: totalLuas,
+            totalPopulasi: totalPop,
+            sphCakupan: totalLuas > 0 ? Math.ceil(totalPop / totalLuas) : 0,
+            rataBbc: dash.rataBbc,
+            blokBbcRendah: dash.bbcRendah.length,
+            blokPrioritas: dash.bermasalah.length,
+            tindakLanjutLewatTarget: dash.tindakLewat.length,
+            pengingatPemupukan: rencana.length,
+            totalKebutuhanPupukKg: bd.totalKg,
+            estimasiBiayaTotal: bd.total
+          },
+          ringkasan: rd.ringkasan,
+          kebun: sc.kebunList.map(function(k){
+            return {id: k.id, nama: k.nama, divisi: k.divisi || "",
+              kabupaten: k.kabupaten || "", provinsi: k.provinsi || "",
+              luasTBM: Number(k.luasTBM) || 0, luasTM: Number(k.luasTM) || 0};
+          }),
+          blok: bl.map(function(b){
+            var k = kebunById(b.kebunId);
+            return {id: b.id, kode: b.kode, kebun: k ? k.nama : "", kebunId: b.kebunId,
+              tahun: b.tahun, fase: statusOf(b), luasHa: Number(b.luas) || 0,
+              populasi: Number(b.populasi) || 0, sph: sphOf(b), tanah: b.tanah || "",
+              gps: blokPunyaGps(b) ? {lat: Number(b.lat), lng: Number(b.lng)} : null};
+          }),
+          rekomendasiDanJadwal: rencana.map(function(r){
+            var b = blokById(r.blokId), pp = pupukById(r.pupukId);
+            var prog = r.programId ? data.program.find(function(x){ return x.id === r.programId; }) : null;
+            return {blok: b ? b.kode : "—", blokId: r.blokId,
+              pupuk: pp ? pp.nama : "—",
+              dosisKgPerPokok: Number(r.dosis) || 0,
+              kebutuhanKg: kebutuhanOf(r),
+              jadwal: jadwalLabel(r.jadwal), jadwalMentah: r.jadwal || "",
+              jenis: modeLabel(r.mode), keterangan: rencanaKet(r) || "",
+              status: r.realisasi
+                ? "Selesai " + fmtTgl(r.realisasi.tanggal) + " (" + fmtKg(r.realisasi.kg) + " kg)"
+                : (STATUS_SAMPAI[r.persiapan] || "Belum Disiapkan"),
+              sumberRekomendasi: prog ? prog.nama : "Manual"};
+          }),
+          biaya: {
+            total: bd.total, totalKebutuhanKg: bd.totalKg,
+            parameter: {aplikasiPerHa: Number(data.biaya.aplikasiPerHa) || 0,
+              angkutPerKg: Number(data.biaya.angkutPerKg) || 0},
+            perBlok: bd.rows.map(function(r){
+              var k = r.blok ? kebunById(r.blok.kebunId) : null;
+              return {kebun: k ? k.nama : "—", blok: r.blok ? r.blok.kode : "—",
+                aplikasi: r.aplikasi, kebutuhanKg: r.kg, biayaPupuk: round2(r.pupuk),
+                biayaAngkut: round2(r.angkut), biayaAplikasi: round2(r.biayaAplikasi),
+                total: r.total};
+            })
+          },
+          tindakLanjut: tindak.map(function(r){
+            return {blok: r.blokKode || "Kebun", judul: r.judul, kategori: r.kategori,
+              target: r.tempo || "", pic: r.pic || "", status: r.status || "",
+              sumber: r.sumberObservasi ? "Hasil Observasi" : "AgroCore",
+              catatan: r.catatan || r.accNote || ""};
+          }),
+          bagianLaporan: rd.sections
+        }
+      };
+    }
+    ACTIONS.mintaPptNagisa = function(){
+      var paket = null;
+      try{ paket = pptPaketLaporan(); }catch(e){ paket = null; }
+      if(!paket){
+        toast("Belum ada data laporan untuk dibuatkan PPT. Isi/pilih data laporan dulu, lalu coba lagi.");
+        return;
+      }
+      var nama = "MintaPPT_AgroCore_" + pptSanitasiNama(paket.jenisLaporan) + "_" +
+        pptSanitasiNama(paket.periode) + "_" + isoToday() + ".json";
+      var isi = JSON.stringify(paket, null, 2);
+      addLog("Ekspor", "Minta PPT ke Nagisa",
+        "Paket PPT laporan \"" + paket.jenisLaporan + "\" periode " + paket.periode +
+        " dibuat (" + nama + ").");
+      var pesan = "Paket laporan dibuat. Kirim file ini ke Nagisa, nanti PPT-nya dibuatkan di Google Slides.";
+      var unduh = function(){ downloadFile(nama, isi, "application/json"); toast(pesan); };
+      var file = null;
+      try{ file = new File([isi], nama, {type: "application/json"}); }catch(e){ file = null; }
+      if(file && navigator.canShare && navigator.share){
+        var bisa = false;
+        try{ bisa = navigator.canShare({files: [file]}); }catch(e){ bisa = false; }
+        if(bisa){
+          navigator.share({files: [file],
+            title: "Minta PPT ke Nagisa — " + paket.judul, text: pesan})
+            .then(function(){ toast(pesan); })
+            .catch(function(err){
+              if(err && err.name === "AbortError"){
+                toast("Pengiriman paket PPT dibatalkan. Tekan tombolnya lagi bila ingin mengirim.");
+                return;
+              }
+              unduh();
+            });
+          return;
+        }
+      }
+      unduh();
     };
     ACTIONS.lapCatat = function(){
       var jenis = ui.params.jenis, periode = ui.params.periode;

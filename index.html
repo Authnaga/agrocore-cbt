@@ -763,7 +763,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.5";
+    var APP_VERSION = "1.5.6";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -792,7 +792,7 @@
     function emptyData(){
       return {pelanggan:[], kebun:[], blok:[], pengingat:[], catatan:{}, observasi:{}, obsRiwayat:{}, evaluasi:{},
         obsUpdate:null, pupuk:[], rencana:[], lsu:[], ssu:[], program:[], laporan:[],
-        biaya:{aplikasiPerHa:0, angkutPerKg:0}, genCatatan:{}, backupLog:[], ujiPerangkat:{}, meta:{lastBackup:null, lastAutoBackup:null, autoBackupGagal:null, lastChange:null},
+        biaya:{aplikasiPerHa:0, angkutPerKg:0}, genCatatan:{}, backupLog:[], ujiPerangkat:{}, terhapus:[], meta:{lastBackup:null, lastAutoBackup:null, autoBackupGagal:null, lastChange:null},
         counter:{pelanggan:0, kebun:0, blok:0, pengingat:0, pupuk:0, rencana:0, lsu:0, ssu:0, program:0, laporan:0}};
     }
 
@@ -976,6 +976,25 @@
           if(!Array.isArray(ev.indikator)) ev.indikator = [];
         });
       });
+      /* Catatan hapus (tombstone) untuk gabung antarperangkat v1.5.6:
+         {koleksi, id, deletedAt, nama}. Backup lama tanpa field ini
+         tetap diterima (dianggap belum ada catatan hapus). */
+      if(!Array.isArray(d.terhapus)) d.terhapus = [];
+      var tombValid = {};
+      d.terhapus.forEach(function(t){
+        if(!isObj(t) || !t.id || typeof t.deletedAt!=="string" || !t.deletedAt) return;
+        if(["pelanggan","kebun","blok","pengingat","pupuk","rencana","lsu","ssu","program","laporan"].indexOf(t.koleksi)<0) return;
+        var kunciT = t.koleksi+"|"+t.id;
+        if(!tombValid[kunciT] || t.deletedAt > tombValid[kunciT].deletedAt)
+          tombValid[kunciT] = {koleksi:t.koleksi, id:t.id, deletedAt:t.deletedAt, nama:typeof t.nama==="string"?t.nama:""};
+      });
+      d.terhapus = Object.keys(tombValid).map(function(k){ return tombValid[k]; })
+        .filter(function(t){
+          /* Entitas hidup yang diubah SESUDAH catatan hapus menang:
+             catatan hapusnya gugur. */
+          var hidup = (d[t.koleksi]||[]).find(function(x){ return x.id===t.id; });
+          return !(hidup && hidup.updatedAt && hidup.updatedAt > t.deletedAt);
+        });
       if(!isObj(d.counter)) d.counter = {};
       ["pelanggan","kebun","blok","pengingat","pupuk","rencana","lsu","ssu","program","laporan"].forEach(function(k){
         if(typeof d.counter[k]!=="number") d.counter[k] = (d[k]||[]).length;
@@ -1034,6 +1053,139 @@
       try{ data = normalizeData(JSON.parse(savedRaw)) || emptyData(); }
       catch(e){ data = emptyData(); }
     }
+
+    /* ================== CAP JAM UBAH + CATATAN HAPUS (v1.5.6) ==================
+       Restore/Terima Update GABUNG antarperangkat (arahan ro 22 Dec 2026):
+       tiap entitas koleksi utama membawa updatedAt (jam terakhir diubah),
+       dan penghapusan mencatat tombstone di data.terhapus supaya ikut
+       file backup/update dan ikut terhapus di perangkat penerima.
+       Cap dipasang terpusat di save() lewat perbandingan isi (sidik)
+       terhadap baseline terakhir tersimpan — semua jalur tambah/edit/
+       hapus yang sudah ada otomatis tercap tanpa mengubah tiap form.
+       Baseline direset (tanpa cap) sesudah muat awal, gabung, timpa,
+       reset, dan pulih akun Lihat saja, supaya cap dari file/perangkat
+       lain tidak tertimpa jam perangkat ini. Data lama tanpa updatedAt
+       tetap sah; aturan gabungnya ada di analisisGabung(). */
+    var KOLEKSI_ENTITAS = ["pelanggan","kebun","blok","pengingat","pupuk","rencana","lsu","ssu","program","laporan"];
+    var KOLEKSI_LABEL_ENTITAS = {pelanggan:"Pelanggan", kebun:"Kebun", blok:"Blok", pengingat:"Pengingat",
+      pupuk:"Katalog pupuk", rencana:"Pengingat pemupukan", lsu:"Sampel LSU", ssu:"Sampel SSU",
+      program:"Rekomendasi pemupukan", laporan:"Laporan"};
+    var sidikBaseline = null;
+    var capDilewati = 0; /* >0: save berikutnya tanpa cap (muat foto IDB / reset) */
+    function kanonikIsi(v){
+      if(Array.isArray(v)) return "["+v.map(kanonikIsi).join(",")+"]";
+      if(v && typeof v==="object"){
+        return "{"+Object.keys(v).sort().filter(function(k){ return k!=="updatedAt"; })
+          .map(function(k){
+            var isi = v[k];
+            if(k==="foto" && typeof isi==="string" && isi.indexOf("data:")===0)
+              isi = "foto:"+isi.length+"|"+isi.slice(0,64)+"|"+isi.slice(-64);
+            return JSON.stringify(k)+":"+kanonikIsi(isi);
+          }).join(",")+"}";
+      }
+      return JSON.stringify(v===undefined?null:v);
+    }
+    function sidikEntitas(e){
+      /* Sidik tanpa isi foto: foto blok di perangkat ini bisa kosong di
+         localStorage (gudang berkas) lalu terpasang dari IDB saat muat —
+         itu bukan perubahan. Perubahan foto sesudah muat tercap lewat
+         sidik foto terpisah di capPerubahan(). */
+      if(!e || typeof e!=="object") return "";
+      var salin = {};
+      Object.keys(e).forEach(function(k){ if(k!=="foto") salin[k] = e[k]; });
+      return kanonikIsi(salin);
+    }
+    function sidikFotoEntitas(e){
+      if(!e || typeof e.foto!=="string" || !e.foto) return "";
+      return e.foto.indexOf("data:")===0
+        ? e.foto.length+"|"+e.foto.slice(0,64)+"|"+e.foto.slice(-64) : e.foto;
+    }
+    function labelEntitas(koleksi, e){
+      if(!e) return KOLEKSI_LABEL_ENTITAS[koleksi]||koleksi;
+      if(koleksi==="pelanggan") return "Pelanggan "+(e.nama||e.id);
+      if(koleksi==="kebun") return "Kebun Estate "+(e.nama||e.id);
+      if(koleksi==="blok") return "Blok "+(e.kode||e.id);
+      if(koleksi==="pupuk") return "Pupuk "+(e.nama||e.id);
+      if(koleksi==="pengingat") return "Pengingat \""+(e.judul||e.id)+"\"";
+      if(koleksi==="rencana"){
+        var pp = (typeof pupukById==="function") ? pupukById(e.pupukId) : null;
+        var bb = (typeof blokById==="function") ? blokById(e.blokId) : null;
+        return "Pengingat pemupukan "+(pp?pp.nama:e.pupukId)+" Blok "+(bb?bb.kode:e.blokId)+
+          (e.jadwal?" · "+String(e.jadwal).slice(0,7):" · belum terjadwal");
+      }
+      if(koleksi==="lsu"||koleksi==="ssu"){
+        var bs = (typeof blokById==="function") ? blokById(e.blokId) : null;
+        return "Sampel "+koleksi.toUpperCase()+" Blok "+(bs?bs.kode:e.blokId)+
+          (e.tglSampel?" · "+e.tglSampel:"");
+      }
+      if(koleksi==="program") return "Rekomendasi \""+(e.nama||e.id)+"\"";
+      if(koleksi==="laporan") return "Laporan "+(e.jenis||e.id)+(e.periode?" · "+e.periode:"");
+      return (KOLEKSI_LABEL_ENTITAS[koleksi]||koleksi)+" "+e.id;
+    }
+    function ambilSidikSekarang(){
+      var m = {};
+      KOLEKSI_ENTITAS.forEach(function(k){
+        (data[k]||[]).forEach(function(e){
+          if(e && e.id) m[k+"|"+e.id] = {sidik:sidikEntitas(e), foto:sidikFotoEntitas(e),
+            label:labelEntitas(k,e)};
+        });
+      });
+      ["observasi","evaluasi"].forEach(function(k){
+        Object.keys(data[k]||{}).forEach(function(blokId){
+          if(isObj(data[k][blokId])) m[k+"|"+blokId] = {sidik:kanonikIsi(data[k][blokId])};
+        });
+      });
+      m["biaya|"] = {sidik:kanonikIsi(data.biaya||{})};
+      return m;
+    }
+    function resetBaselineCap(){ sidikBaseline = ambilSidikSekarang(); }
+    function catatTombstone(koleksi, id, deletedAt, nama){
+      if(!Array.isArray(data.terhapus)) data.terhapus = [];
+      var ada = data.terhapus.find(function(t){ return t.koleksi===koleksi && t.id===id; });
+      if(ada){ if(deletedAt > ada.deletedAt){ ada.deletedAt = deletedAt; if(nama) ada.nama = nama; } }
+      else data.terhapus.push({koleksi:koleksi, id:id, deletedAt:deletedAt, nama:nama||""});
+    }
+    /* Dipanggil save() sebelum menulis: entitas baru/berubah dicap
+       updatedAt sekarang; entitas yang hilang dari baseline dicatat
+       tombstone. Entitas yang hidup lagi menggugurkan tombstone-nya. */
+    function capPerubahan(){
+      if(capDilewati>0){ capDilewati--; resetBaselineCap(); return; }
+      if(!sidikBaseline){ resetBaselineCap(); return; }
+      var sekarang = new Date().toISOString();
+      var kini = ambilSidikSekarang();
+      KOLEKSI_ENTITAS.forEach(function(k){
+        (data[k]||[]).forEach(function(e){
+          if(!e || !e.id) return;
+          var lama = sidikBaseline[k+"|"+e.id];
+          if(!lama || lama.sidik!==kini[k+"|"+e.id].sidik || lama.foto!==kini[k+"|"+e.id].foto)
+            e.updatedAt = sekarang;
+          if(Array.isArray(data.terhapus))
+            data.terhapus = data.terhapus.filter(function(t){
+              return !(t.koleksi===k && t.id===e.id && !(e.updatedAt && e.updatedAt>t.deletedAt) && lama);
+            });
+        });
+      });
+      ["observasi","evaluasi"].forEach(function(k){
+        Object.keys(data[k]||{}).forEach(function(blokId){
+          var obj = data[k][blokId];
+          if(!isObj(obj)) return;
+          var lama = sidikBaseline[k+"|"+blokId];
+          if(!lama || lama.sidik!==kini[k+"|"+blokId].sidik) obj.updatedAt = sekarang;
+        });
+      });
+      if(isObj(data.biaya)){
+        var lamaBiaya = sidikBaseline["biaya|"];
+        if(!lamaBiaya || lamaBiaya.sidik!==kini["biaya|"].sidik) data.biaya.updatedAt = sekarang;
+      }
+      Object.keys(sidikBaseline).forEach(function(kunci){
+        if(kini[kunci]) return;
+        var pisah = kunci.indexOf("|"), koleksi = kunci.slice(0,pisah), id = kunci.slice(pisah+1);
+        if(KOLEKSI_ENTITAS.indexOf(koleksi)>=0)
+          catatTombstone(koleksi, id, sekarang, sidikBaseline[kunci].label||"");
+      });
+      sidikBaseline = ambilSidikSekarang();
+    }
+    resetBaselineCap();
     var lastCtx = null;
     try{ lastCtx = JSON.parse(localStorage.getItem(CTX_KEY) || "null"); }catch(e){ lastCtx = null; }
     var ui = {
@@ -1068,12 +1220,13 @@
           var rawTersimpan = localStorage.getItem(LS_KEY);
           if(rawTersimpan){
             var pulih = normalizeData(JSON.parse(rawTersimpan));
-            if(pulih){ data = pulih; pasangFotoDariMemori(); }
+            if(pulih){ data = pulih; pasangFotoDariMemori(); resetBaselineCap(); }
           }
         }catch(ePulih){}
         if(!silent) toast("Akun Lihat saja tidak bisa mengubah data.");
         return false;
       }
+      capPerubahan();
       if(!silent){ data.meta.lastChange = new Date().toISOString(); }
       try{ tulisDataKeLS(); }
       catch(e){ return false; }
@@ -1302,6 +1455,7 @@
         }));
       }).then(function(){
         muatFotoSelesai = true;
+        capDilewati++; /* foto terpasang dari gudang bukan perubahan data */
         /* Strip foto lama dari localStorage sekarang gudang terbukti bisa
            (akun Lihat saja: save menolak, foto lama tetap di LS sampai
            akun edit menyimpan — salinan IDB sudah ada). */
@@ -9177,13 +9331,13 @@
     };
 
     /* ================== KIRIM / TERIMA UPDATE & BACKUP ================== */
-    var KOLEKSI = ["pelanggan","kebun","blok","pengingat","pupuk","rencana","lsu","ssu","program","laporan"];
+    var KOLEKSI = KOLEKSI_ENTITAS;
     var KOLEKSI_LABEL = {pelanggan:"Pelanggan", kebun:"Kebun", blok:"Blok", pengingat:"Pengingat",
       pupuk:"Katalog pupuk", rencana:"Pengingat pemupukan", lsu:"Sampel LSU", ssu:"Sampel SSU",
       program:"Rekomendasi pemupukan", laporan:"Laporan"};
     function payloadChecksum(p){
       var inti = {};
-      KOLEKSI.concat(["catatan","observasi","obsRiwayat","evaluasi","ujiPerangkat"]).forEach(function(k){ inti[k]=p[k]; });
+      KOLEKSI.concat(["catatan","observasi","obsRiwayat","evaluasi","ujiPerangkat","terhapus"]).forEach(function(k){ inti[k]=p[k]; });
       var str = JSON.stringify(inti), h1=0x811c9dc5;
       for(var i=0;i<str.length;i++){ h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 0x01000193) >>> 0; }
       return ("0000000"+h1.toString(16)).slice(-8);
@@ -9199,10 +9353,11 @@
         catatan:data.catatan, observasi:data.observasi, obsRiwayat:data.obsRiwayat,
         evaluasi:data.evaluasi, obsUpdate:data.obsUpdate,
         pupuk:data.pupuk, rencana:data.rencana, lsu:data.lsu, ssu:data.ssu,
-        program:data.program, laporan:data.laporan, biaya:data.biaya, genCatatan:data.genCatatan, ujiPerangkat:data.ujiPerangkat, counter:data.counter
+        program:data.program, laporan:data.laporan, biaya:data.biaya, genCatatan:data.genCatatan, ujiPerangkat:data.ujiPerangkat, counter:data.counter, terhapus:data.terhapus||[]
       };
       payload.ringkasan = {};
       KOLEKSI.forEach(function(k){ payload.ringkasan[k] = data[k].length; });
+      payload.ringkasan.terhapus = (data.terhapus||[]).length;
       payload.checksum = payloadChecksum(payload);
       return payload;
     }
@@ -9266,6 +9421,11 @@
       (p.blok||[]).forEach(function(b){ if(!adaId("kebun",b.kebunId)) masalah.push("Blok "+b.kode+" menunjuk kebun yang tidak ada di file"); });
       (p.rencana||[]).forEach(function(r){ if(!adaId("blok",r.blokId)) masalah.push("Pengingat pemupukan "+r.id+" menunjuk blok yang tidak ada di file"); });
       ["lsu","ssu"].forEach(function(k){ (p[k]||[]).forEach(function(x){ if(!adaId("blok",x.blokId)) masalah.push("Sampel "+x.id+" menunjuk blok yang tidak ada di file"); }); });
+      if(p.terhapus!=null && !Array.isArray(p.terhapus)) masalah.push("Catatan hapus di file bentuknya tidak dikenal");
+      (Array.isArray(p.terhapus)?p.terhapus:[]).forEach(function(t){
+        if(!isObj(t) || KOLEKSI.indexOf(t.koleksi)<0 || !t.id || !t.deletedAt)
+          masalah.push("Ada catatan hapus di file yang tidak lengkap — diabaikan saat gabung");
+      });
       var checksumOk = null;
       if(p.checksum) checksumOk = (payloadChecksum(p)===p.checksum);
       return {masalah:masalah, checksumOk:checksumOk};
@@ -9274,7 +9434,7 @@
       var v = verifikasiPayload(p);
       var h = "";
       if(v.checksumOk===true) h += '<div class="okbox"><b>File terverifikasi.</b> Checksum cocok — isi file tidak berubah sejak diekspor'+(p.dieksporOleh?' oleh '+esc(p.dieksporOleh):'')+'.</div>';
-      else if(v.checksumOk===false) h += '<div class="warnbox"><b>Checksum tidak cocok.</b> Isi file berubah atau rusak sejak diekspor. Periksa sumber file sebelum menerima — pilihan Ganti Total diblokir untuk file ini.</div>';
+      else if(v.checksumOk===false) h += '<div class="warnbox"><b>Checksum tidak cocok.</b> Isi file berubah atau rusak sejak diekspor. Periksa sumber file sebelum menerima — pilihan Timpa Semua diblokir untuk file ini.</div>';
       else h += '<div class="warnbox"><b>File lama tanpa checksum.</b> Isi tetap diperiksa duplikat &amp; relasinya di bawah, tapi keutuhan file tidak bisa diverifikasi.</div>';
       if(v.masalah.length) h += '<div class="warnbox"><b>'+v.masalah.length+' masalah di dalam file:</b><br>'+v.masalah.slice(0,12).map(function(m){ return "• "+esc(m); }).join("<br>")+(v.masalah.length>12?"<br>• …dan "+(v.masalah.length-12)+" lainnya":"")+'</div>';
       else h += '<div class="okbox"><b>Tidak ada duplikat di dalam file</b> dan semua relasi pelanggan–kebun–blok utuh.</div>';
@@ -9288,41 +9448,377 @@
       KOLEKSI.forEach(function(k){ s[k] = Array.isArray(p[k]) ? p[k].length : 0; });
       return s;
     }
-    function mergePayload(p){
-      /* Gabung berdasarkan ID: baru ditambah, yang sudah ada diperbarui, tidak ada duplikat. */
-      var hasil = {};
+
+    /* ================== GABUNG BERDASARKAN JAM UBAH + CATATAN HAPUS (v1.5.6) ==================
+       Aturan gabung (desain disetujui ro 22 Dec 2026), per entitas ber-ID:
+       - baru di file -> ditambahkan; cuma di perangkat -> tetap.
+       - sama ID, isi beda -> diambil yang terakhir diubah (updatedAt).
+         File lama tanpa jam ubah tidak menimpa data perangkat yang sudah
+         berjam ubah; keduanya tanpa jam ubah -> isi file diambil seperti
+         cara lama (dan dinyatakan di pratinjau, tidak diam-diam).
+       - sudah dihapus di file (tombstone ikut backup) -> ikut terhapus di
+         perangkat, kecuali di perangkat diubah sesudah jam hapusnya.
+       - sudah dihapus di perangkat ini -> isi file lama tidak
+         memunculkannya lagi, kecuali diubah sesudah jam hapusnya.
+       - hapus pelanggan/kebun/blok ikut menghapus data terkaitnya
+         (sama seperti hapus manual di aplikasi), tercatat di pratinjau.
+       - foto blok ikut entitas blok; file tanpa isi foto (snapshot lokal)
+         tidak menghapus foto di perangkat; blok terhapus -> foto di
+         gudang berkas ikut dibersihkan saat simpan.
+       Riwayat observasi/catatan per blok digabung union (tidak ada yang
+       hilang, import ulang tidak dobel) dan tidak menimpa populasi/SPH
+       master. Observasi/evaluasi per blok + biaya mengikuti aturan jam
+       ubah yang sama. analisisGabung() murni membaca (untuk pratinjau);
+       mergePayload() menerapkan putusan yang sama persis. */
+    function jamUbah(e){ return (e && typeof e.updatedAt==="string" && e.updatedAt) ? e.updatedAt : null; }
+    function isiSamaEntitas(koleksi, lokal, masuk){
+      if(sidikEntitas(lokal)!==sidikEntitas(masuk)) return false;
+      if(koleksi==="blok"){
+        var fm = sidikFotoEntitas(masuk);
+        if(fm && fm!==sidikFotoEntitas(lokal)) return false;
+      }
+      return true;
+    }
+    function putusanKonflikIsi(lokal, masuk){
+      var jl = jamUbah(lokal), jm = jamUbah(masuk);
+      if(jl && jm){
+        if(jm>jl) return {status:"diperbarui",
+          alasan:"di file diubah "+fmtWaktu(jm)+", di perangkat "+fmtWaktu(jl)+" — diambil yang terakhir diubah"};
+        return {status:"tetap", konflik:true,
+          alasan:"di perangkat diubah "+fmtWaktu(jl)+", di file "+fmtWaktu(jm)+" — yang di perangkat lebih baru/sama, dipertahankan"};
+      }
+      if(jm) return {status:"diperbarui",
+        alasan:"di file diubah "+fmtWaktu(jm)+"; di perangkat belum ada jam ubah (data lama) — diambil isi file"};
+      if(jl) return {status:"tetap", konflik:true,
+        alasan:"file lama tanpa jam ubah tidak menimpa data perangkat yang diubah "+fmtWaktu(jl)};
+      return {status:"diperbarui",
+        alasan:"keduanya tanpa jam ubah (data lama) — diambil isi file seperti cara lama"};
+    }
+    function analisisGabung(p){
+      var masukMap = {}, lokalMap = {}, tombMasuk = {}, tombLokal = {}, putusan = {};
       KOLEKSI.forEach(function(k){
-        hasil[k] = {baru:0, diperbarui:0};
-        if(!Array.isArray(p[k])) return;
-        p[k].forEach(function(item){
-          if(!isObj(item) || !item.id) return;
-          var idx = data[k].findIndex(function(x){ return x.id===item.id; });
-          if(idx>=0){
-            /* Gabung aman: file tanpa foto blok (mis. snapshot lokal)
-               tidak menghapus foto yang sudah ada di perangkat ini. */
-            if(k==="blok" && !item.foto && data[k][idx].foto)
-              item = Object.assign({}, item, {foto:data[k][idx].foto});
-            data[k][idx] = item; hasil[k].diperbarui++;
+        masukMap[k] = {}; lokalMap[k] = {};
+        (Array.isArray(p[k])?p[k]:[]).forEach(function(e){ if(isObj(e) && e.id) masukMap[k][e.id] = e; });
+        (data[k]||[]).forEach(function(e){ if(isObj(e) && e.id) lokalMap[k][e.id] = e; });
+      });
+      var kumpulTomb = function(daftar, tujuan){
+        (Array.isArray(daftar)?daftar:[]).forEach(function(t){
+          if(!isObj(t) || KOLEKSI.indexOf(t.koleksi)<0 || !t.id || !t.deletedAt) return;
+          var kunci = t.koleksi+"|"+t.id;
+          if(!tujuan[kunci] || t.deletedAt>tujuan[kunci].deletedAt) tujuan[kunci] = t;
+        });
+      };
+      kumpulTomb(p.terhapus, tombMasuk);
+      kumpulTomb(data.terhapus, tombLokal);
+      KOLEKSI.forEach(function(k){
+        var ids = {};
+        Object.keys(lokalMap[k]).forEach(function(id){ ids[id] = true; });
+        Object.keys(masukMap[k]).forEach(function(id){ ids[id] = true; });
+        Object.keys(tombMasuk).concat(Object.keys(tombLokal)).forEach(function(kunci){
+          if(kunci.indexOf(k+"|")===0) ids[kunci.slice(k.length+1)] = true;
+        });
+        Object.keys(ids).forEach(function(id){
+          var lokalMentah = lokalMap[k][id] || null;
+          var masuk = masukMap[k][id] || null;
+          var tf = tombMasuk[k+"|"+id] || null;
+          var tl = tombLokal[k+"|"+id] || null;
+          if(masuk && tf){
+            if(jamUbah(masuk) && jamUbah(masuk)>tf.deletedAt) tf = null; else masuk = null;
           }
-          else { data[k].push(item); hasil[k].baru++; }
+          var zombie = !!(lokalMentah && tl && !(jamUbah(lokalMentah) && jamUbah(lokalMentah)>tl.deletedAt));
+          var L = zombie ? null : lokalMentah;
+          var put = null;
+          if(masuk){
+            if(tl && !(jamUbah(masuk) && jamUbah(masuk)>tl.deletedAt)){
+              put = {status:"dilewati",
+                alasan:"sudah dihapus di perangkat ini "+fmtWaktu(tl.deletedAt)+"; isi file tidak lebih baru — tidak dimunculkan lagi"};
+            } else if(!L){
+              put = {status:"baru",
+                alasan: tl ? "dimunculkan lagi: di file diubah "+fmtWaktu(jamUbah(masuk))+", sesudah dihapus di perangkat "+fmtWaktu(tl.deletedAt)
+                           : "belum ada di perangkat ini"};
+            } else if(isiSamaEntitas(k, L, masuk)){
+              put = {status:"tetap", alasan:"isi sama"};
+            } else {
+              put = putusanKonflikIsi(L, masuk);
+            }
+          } else if(tf){
+            if(L && jamUbah(L) && jamUbah(L)>tf.deletedAt){
+              put = {status:"tetap", konflik:true,
+                alasan:"di file dihapus "+fmtWaktu(tf.deletedAt)+", tapi di perangkat diubah sesudahnya "+fmtWaktu(jamUbah(L))+" — dipertahankan"};
+            } else if(L){
+              put = {status:"dihapus",
+                alasan:"sudah dihapus di file "+fmtWaktu(tf.deletedAt)+
+                  (jamUbah(L) ? "; di perangkat terakhir diubah "+fmtWaktu(jamUbah(L))
+                              : "; data perangkat tanpa jam ubah (data lama)")};
+            } else if(!lokalMentah && tl && tl.deletedAt>=tf.deletedAt){
+              put = null; /* catatan hapus ini sudah dikenal perangkat ini */
+            } else {
+              put = {status:"catatanHapus",
+                alasan:"catatan hapus dari file disimpan supaya tidak muncul lagi dari file lama"};
+            }
+          } else if(L){
+            put = {status:"tetap", alasan:"cuma ada di perangkat ini — tetap"};
+          } else if(zombie){
+            put = {status:"dihapus",
+              alasan:"sudah tercatat terhapus di perangkat ini "+fmtWaktu(tl.deletedAt)};
+          }
+          if(!put) return;
+          put.koleksi = k; put.id = id; put.lokal = lokalMentah; put.masuk = masuk;
+          put.tombMasuk = tf; put.tombLokal = tl; put.zombie = zombie;
+          put.label = (masuk || lokalMentah) ? labelEntitas(k, masuk || lokalMentah)
+                    : ((tf && tf.nama) || (tl && tl.nama) || (KOLEKSI_LABEL[k]+" "+id));
+          putusan[k+"|"+id] = put;
         });
       });
-      ["catatan","observasi","obsRiwayat","evaluasi"].forEach(function(k){
-        if(isObj(p[k])){
-          Object.keys(p[k]).forEach(function(blokId){
-            if(k==="catatan" || k==="obsRiwayat"){
-              var lama = Array.isArray(data[k][blokId]) ? data[k][blokId] : [];
-              var masuk = Array.isArray(p[k][blokId]) ? p[k][blokId] : [];
-              var kunci = function(x){ return JSON.stringify(x); };
-              masuk.forEach(function(x){
-                if(!lama.some(function(y){ return kunci(y)===kunci(x); })) lama.unshift(x);
-              });
-              data[k][blokId] = lama;
-            } else {
-              data[k][blokId] = p[k][blokId];
-            }
-          });
+      /* Ikut terhapus: pelanggan -> kebun -> blok -> data terkait blok,
+         sama seperti hapus manual. Yang cuma ada di file dilewati. */
+      var sesuaikanIkut = function(koleksi, id, alasanIkut, waktuHapus){
+        var put = putusan[koleksi+"|"+id];
+        if(!put || put.status==="dihapus" || put.status==="dilewati" || put.status==="catatanHapus") return;
+        if(put.lokal && !put.zombie){
+          put.status = "dihapus"; put.alasan = alasanIkut; put.konflik = false;
+          put.ikutTombWaktu = waktuHapus || null;
+        } else {
+          put.status = "dilewati"; put.alasan = alasanIkut+" — tidak dimasukkan"; put.konflik = false;
         }
+      };
+      var setTerhapus = function(koleksi){
+        var set = {};
+        Object.keys(putusan).forEach(function(kunci){
+          var put = putusan[kunci];
+          if(put.koleksi===koleksi && put.status==="dihapus")
+            set[put.id] = put.tombMasuk ? put.tombMasuk.deletedAt : (put.ikutTombWaktu || null);
+        });
+        return set;
+      };
+      var ikutDari = function(koleksi, field, setInduk, alasanIkut){
+        Object.keys(putusan).forEach(function(kunci){
+          var put = putusan[kunci];
+          if(put.koleksi!==koleksi) return;
+          var ent = put.masuk || put.lokal;
+          if(ent && setInduk.hasOwnProperty(ent[field]))
+            sesuaikanIkut(koleksi, put.id, alasanIkut, setInduk[ent[field]]);
+        });
+      };
+      ikutDari("kebun", "pelangganId", setTerhapus("pelanggan"), "ikut pelanggan yang terhapus");
+      ikutDari("blok", "kebunId", setTerhapus("kebun"), "ikut kebun yang terhapus");
+      var blokHapus = setTerhapus("blok");
+      ["rencana","lsu","ssu","pengingat"].forEach(function(k){
+        ikutDari(k, "blokId", blokHapus, "ikut blok yang terhapus");
+      });
+      /* Data per blok (catatan/riwayat union; observasi/evaluasi jam ubah) */
+      var kunci = {catatanBaru:0, obsRiwayatBaru:0,
+        observasi:{baru:0,diperbarui:0,tetap:0}, evaluasi:{baru:0,diperbarui:0,tetap:0},
+        observasiPutusan:{}, evaluasiPutusan:{}, detail:[]};
+      var kodeBlokGabung = function(blokId){
+        var b = blokById(blokId) || masukMap.blok[blokId];
+        return b ? b.kode : blokId;
+      };
+      ["catatan","obsRiwayat"].forEach(function(k){
+        if(!isObj(p[k])) return;
+        Object.keys(p[k]).forEach(function(blokId){
+          if(blokHapus.hasOwnProperty(blokId)) return;
+          var lama = Array.isArray(data[k][blokId]) ? data[k][blokId] : [];
+          var terlihat = {};
+          lama.forEach(function(x){ terlihat[JSON.stringify(x)] = true; });
+          (Array.isArray(p[k][blokId])?p[k][blokId]:[]).forEach(function(x){
+            var sidikX = JSON.stringify(x);
+            if(!terlihat[sidikX]){ terlihat[sidikX] = true; kunci[k+"Baru"]++; }
+          });
+        });
+      });
+      ["observasi","evaluasi"].forEach(function(k){
+        if(!isObj(p[k])) return;
+        Object.keys(p[k]).forEach(function(blokId){
+          if(blokHapus.hasOwnProperty(blokId)) return;
+          var masuk = p[k][blokId];
+          if(!isObj(masuk)) return;
+          var lokal = isObj(data[k][blokId]) ? data[k][blokId] : null;
+          var put;
+          if(!lokal) put = {status:"baru", alasan:"belum ada di perangkat ini"};
+          else if(kanonikIsi(lokal)===kanonikIsi(masuk)) put = {status:"tetap", alasan:"isi sama"};
+          else put = putusanKonflikIsi(lokal, masuk);
+          kunci[k][put.status]++;
+          kunci[k+"Putusan"][blokId] = {status:put.status, masuk:masuk};
+          if(put.status!=="tetap" || put.konflik)
+            kunci.detail.push({status:put.status, konflik:!!put.konflik,
+              label:(k==="observasi"?"Observasi Blok ":"Evaluasi Blok ")+kodeBlokGabung(blokId),
+              alasan:put.alasan});
+        });
+      });
+      var biayaPut = null;
+      if(isObj(p.biaya)){
+        if(kanonikIsi(data.biaya||{})===kanonikIsi(p.biaya)) biayaPut = {status:"tetap", alasan:"isi sama"};
+        else biayaPut = putusanKonflikIsi(data.biaya||{}, p.biaya);
+        if(biayaPut.status!=="tetap" || biayaPut.konflik)
+          kunci.detail.push({status:biayaPut.status, konflik:!!biayaPut.konflik,
+            label:"Estimasi biaya (aplikasi + angkut)", alasan:biayaPut.alasan});
+      }
+      var perKoleksi = {}, total = {baru:0,diperbarui:0,tetap:0,dihapus:0,dilewati:0,catatanHapus:0};
+      KOLEKSI.forEach(function(k){
+        perKoleksi[k] = {baru:0,diperbarui:0,tetap:0,dihapus:0,dilewati:0,catatanHapus:0,
+          diFile:Object.keys(masukMap[k]).length};
+      });
+      var detail = [];
+      Object.keys(putusan).forEach(function(kunciPut){
+        var put = putusan[kunciPut];
+        perKoleksi[put.koleksi][put.status]++;
+        total[put.status]++;
+        if(put.status!=="tetap" && put.status!=="catatanHapus" || put.konflik)
+          detail.push({status:put.status, konflik:!!put.konflik, koleksi:put.koleksi,
+            label:put.label, alasan:put.alasan});
+      });
+      var urutanStatus = {baru:0,diperbarui:1,dihapus:2,dilewati:3,tetap:4};
+      detail = detail.concat(kunci.detail).sort(function(a,b){
+        return (urutanStatus[a.status]-urutanStatus[b.status]) ||
+          String(a.label).localeCompare(String(b.label));
+      });
+      return {putusan:putusan, perKoleksi:perKoleksi, total:total, detail:detail,
+        kunci:kunci, biaya:biayaPut, blokHapus:blokHapus};
+    }
+    function pratinjauGabungHtml(pData){
+      var r = analisisGabung(pData), t = r.total;
+      var h = '<div class="previewbox"><b>Kalau digabung:</b> '+
+        '<b>+'+t.baru+'</b> baru ditambahkan · <b>'+t.diperbarui+'</b> diperbarui (diambil yang terakhir diubah) · '+
+        '<b>'+t.tetap+'</b> tetap di perangkat · <b>'+t.dihapus+'</b> dihapus (sudah dihapus di file)';
+      if(t.dilewati) h += '<br>'+t.dilewati+' dari file dilewati (sudah dihapus di perangkat ini / induknya terhapus)';
+      if(t.catatanHapus) h += '<br>'+t.catatanHapus+' catatan hapus dari file disimpan supaya data itu tidak muncul lagi dari file lama';
+      var barisKunci = [];
+      if(r.kunci.catatanBaru) barisKunci.push("catatan blok +"+r.kunci.catatanBaru);
+      if(r.kunci.obsRiwayatBaru) barisKunci.push("riwayat observasi +"+r.kunci.obsRiwayatBaru);
+      ["observasi","evaluasi"].forEach(function(k){
+        var c = r.kunci[k];
+        if(c.baru||c.diperbarui) barisKunci.push(k+" blok "+c.baru+" baru/"+c.diperbarui+" diperbarui");
+      });
+      if(barisKunci.length) h += '<br><span class="muted">Ikut digabung: '+barisKunci.join(" · ")+'</span>';
+      h += '</div>';
+      h += '<div class="tablewrap"><table class="cmp"><tr><th>Data</th><th class="num">Di file</th>'+
+        '<th class="num">Baru</th><th class="num">Diperbarui</th><th class="num">Tetap</th><th class="num">Dihapus</th></tr>'+
+        KOLEKSI.filter(function(k){
+          var c = r.perKoleksi[k];
+          return c.diFile||c.baru||c.diperbarui||c.tetap||c.dihapus||c.dilewati;
+        }).map(function(k){
+          var c = r.perKoleksi[k];
+          return '<tr><td><b>'+KOLEKSI_LABEL[k]+'</b></td><td class="num">'+c.diFile+'</td>'+
+            '<td class="num">'+(c.baru?"+":"")+c.baru+'</td><td class="num">'+c.diperbarui+'</td>'+
+            '<td class="num">'+c.tetap+'</td><td class="num">'+c.dihapus+'</td></tr>';
+        }).join("")+
+        '<tr class="total"><td>Total</td><td class="num"></td><td class="num">+'+t.baru+'</td>'+
+        '<td class="num">'+t.diperbarui+'</td><td class="num">'+t.tetap+'</td><td class="num">'+t.dihapus+'</td></tr>'+
+        '</table></div>';
+      if(r.detail.length){
+        var labelStatus = {baru:"Baru", diperbarui:"Diperbarui", dihapus:"Dihapus",
+          dilewati:"Dilewati", tetap:"Tetap (konflik)"};
+        h += '<details style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px 15px; margin-bottom:14px;">'+
+          '<summary style="font-weight:800; cursor:pointer;">Lihat daftar perubahan ('+r.detail.length+')</summary>'+
+          '<div style="margin-top:10px; font-size:13.5px; line-height:1.55;">'+
+          r.detail.slice(0,300).map(function(d){
+            return '<div style="padding:7px 0; border-bottom:1px solid var(--border);"><b>'+
+              labelStatus[d.status]+': '+esc(d.label)+'</b><br><span class="muted">'+esc(d.alasan)+'</span></div>';
+          }).join("")+
+          (r.detail.length>300 ? '<div class="muted" style="padding-top:8px;">…dan '+(r.detail.length-300)+' perubahan lainnya</div>' : '')+
+          '</div></details>';
+      }
+      return h;
+    }
+    function mergePayload(p){
+      /* Terapkan putusan analisisGabung persis seperti pratinjau:
+         baru ditambah, konflik diambil terakhir diubah, tombstone
+         menghapus, yang cuma di perangkat tetap. Tanpa duplikat ID. */
+      var rencana = analisisGabung(p);
+      var salinMasuk = function(k, lokal, masuk){
+        var c = JSON.parse(JSON.stringify(masuk));
+        /* Gabung aman: file tanpa foto blok (mis. snapshot lokal)
+           tidak menghapus foto yang sudah ada di perangkat ini. */
+        if(k==="blok" && !c.foto && lokal && lokal.foto) c.foto = lokal.foto;
+        return c;
+      };
+      KOLEKSI.forEach(function(k){
+        var akhir = [];
+        (data[k]||[]).forEach(function(e){
+          var put = rencana.putusan[k+"|"+e.id];
+          if(!put){ akhir.push(e); return; }
+          if(put.status==="tetap"){
+            var jm = put.masuk ? jamUbah(put.masuk) : null;
+            if(jm && (!jamUbah(e) || jm>jamUbah(e))) e.updatedAt = jm;
+            akhir.push(e);
+          } else if(put.status==="diperbarui"){
+            akhir.push(salinMasuk(k, e, put.masuk));
+          }
+          /* dihapus / dilewati (sudah terhapus di sini) -> tidak ikut */
+        });
+        (Array.isArray(p[k])?p[k]:[]).forEach(function(e){
+          if(!isObj(e) || !e.id) return;
+          var put = rencana.putusan[k+"|"+e.id];
+          if(put && put.status==="baru") akhir.push(salinMasuk(k, null, e));
+        });
+        data[k] = akhir;
+      });
+      /* Catatan hapus akhir: yang hidup menang, yang terhapus tercatat */
+      var tombAkhir = {};
+      (Array.isArray(data.terhapus)?data.terhapus:[]).forEach(function(t){
+        if(isObj(t) && t.koleksi && t.id) tombAkhir[t.koleksi+"|"+t.id] = t;
+      });
+      Object.keys(rencana.putusan).forEach(function(kunciPut){
+        var put = rencana.putusan[kunciPut];
+        if(put.status==="dihapus"){
+          var waktu = put.tombMasuk ? put.tombMasuk.deletedAt
+                    : (put.ikutTombWaktu || new Date().toISOString());
+          if(!tombAkhir[kunciPut] || waktu>tombAkhir[kunciPut].deletedAt)
+            tombAkhir[kunciPut] = {koleksi:put.koleksi, id:put.id, deletedAt:waktu, nama:put.label};
+        } else if(put.status==="catatanHapus" && put.tombMasuk){
+          if(!tombAkhir[kunciPut] || put.tombMasuk.deletedAt>tombAkhir[kunciPut].deletedAt)
+            tombAkhir[kunciPut] = {koleksi:put.koleksi, id:put.id,
+              deletedAt:put.tombMasuk.deletedAt, nama:put.label};
+        } else if(put.status==="baru" || put.status==="diperbarui" || put.status==="tetap"){
+          delete tombAkhir[kunciPut];
+        }
+      });
+      data.terhapus = Object.keys(tombAkhir).map(function(kunciPut){ return tombAkhir[kunciPut]; });
+      /* Catatan & riwayat observasi per blok: union tanpa dobel */
+      ["catatan","obsRiwayat"].forEach(function(k){
+        if(!isObj(p[k])) return;
+        Object.keys(p[k]).forEach(function(blokId){
+          if(rencana.blokHapus.hasOwnProperty(blokId)) return;
+          var lama = Array.isArray(data[k][blokId]) ? data[k][blokId] : [];
+          var masukArr = Array.isArray(p[k][blokId]) ? p[k][blokId] : [];
+          masukArr.forEach(function(x){
+            var sidikX = JSON.stringify(x);
+            if(!lama.some(function(y){ return JSON.stringify(y)===sidikX; }))
+              lama.unshift(JSON.parse(sidikX));
+          });
+          data[k][blokId] = lama;
+        });
+      });
+      ["observasi","evaluasi"].forEach(function(k){
+        var putMap = rencana.kunci[k+"Putusan"] || {};
+        Object.keys(putMap).forEach(function(blokId){
+          var put = putMap[blokId];
+          if(put.status==="baru" || put.status==="diperbarui"){
+            data[k][blokId] = JSON.parse(JSON.stringify(put.masuk));
+          } else if(put.status==="tetap" && isObj(data[k][blokId])){
+            var jm = jamUbah(put.masuk);
+            if(jm && (!jamUbah(data[k][blokId]) || jm>jamUbah(data[k][blokId])))
+              data[k][blokId].updatedAt = jm;
+          }
+        });
+      });
+      /* Blok terhapus: data per blok + rujukan rekomendasi dibersihkan;
+         foto bloknya dibersihkan dari gudang berkas saat save(). */
+      var blokHapusIds = Object.keys(rencana.blokHapus);
+      blokHapusIds.forEach(function(blokId){
+        delete data.catatan[blokId]; delete data.observasi[blokId];
+        delete data.obsRiwayat[blokId]; delete data.evaluasi[blokId];
+        if(data.obsUpdate && data.obsUpdate.blokId===blokId) data.obsUpdate = null;
+      });
+      if(blokHapusIds.length) data.program.forEach(function(pr){
+        pr.items = (pr.items||[]).filter(function(it){ return !rencana.blokHapus.hasOwnProperty(it.blokId); });
+        if(Array.isArray(pr.blokIds))
+          pr.blokIds = pr.blokIds.filter(function(bid){ return !rencana.blokHapus.hasOwnProperty(bid); });
+        (pr.grup||[]).forEach(function(g){
+          if(Array.isArray(g.blokIds))
+            g.blokIds = g.blokIds.filter(function(bid){ return !rencana.blokHapus.hasOwnProperty(bid); });
+        });
       });
       if(isObj(p.genCatatan)){
         Object.keys(p.genCatatan).forEach(function(k){
@@ -9334,8 +9830,11 @@
           if(isObj(p.ujiPerangkat[k]) && !isObj(data.ujiPerangkat[k])) data.ujiPerangkat[k] = p.ujiPerangkat[k];
         });
       }
-      if(p.obsUpdate && !data.obsUpdate) data.obsUpdate = p.obsUpdate;
-      if(isObj(p.biaya)) data.biaya = p.biaya;
+      if(p.obsUpdate && !data.obsUpdate &&
+         !(p.obsUpdate.blokId && rencana.blokHapus.hasOwnProperty(p.obsUpdate.blokId)))
+        data.obsUpdate = p.obsUpdate;
+      if(rencana.biaya && rencana.biaya.status==="diperbarui")
+        data.biaya = JSON.parse(JSON.stringify(p.biaya));
       if(isObj(p.counter)){
         Object.keys(p.counter).forEach(function(k){
           if(typeof p.counter[k]==="number" && p.counter[k]>(data.counter[k]||0)) data.counter[k] = p.counter[k];
@@ -9343,6 +9842,9 @@
       }
       normalizeData(data);
       segarkanFotoMemoriDariData();
+      resetBaselineCap(); /* cap dari file dipertahankan, tidak dicap ulang */
+      var hasil = rencana.perKoleksi;
+      hasil.total = rencana.total; hasil.detail = rencana.detail; hasil.kunci = rencana.kunci;
       return hasil;
     }
     function replacePayload(p){
@@ -9354,6 +9856,7 @@
       baru.obsUpdate = p.obsUpdate || null;
       if(isObj(p.biaya)) baru.biaya = p.biaya;
       if(isObj(p.counter)) baru.counter = p.counter;
+      baru.terhapus = Array.isArray(p.terhapus) ? JSON.parse(JSON.stringify(p.terhapus)) : [];
       baru.backupLog = data.backupLog;
       baru.meta = data.meta;
       if(p.fotoTersimpanDiGudang){
@@ -9366,6 +9869,7 @@
       }
       data = normalizeData(baru) || emptyData();
       segarkanFotoMemoriDariData();
+      resetBaselineCap(); /* timpa semua: cap & catatan hapus persis isi file */
     }
     function setelahDataBerubah(pesan){
       save();
@@ -9424,7 +9928,7 @@
     SCREENS.previewImport = function(){
       var p = ui.pendingImport;
       var h = heroHtml({back:ui.importFrom||"beranda", backLabel:"Kembali", title:"Pratinjau Terima Update",
-        sub:"Data digabung berdasarkan ID — yang baru ditambah, yang sudah ada diperbarui, tidak ada duplikat."});
+        sub:"Gabung berdasarkan ID + jam terakhir diubah: baru ditambah, konflik diambil yang terakhir diubah, yang sudah dihapus di file ikut terhapus, sisanya tetap. Tidak ada duplikat."});
       h += '<div class="wrap">';
       if(!p){
         h += emptyCard("Tidak ada file yang menunggu","Pilih file JSON AgroCore_Update untuk melihat pratinjaunya.","Pilih File Update","terimaUpdate");
@@ -9438,39 +9942,33 @@
       h += '<div class="previewbox"><b>File: '+esc(p.namaFile)+'</b><br><span class="muted">'+
         (p.data.diekspor ? "Diekspor "+esc(fmtTglPanjang(String(p.data.diekspor).slice(0,10))) : "Tanggal ekspor tidak tercatat")+
         ' · jenis '+(p.data.jenis==="backup"?"backup":"update")+'</span></div>';
-      h += '<div class="tablewrap"><table class="cmp"><tr><th>Data</th><th class="num">Di file</th><th class="num">Baru</th><th class="num">Diperbarui</th></tr>'+
-        KOLEKSI.map(function(k){
-          var items = Array.isArray(p.data[k]) ? p.data[k] : [];
-          var baru = items.filter(function(it){ return it && it.id && !data[k].some(function(x){ return x.id===it.id; }); }).length;
-          var upd = items.length - baru;
-          return '<tr><td><b>'+KOLEKSI_LABEL[k]+'</b></td><td class="num">'+items.length+'</td><td class="num">'+baru+'</td><td class="num">'+upd+'</td></tr>';
-        }).join("")+'</table></div>';
+      h += pratinjauGabungHtml(p.data);
       var ver = verifikasiHtml(p.data);
       h += ver.html;
-      h += '<p class="small muted">Cakupan file: data agronomis (master + GPS, LSU/SSU, rekomendasi &amp; pengingat pemupukan, riwayat observasi, catatan, evaluasi, biaya). Akun, password, sesi, dan log aktivitas tidak ikut. <b>Gabung</b> menambah/memperbarui berdasarkan ID tanpa duplikat; <b>Ganti Total</b> mengganti semua data persis isi file.</p>';
-      h += '<button class="btn solid wide" data-act="importTerima">Terima — Gabung (aman)</button>';
-      h += '<button class="btn danger wide" data-act="importGanti" style="margin-top:10px; background:#fff;" '+(ver.v.checksumOk===false?"disabled":"")+'>Terima — Ganti Total</button>';
-      h += '<button class="btn ghost wide" data-act="importTolak" style="margin-top:10px;">Tolak</button>';
+      h += '<p class="small muted">Cakupan file: data agronomis (master + GPS, LSU/SSU, rekomendasi &amp; pengingat pemupukan, riwayat observasi, catatan, evaluasi, biaya, catatan hapus). Akun, password, sesi, dan log aktivitas tidak ikut. <b>Gabungkan Data</b> menggabung berdasarkan ID + jam terakhir diubah tanpa duplikat; <b>Timpa Semua (cara lama)</b> mengganti semua data persis isi file — data perangkat yang tidak ada di file hilang.</p>';
+      h += '<button class="btn solid wide" data-act="importTerima">Gabungkan Data</button>';
+      h += '<button class="btn danger wide" data-act="importGanti" style="margin-top:10px; background:#fff;" '+(ver.v.checksumOk===false?"disabled":"")+'>Timpa Semua (cara lama)</button>';
+      h += '<button class="btn ghost wide" data-act="importTolak" style="margin-top:10px;">Batal</button>';
       return h + '</div>';
     };
     ACTIONS.importTolak = function(){
       ui.pendingImport = null;
-      toast("Update ditolak — tidak ada data yang berubah.");
+      toast("Terima update dibatalkan — tidak ada data yang berubah.");
       go(ui.importFrom || "beranda");
     };
     ACTIONS.importGanti = function(){
       if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = ui.pendingImport; if(!p) return;
-      if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Ganti Total diblokir. Gunakan Gabung atau minta file yang utuh."); return; }
-      askConfirm({guard:"admin", back:"previewImport", title:"Ganti Total dari Update?", danger:true,
-        desc:"Semua data agronomis saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang. Akun dan log aktivitas tidak berubah.",
-        okLabel:"Ya, Ganti Total", onOk:function(){
+      if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Timpa Semua diblokir. Gunakan Gabungkan Data atau minta file yang utuh."); return; }
+      askConfirm({guard:"admin", back:"previewImport", title:"Timpa Semua (cara lama)?", danger:true,
+        desc:"Semua data agronomis saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang, termasuk yang lebih baru di perangkat ini. Akun dan log aktivitas tidak berubah.",
+        okLabel:"Ya, Timpa Semua", onOk:function(){
           replacePayload(p.data);
-          data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Terima update (ganti total)", keterangan:p.namaFile});
+          data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Terima update (timpa semua)", keterangan:p.namaFile});
           ui.pendingImport = null;
           ui.ctx.pelangganId = null; ui.ctx.kebunId = null; saveCtx(); save();
-          addLog("Backup", "Terima update (ganti total)", "Semua data diganti persis dengan isi file "+p.namaFile+" (terverifikasi).", {pelanggan:"", kebun:""});
-          toast("Update ganti total selesai — data kembali seperti isi file.");
+          addLog("Backup", "Terima update (timpa semua)", "Semua data diganti persis dengan isi file "+p.namaFile+" (terverifikasi).", {pelanggan:"", kebun:""});
+          toast("Timpa semua selesai — data kembali seperti isi file.");
           go("pilihPelanggan");
         }});
     };
@@ -9480,10 +9978,9 @@
       var hasil = mergePayload(p.data);
       var namaFileImport = p.namaFile;
       ui.pendingImport = null;
-      var totalBaru = KOLEKSI.reduce(function(a,k){ return a+hasil[k].baru; },0);
-      var totalUpd = KOLEKSI.reduce(function(a,k){ return a+hasil[k].diperbarui; },0);
-      addLog("Backup", "Terima update", "Update dari file "+namaFileImport+" diterima — "+totalBaru+" data baru masuk, "+totalUpd+" data diperbarui, tanpa duplikat.");
-      setelahDataBerubah("Update diterima — "+totalBaru+" data baru masuk, "+totalUpd+" data diperbarui, tanpa duplikat.");
+      var tg = hasil.total;
+      addLog("Backup", "Terima update (gabung)", "Update dari file "+namaFileImport+" digabung — +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus, tanpa duplikat.");
+      setelahDataBerubah("Data digabung — +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus.");
     };
 
     /* ---------- Backup & Keamanan ---------- */
@@ -9624,7 +10121,7 @@
           'Download file backup manual secara berkala dan simpan di tempat lain (mis. Drive/WhatsApp ke diri sendiri).</p>'+
         (data.meta.autoBackupGagal && (!data.meta.lastAutoBackup || data.meta.autoBackupGagal > data.meta.lastAutoBackup)
           ? '<div class="warnbox"><b>Snapshot otomatis terakhir gagal dibuat</b> ('+esc(fmtWaktu(data.meta.autoBackupGagal))+') — penyimpanan browser mungkin penuh. Download backup manual sekarang.</div>' : '')+
-        '<p class="small muted" style="margin:0 0 12px;">Checksum data saat ini: <b>'+payloadChecksum(exportPayload("cek"))+'</b> — file backup/update membawa checksum yang sama dan diverifikasi saat pratinjau restore/terima update; file yang berubah/rusak terdeteksi dan Ganti Total diblokir.</p>'+
+        '<p class="small muted" style="margin:0 0 12px;">Checksum data saat ini: <b>'+payloadChecksum(exportPayload("cek"))+'</b> — file backup/update membawa checksum yang sama dan diverifikasi saat pratinjau restore/terima update; file yang berubah/rusak terdeteksi dan Timpa Semua diblokir.</p>'+
         '<button class="btn solid wide" data-act="backupUnduh">Download Backup Sekarang</button>'+
         '<div class="btnrow"><button class="btn" data-act="snapshotSekarang">Buat Snapshot Sekarang</button>'+
         '<button class="btn ghost" data-act="pulihkanSnapshot"'+(snapAda?'':' disabled')+'>Pulihkan Snapshot Otomatis</button></div>'+
@@ -9632,10 +10129,10 @@
       h += '<h2 class="sec">Backup &amp; Restore</h2>';
       h += '<div class="menu">'+
         '<button data-act="backupUnduh"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Download Backup Sekarang (JSON lengkap)</b><span class="sub">Unduh semua data: master, pengingat, observasi, pengingat & rekomendasi pemupukan, analisis, laporan, biaya</span></span></button>'+
-        '<button data-act="restoreBackup"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Restore dari File</b><span class="sub">Pilih file backup/update, pratinjau, lalu gabung atau ganti total</span></span></button>'+
+        '<button data-act="restoreBackup"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Restore dari File</b><span class="sub">Pilih file backup/update, pratinjau baru/diperbarui/tetap/dihapus, lalu Gabungkan Data atau Timpa Semua</span></span></button>'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update Data Agronomis</b><span class="sub">Satu file JSON ber-checksum untuk dikirim (mis. via WhatsApp) — tanpa akun/log</span></span></button>'+
         '<button data-act="eksporIdentitasObservasi"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Ekspor Identitas untuk Observasi</b><span class="sub">'+(ctxValid() ? "Hanya identitas "+esc(ctxPelanggan().nama)+" / Kebun Estate "+esc(ctxKebun().nama)+" + "+ctxBlok().length+" blok ber-ID — tanpa pemupukan/LSU/biaya/log/akun" : "Pilih pelanggan dan kebun aktif dulu — hanya identitas ber-ID, tanpa pemupukan/LSU/biaya/log/akun")+'</span></span></button>'+
-        '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pratinjau isi file, verifikasi checksum &amp; duplikat, lalu gabung atau ganti total — file hasil Observasi ber-ID juga diterima di sini</span></span></button>'+
+        '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pratinjau gabung + verifikasi checksum, lalu Gabungkan Data atau Timpa Semua — file hasil Observasi ber-ID juga diterima di sini</span></span></button>'+
         '<button data-act="importObsFile"><span class="ic">'+ICON.mata+'</span><span class="tx"><b>Terima Hasil Observasi (JSON ber-ID)</b><span class="sub">Pratinjau dulu: titik masuk riwayat blok, tindak lanjut jadi pengingat, import ulang tidak dobel</span></span></button>'+
         '<button data-act="bukaModul" data-screen="ujiPerangkat"><span class="ic">'+ICON.backup+'</span><span class="tx"><b>Checklist Uji Perangkat</b><span class="sub">Status lulus/belum kamera, GPS, EXIF, watermark, restore ZIP, dan import identitas/observasi di HP</span></span></button>'+
         '</div>';
@@ -9701,7 +10198,7 @@
     SCREENS.previewRestore = function(){
       var p = ui.pendingRestore;
       var h = heroHtml({back:ui.importFrom||"backup", backLabel:"Kembali", title:"Pratinjau Restore",
-        sub:"Periksa isi file sebelum memulihkan data."});
+        sub:"Periksa dulu: yang baru ditambah, konflik diambil yang terakhir diubah, yang sudah dihapus di file ikut terhapus, sisanya tetap di perangkat."});
       h += '<div class="wrap">';
       if(!p){
         h += emptyCard("Tidak ada file yang menunggu","Pilih file backup JSON untuk melihat pratinjaunya.","Pilih File Backup","restoreBackup");
@@ -9714,17 +10211,14 @@
       }
       h += '<div class="previewbox"><b>File: '+esc(p.namaFile)+'</b><br><span class="muted">'+
         (p.data.diekspor ? "Diekspor "+esc(fmtTglPanjang(String(p.data.diekspor).slice(0,10))) : "Tanggal ekspor tidak tercatat")+'</span></div>';
-      h += '<div class="tablewrap"><table class="cmp"><tr><th>Data</th><th class="num">Di file</th><th class="num">Saat ini</th></tr>'+
-        KOLEKSI.map(function(k){
-          return '<tr><td><b>'+KOLEKSI_LABEL[k]+'</b></td><td class="num">'+s[k]+'</td><td class="num">'+data[k].length+'</td></tr>';
-        }).join("")+'</table></div>';
+      h += pratinjauGabungHtml(p.data);
       var verR = verifikasiHtml(p.data);
       h += verR.html;
       h += '<div class="warnbox"><b>Dua pilihan restore:</b><br>'+
-        '<b>Gabung</b> — data file digabung berdasarkan ID, data saat ini yang tidak ada di file tetap aman.<br>'+
-        '<b>Ganti Total</b> — semua data saat ini diganti isi file persis. Gunakan untuk memulihkan setelah reset.</div>';
-      h += '<button class="btn solid wide" data-act="restoreGabung">Restore — Gabung (aman)</button>';
-      h += '<button class="btn danger wide" data-act="restoreGanti" style="margin-top:10px; background:#fff;" '+(verR.v.checksumOk===false?"disabled":"")+'>Restore — Ganti Total</button>';
+        '<b>Gabungkan Data</b> — digabung berdasarkan ID + jam terakhir diubah; yang sudah dihapus di file ikut terhapus, data perangkat yang tidak ada di file tetap aman.<br>'+
+        '<b>Timpa Semua (cara lama)</b> — semua data saat ini diganti isi file persis, yang tidak ada di file hilang. Gunakan untuk memulihkan setelah reset.</div>';
+      h += '<button class="btn solid wide" data-act="restoreGabung">Gabungkan Data</button>';
+      h += '<button class="btn danger wide" data-act="restoreGanti" style="margin-top:10px; background:#fff;" '+(verR.v.checksumOk===false?"disabled":"")+'>Timpa Semua (cara lama)</button>';
       h += '<button class="btn ghost wide" data-act="restoreTolak" style="margin-top:10px;">Batal</button>';
       return h + '</div>';
     };
@@ -9740,25 +10234,25 @@
       data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Restore (gabung)",
         keterangan:p.namaFile});
       ui.pendingRestore = null;
-      var totalBaru = KOLEKSI.reduce(function(a,k){ return a+hasil[k].baru; },0);
-      addLog("Backup", "Restore backup (gabung)", "Restore gabung dari file "+p.namaFile+" selesai — "+totalBaru+" data baru masuk tanpa duplikat.");
-      setelahDataBerubah("Restore gabung selesai — "+totalBaru+" data baru masuk tanpa duplikat.");
+      var tg = hasil.total;
+      addLog("Backup", "Restore backup (gabung)", "Restore gabung dari file "+p.namaFile+" selesai — +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus, tanpa duplikat.");
+      setelahDataBerubah("Restore gabung selesai — +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus.");
     };
     ACTIONS.restoreGanti = function(){
       if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = ui.pendingRestore; if(!p) return;
-      if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Restore Ganti Total diblokir. Gunakan Gabung atau minta file backup yang utuh."); return; }
-      askConfirm({guard:"admin", back:"previewRestore", title:"Ganti Total Semua Data?", danger:true,
-        desc:"Semua data saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang.",
-        okLabel:"Ya, Ganti Total", onOk:function(){
+      if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Timpa Semua diblokir. Gunakan Gabungkan Data atau minta file backup yang utuh."); return; }
+      askConfirm({guard:"admin", back:"previewRestore", title:"Timpa Semua (cara lama)?", danger:true,
+        desc:"Semua data saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang, termasuk yang lebih baru di perangkat ini.",
+        okLabel:"Ya, Timpa Semua", onOk:function(){
           replacePayload(p.data);
-          data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Restore (ganti total)",
+          data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Restore (timpa semua)",
             keterangan:p.namaFile});
           ui.pendingRestore = null;
           ui.ctx.pelangganId = null; ui.ctx.kebunId = null; saveCtx();
           save();
-          addLog("Backup", "Restore backup (ganti total)", "Semua data diganti persis dengan isi file "+p.namaFile+".", {pelanggan:"", kebun:""});
-          toast("Restore ganti total selesai — data kembali seperti isi file backup.");
+          addLog("Backup", "Restore backup (timpa semua)", "Semua data diganti persis dengan isi file "+p.namaFile+".", {pelanggan:"", kebun:""});
+          toast("Timpa semua selesai — data kembali seperti isi file backup.");
           go("pilihPelanggan");
         }});
     };
@@ -10074,6 +10568,7 @@
           /* Tegaskan lagi penanda migrasi kosongkan: data baru sesudah
              reset ini tidak boleh terhapus oleh migrasi sekali jalan. */
           try{ localStorage.setItem(KOSONG_KEY, KOSONG_TANDA); }catch(e){}
+          capDilewati++; /* reset = kosong total, bukan catatan hapus massal */
           var tersimpan = save(true);
           /* Akun demo, sesi, dan log selamat dari sapu kunci di atas —
              catat reset ini ke log supaya tetap ada jejaknya setelah reset. */

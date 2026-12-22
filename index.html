@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.3</title>
+    <title>AgroCore CBT 1 — Versi 1.5.4</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -737,7 +737,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.3 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.4 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -763,7 +763,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.3";
+    var APP_VERSION = "1.5.4";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -1892,10 +1892,8 @@
     SCREENS.login = function(){
       var h = '<div class="hero login-hero">' + LEAF +
         '<div class="login-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.7"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></div>' +
-        '<div class="crumb">Sistem Perkebunan Sawit</div>' +
-        '<h1>AgroCore CBT 1</h1>' +
-        '<div class="sub" style="font-weight:800; margin-bottom:4px;">'+APP_VERSION_LABEL+'</div>' +
-        '<div class="sub">Masuk dulu, lalu pilih pelanggan dan perkebunan — semua modul mengikuti konteks yang dipilih.</div></div>';
+        '<h1>Masuk AgroCore CBT 1</h1>' +
+        '<div class="sub">AgroCore CBT 1 v'+APP_VERSION+' - pendataan agronomis perkebunan sawit</div></div>';
       h += '<div class="wrap">';
       h += '<form id="loginForm" class="card formcard" autocomplete="on">';
       if(ui.loginError) h += '<div class="login-err" role="alert">'+esc(ui.loginError)+'</div>';
@@ -1905,7 +1903,6 @@
         '<div class="pwrow"><input id="loginPass" name="password" type="'+(ui.loginShowPw?"text":"password")+'" autocomplete="current-password" placeholder="Password" value="'+esc(ui.loginPass)+'" data-inp="loginPass" />' +
         '<button type="button" data-act="loginTogglePw" aria-label="'+(ui.loginShowPw?"Sembunyikan password":"Tampilkan password")+'">'+(ui.loginShowPw?"Sembunyi":"Lihat")+'</button></div>');
       h += '<button type="submit" class="btn solid wide" data-act="loginMasuk" style="margin-bottom:12px;">Masuk</button>';
-      h += '<p class="small muted" style="margin:0 0 12px; text-align:center;">Login lokal di perangkat ini saja — bukan akun server/online. Akun, sesi, dan log aktivitas tersimpan di perangkat dan tetap berfungsi offline.</p>';
       h += '</form>';
       return h + '</div>';
     };

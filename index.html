@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.1</title>
+    <title>AgroCore CBT 1 — Versi 1.5.2</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -535,6 +535,118 @@
       .printdoc h3{margin:0 0 2px; font-size:19px;}
       .printdoc .meta{color:var(--muted); font-size:13px; margin-bottom:14px;}
 
+
+      /* ---------- Hak akses login v1.5.1 ----------
+         Mode Lihat saja: tombol tambah/edit/simpan/impor/hapus/reset
+         disembunyikan (guard fungsi tetap yang menegakkan). Kartu daftar
+         yang kliknya membuka form edit (pupukEdit/lsuEdit/ssuEdit) TIDAK
+         disembunyikan supaya datanya tetap terlihat — kliknya ditolak guard. */
+      body.mode-lihat [data-act="tambahPelanggan"],
+      body.mode-lihat [data-act="tambahKebun"],
+      body.mode-lihat [data-act="tambahBlok"],
+      body.mode-lihat [data-act="editPelanggan"],
+      body.mode-lihat [data-act="editKebun"],
+      body.mode-lihat [data-act="editBlok"],
+      body.mode-lihat [data-act="editGps"],
+      body.mode-lihat [data-act="catatanBlok"],
+      body.mode-lihat [data-act="fotoBlok"],
+      body.mode-lihat [data-act="gpsAmbilForm"],
+      body.mode-lihat [data-act="gpsAmbilFormGps"],
+      body.mode-lihat [data-act="remTambah"],
+      body.mode-lihat [data-act="remEdit"],
+      body.mode-lihat [data-act="remProses"],
+      body.mode-lihat [data-act="remAcc"],
+      body.mode-lihat [data-act="remPic"],
+      body.mode-lihat [data-act="remPicSet"],
+      body.mode-lihat [data-act="noteProgress"],
+      body.mode-lihat [data-act="persiapanSet"],
+      body.mode-lihat [data-act="persiapanGrup"],
+      body.mode-lihat [data-act="rencanaTambah"],
+      body.mode-lihat [data-act="rencanaEdit"],
+      body.mode-lihat [data-act="rencanaReal"],
+      body.mode-lihat [data-act="programTambah"],
+      body.mode-lihat [data-act="programEdit"],
+      body.mode-lihat [data-act="programTambahGrup"],
+      body.mode-lihat [data-act="programHapusGrup"],
+      body.mode-lihat [data-act="evalGenTambahItem"],
+      body.mode-lihat [data-act="evalGenHapusItem"],
+      body.mode-lihat [data-act="evalGenSimpan"],
+      body.mode-lihat [data-act="evalGenPengingat"],
+      body.mode-lihat [data-act="evalRiwayatPengingat"],
+      body.mode-lihat [data-act="smartTambahItem"],
+      body.mode-lihat [data-act="smartHapusItem"],
+      body.mode-lihat [data-act="smartKeForm"],
+      body.mode-lihat [data-act="smartSimpan"],
+      body.mode-lihat [data-act="simpanPelanggan"],
+      body.mode-lihat [data-act="simpanKebun"],
+      body.mode-lihat [data-act="simpanBlok"],
+      body.mode-lihat [data-act="simpanCatatan"],
+      body.mode-lihat [data-act="simpanCatatanSelesai"],
+      body.mode-lihat [data-act="simpanGps"],
+      body.mode-lihat [data-act="simpanPengingat"],
+      body.mode-lihat [data-act="simpanAcc"],
+      body.mode-lihat [data-act="simpanRencana"],
+      body.mode-lihat [data-act="simpanRealisasi"],
+      body.mode-lihat [data-act="simpanPupuk"],
+      body.mode-lihat [data-act="simpanLsu"],
+      body.mode-lihat [data-act="simpanSsu"],
+      body.mode-lihat [data-act="simpanEvaluasi"],
+      body.mode-lihat [data-act="simpanBiayaParam"],
+      body.mode-lihat [data-act="simpanHargaPupuk"],
+      body.mode-lihat [data-act="programSimpan"],
+      body.mode-lihat [data-act="lapCatat"],
+      body.mode-lihat [data-act="ujiSet"],
+      body.mode-lihat [data-act="obsTerima"],
+      body.mode-lihat [data-act="obsTolak"],
+      body.mode-lihat [data-act="importObsFile"],
+      body.mode-lihat [data-act="importObsTerima"],
+      body.mode-lihat [data-act="importObsTolak"],
+      body.mode-lihat [data-act="terimaUpdate"],
+      body.mode-lihat [data-act="importTerima"],
+      body.mode-lihat [data-act="importGanti"],
+      body.mode-lihat [data-act="importTolak"],
+      body.mode-lihat [data-act="restoreBackup"],
+      body.mode-lihat [data-act="restoreGabung"],
+      body.mode-lihat [data-act="restoreGanti"],
+      body.mode-lihat [data-act="restoreTolak"],
+      body.mode-lihat [data-act="pulihkanSnapshot"],
+      body.mode-lihat [data-act="snapshotSekarang"],
+      body.mode-lihat [data-act="hapusPelanggan"],
+      body.mode-lihat [data-act="hapusKebun"],
+      body.mode-lihat [data-act="hapusBlok"],
+      body.mode-lihat [data-act="hapusFoto"],
+      body.mode-lihat [data-act="hapusPengingat"],
+      body.mode-lihat [data-act="hapusPupuk"],
+      body.mode-lihat [data-act="hapusRencana"],
+      body.mode-lihat [data-act="hapusRealisasi"],
+      body.mode-lihat [data-act="hapusSampel"],
+      body.mode-lihat [data-act="noteHapus"],
+      body.mode-lihat [data-act="programHapus"],
+      body.mode-lihat [data-act="logHapus"],
+      body.mode-lihat [data-act="resetData"],
+      body.mode-lihat [data-act="pupukTambah"],
+      body.mode-lihat [data-act="lsuTambah"],
+      body.mode-lihat [data-act="ssuTambah"]{display:none !important;}
+      /* Bukan admin (termasuk anggota Bisa isi & edit): hapus data,
+         reset, dan ganti total hanya admin. */
+      body.bukan-admin [data-act="hapusPelanggan"],
+      body.bukan-admin [data-act="hapusKebun"],
+      body.bukan-admin [data-act="hapusBlok"],
+      body.bukan-admin [data-act="hapusFoto"],
+      body.bukan-admin [data-act="hapusPengingat"],
+      body.bukan-admin [data-act="hapusPupuk"],
+      body.bukan-admin [data-act="hapusRencana"],
+      body.bukan-admin [data-act="hapusRealisasi"],
+      body.bukan-admin [data-act="hapusSampel"],
+      body.bukan-admin [data-act="noteHapus"],
+      body.bukan-admin [data-act="programHapus"],
+      body.bukan-admin [data-act="logHapus"],
+      body.bukan-admin [data-act="resetData"],
+      body.bukan-admin [data-act="importGanti"],
+      body.bukan-admin [data-act="restoreGanti"]{display:none !important;}
+      body.mode-lihat [data-inp="genCatatan"], body.mode-lihat [data-inp="ujiCatatan"],
+      body.mode-lihat [data-chg="lapStatus"]{pointer-events:none; opacity:.55;}
+
       /* ---------- Mode laptop landscape (>=1024px) v1.5.0 ----------
          Sidebar hijau berikon di kiri + konten melebar, mengikuti pola
          Rencana Kerja Agronomis. Di bawah 1024px tidak ada aturan di
@@ -617,7 +729,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.1 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.2 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -643,7 +755,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.1";
+    var APP_VERSION = "1.5.2";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -938,6 +1050,22 @@
       updateStatus:null, updateChecking:false
     };
     function save(silent){
+      /* Hak akses v1.5.1 — penjaga simpan pusat: akun Lihat saja tidak
+         pernah menulis data bersama. Mutasi yang sudah terlanjur terjadi
+         di memori dikembalikan ke isi tersimpan supaya tidak ikut tampil/
+         terekspor, dan penolakan disampaikan jelas (kecuali simpan senyap
+         mis. riwayat backup saat ekspor, yang memang boleh untuk Lihat). */
+      if(typeof aksesSaya==="function" && aksesSaya()==="lihat"){
+        try{
+          var rawTersimpan = localStorage.getItem(LS_KEY);
+          if(rawTersimpan){
+            var pulih = normalizeData(JSON.parse(rawTersimpan));
+            if(pulih) data = pulih;
+          }
+        }catch(ePulih){}
+        if(!silent) toast("Akun Lihat saja tidak bisa mengubah data.");
+        return false;
+      }
       if(!silent){ data.meta.lastChange = new Date().toISOString(); }
       try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
       catch(e){ return false; }
@@ -953,6 +1081,7 @@
     var AUTO_BACKUP_INTERVAL_MS = 24*60*60*1000;
     var autoBackupSedang = false;
     function snapshotOtomatis(paksa){
+      if(typeof aksesSaya==="function" && aksesSaya()==="lihat") return false;
       if(autoBackupSedang || isDataKosong()) return false;
       var sekarang = Date.now();
       var terakhir = data.meta.lastAutoBackup ? new Date(data.meta.lastAutoBackup).getTime() : 0;
@@ -1030,13 +1159,87 @@
     } else {
       adminUtama.utama = true; adminUtama.contoh = true; adminUtama.aktif = true; adminUtama.jabatan = "Admin";
     }
-    authStore.users.forEach(function(u){ if(u.aktif==null) u.aktif = true; });
+    authStore.users.forEach(function(u){
+      if(u.aktif==null) u.aktif = true;
+      /* Hak akses v1.5.1: pengguna lama tanpa field akses dianggap
+         'edit' (Bisa isi & edit); admin utama selalu akses penuh. */
+      if(u.username==="admin") u.akses = "edit";
+      else if(u.akses!=="lihat" && u.akses!=="edit") u.akses = "edit";
+    });
     if(authStore.session && !userByUsername(authStore.session.username)) authStore.session = null;
     var logStore = loadJsonKey(LOG_KEY, []);
     if(!Array.isArray(logStore)) logStore = [];
     function saveAuth(){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(authStore)); }catch(e){} }
     function saveLog(){ try{ localStorage.setItem(LOG_KEY, JSON.stringify(logStore)); }catch(e){} }
     function currentUser(){ return authStore.session ? userByUsername(authStore.session.username) : null; }
+    /* ---------- Hak akses (v1.5.1) ----------
+       Data bersama satu kunci untuk semua anggota tim; yang membedakan
+       hanya haknya: admin utama (username "admin") akses penuh,
+       anggota 'edit' = Bisa isi & edit, anggota 'lihat' = Lihat saja.
+       Pengguna lama tanpa field akses dianggap 'edit'. Jabatan hanya
+       label — jabatan "Admin" pada anggota TIDAK memberi hak admin. */
+    function aksesDari(u){
+      if(!u) return null;
+      if(u.username==="admin" || u.utama) return "admin";
+      return u.akses==="lihat" ? "lihat" : "edit";
+    }
+    function aksesSaya(){
+      if(typeof authStore==="undefined" || !authStore) return null;
+      return aksesDari(currentUser());
+    }
+    function labelAkses(u){
+      var a = aksesDari(u);
+      return a==="admin" ? "Admin" : a==="lihat" ? "Lihat saja" : "Bisa isi & edit";
+    }
+    function isAdmin(){ return aksesSaya()==="admin"; }
+    function guardEdit(){
+      if(aksesSaya()==="lihat"){ toast("Akun Lihat saja tidak bisa mengubah data."); return false; }
+      return true;
+    }
+    function guardAdmin(pesan){
+      if(!isAdmin()){
+        toast(pesan || (aksesSaya()==="lihat"
+          ? "Akun Lihat saja tidak bisa mengubah data."
+          : "Hanya admin yang bisa melakukan ini."));
+        return false;
+      }
+      return true;
+    }
+    /* Klasifikasi aksi untuk guard delegasi klik terpusat. */
+    var AKSI_ADMIN_SAJA = {bukaKelolaPengguna:1, tambahPengguna:1, editPengguna:1,
+      simpanPengguna:1, hapusPengguna:1};
+    var AKSI_HAPUS_ADMIN = {hapusPelanggan:1, hapusKebun:1, hapusBlok:1, hapusFoto:1,
+      hapusPengingat:1, hapusPupuk:1, hapusRencana:1, hapusRealisasi:1, hapusSampel:1,
+      noteHapus:1, programHapus:1, logHapus:1, resetData:1,
+      importGanti:1, restoreGanti:1};
+    var AKSI_MUTASI = {tambahPelanggan:1, tambahKebun:1, tambahBlok:1,
+      editPelanggan:1, editKebun:1, editBlok:1, editGps:1, catatanBlok:1, fotoBlok:1,
+      gpsAmbilForm:1, gpsAmbilFormGps:1, remTambah:1, remEdit:1, remProses:1,
+      remAcc:1, remPic:1, remPicSet:1, noteProgress:1, persiapanSet:1, persiapanGrup:1,
+      rencanaTambah:1, rencanaEdit:1, rencanaReal:1, rencanaPilihSemua:1, rencanaHapusPilihan:1,
+      programTambah:1, programEdit:1, programTambahGrup:1, programHapusGrup:1,
+      programPilihSemua:1, programHapusPilihan:1, programMode:1, programGrupBulan:1,
+      pupukTambah:1, pupukEdit:1, lsuTambah:1, lsuEdit:1, ssuTambah:1, ssuEdit:1,
+      evalGenTambahItem:1, evalGenHapusItem:1, evalGenSimpan:1, evalGenPengingat:1,
+      evalRiwayatPengingat:1, smartTambahItem:1, smartHapusItem:1, smartKeForm:1,
+      smartSimpan:1, simpanPelanggan:1, simpanKebun:1, simpanBlok:1, simpanCatatan:1,
+      simpanCatatanSelesai:1, simpanGps:1, simpanPengingat:1, simpanAcc:1,
+      simpanRencana:1, simpanRealisasi:1, simpanPupuk:1, simpanLsu:1, simpanSsu:1,
+      simpanEvaluasi:1, simpanBiayaParam:1, simpanHargaPupuk:1, programSimpan:1,
+      lapCatat:1, ujiSet:1, obsTerima:1, obsTolak:1, importObsFile:1,
+      importObsTerima:1, importObsTolak:1, terimaUpdate:1, importTerima:1,
+      importTolak:1, restoreBackup:1, restoreGabung:1, restoreTolak:1,
+      pulihkanSnapshot:1, snapshotSekarang:1};
+    function bolehAksi(act){
+      if(AKSI_ADMIN_SAJA[act])
+        return guardAdmin("Kelola Pengguna hanya untuk admin.");
+      if(AKSI_HAPUS_ADMIN[act])
+        return guardAdmin(aksesSaya()==="lihat"
+          ? "Akun Lihat saja tidak bisa mengubah data."
+          : "Hapus data dan reset hanya untuk admin.");
+      if(AKSI_MUTASI[act]) return guardEdit();
+      return true;
+    }
     function perangkatRingkas(){
       var ua = navigator.userAgent || "";
       var os = /Android/i.test(ua) ? "Android" : /iPhone/i.test(ua) ? "iPhone" : /iPad/i.test(ua) ? "iPad"
@@ -1351,7 +1554,7 @@
       if(!u) return "";
       return '<div class="userbar"><button class="who" data-act="bukaInfoLogin" aria-label="Info login '+esc(u.nama)+'">' +
         '<span class="ava">'+esc(initials(u.nama))+'</span>' +
-        '<span class="tx"><b>'+esc(u.nama)+'</b><span>'+esc(u.jabatan)+' · @'+esc(u.username)+'</span></span></button>' +
+        '<span class="tx"><b>'+esc(u.nama)+'</b><span>'+esc(u.jabatan)+' · @'+esc(u.username)+' · '+esc(labelAkses(u))+'</span></span></button>' +
         '<button class="out" data-act="logout">Keluar</button></div>';
     }
     function heroHtml(opts){
@@ -1497,8 +1700,7 @@
       "formProgram","detailProgram","rekomendasi","laporan","laporanPreview","biaya"];
     function go(screen, params){
       if(!currentUser() && screen!=="login") screen = "login";
-      if((screen==="kelolaPengguna" || screen==="formPengguna") &&
-         !(currentUser() && currentUser().jabatan==="Admin")) screen = "infoLogin";
+      if((screen==="kelolaPengguna" || screen==="formPengguna") && !isAdmin()) screen = "infoLogin";
       /* Belum ada kebun aktif: lanjutkan tahap terakhir (Pilih Perkebunan
          untuk pelanggan terpilih), jangan lempar balik ke Pilih Pelanggan
          dan jangan hapus konteks pelanggan yang sudah dipilih. */
@@ -1510,6 +1712,8 @@
       if(window.requestAnimationFrame) window.requestAnimationFrame(function(){ window.scrollTo({top:0, left:0, behavior:"instant"}); });
     }
     function render(){
+      document.body.classList.toggle("mode-lihat", aksesSaya()==="lihat");
+      document.body.classList.toggle("bukan-admin", !!currentUser() && !isAdmin());
       var fn = SCREENS[ui.screen] || SCREENS.beranda;
       $("screen").innerHTML = '<div class="screen">' + fn() + '</div>';
       /* Bottom nav tetap tampil selama memilih pelanggan/kebun supaya
@@ -1538,6 +1742,7 @@
     document.addEventListener("click", function(e){
       var el = e.target.closest ? e.target.closest("[data-act]") : null;
       if(!el) return;
+      if(!bolehAksi(el.dataset.act)) return;
       var fn = ACTIONS[el.dataset.act];
       if(fn) fn(el.dataset, el, e);
     });
@@ -1547,12 +1752,14 @@
     document.addEventListener("change", function(e){
       var el = e.target.closest ? e.target.closest("[data-chg]") : null;
       if(!el) return;
+      if(el.dataset.chg==="lapStatus" && !guardEdit()){ rerenderKeepScroll(); return; }
       var fn = CHANGES[el.dataset.chg];
       if(fn) fn(el, el.dataset);
     });
     document.addEventListener("input", function(e){
       var el = e.target.closest ? e.target.closest("[data-inp]") : null;
       if(!el) return;
+      if((el.dataset.inp==="genCatatan" || el.dataset.inp==="ujiCatatan") && aksesSaya()==="lihat") return;
       var fn = INPUTS[el.dataset.inp];
       if(fn) fn(el, el.dataset);
     });
@@ -1585,6 +1792,8 @@
     };
     ACTIONS.confirmOk = function(){
       var c = ui.confirm; ui.confirm = null;
+      if(c && c.guard==="admin" && !guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
+      if(c && c.guard==="edit" && !guardEdit()) return;
       if(c && c.onOk) c.onOk();
     };
 
@@ -1692,50 +1901,52 @@
       h += '<div class="card" style="margin-bottom:14px;"><div class="profil-head">' +
         '<span class="ava" style="background:'+u.warna+'">'+esc(initials(u.nama))+'</span>' +
         '<div style="flex:1; min-width:0;"><b>'+esc(u.nama)+'</b><span>@'+esc(u.username)+'</span>' +
-        '<span style="margin-top:7px;"><span class="pill tm">'+esc(u.jabatan)+'</span></span></div></div>';
+        '<span style="margin-top:7px;"><span class="pill tm">'+esc(u.jabatan)+'</span> ' +
+        '<span class="pill amber">'+esc(labelAkses(u))+'</span></span></div></div>';
       h += '<div class="inforows">' +
         '<div class="inforow"><span class="k">Nama pengguna</span><span class="v">'+esc(u.nama)+'</span></div>' +
         '<div class="inforow"><span class="k">Username</span><span class="v">@'+esc(u.username)+'</span></div>' +
         '<div class="inforow"><span class="k">Jabatan</span><span class="v">'+esc(u.jabatan)+'</span></div>' +
+        '<div class="inforow"><span class="k">Hak akses</span><span class="v">'+esc(labelAkses(u))+'</span></div>' +
+        '<div class="inforow"><span class="k">Data</span><span class="v">Data bersama tim</span></div>' +
         '<div class="inforow"><span class="k">Login saat ini</span><span class="v">'+esc(fmtWaktu(ses.loginAt))+'</span></div>' +
         '<div class="inforow"><span class="k">Login terakhir</span><span class="v">'+esc(fmtWaktu(authStore.lastLogin[u.username]))+'</span></div>' +
         '<div class="inforow"><span class="k">Login sebelumnya</span><span class="v">'+esc(authStore.prevLogin[u.username] ? fmtWaktu(authStore.prevLogin[u.username]) : "Belum ada (login pertama di perangkat ini)")+'</span></div>' +
         '<div class="inforow"><span class="k">Perangkat / browser</span><span class="v">'+esc(ses.device || perangkatRingkas())+'</span></div>' +
         '<div class="inforow"><span class="k">Status sesi</span><span class="v">Tersimpan di perangkat — refresh tetap masuk</span></div>' +
         '</div></div>';
-      h += '<div class="okbox">Login ini <b>lokal di perangkat</b>, bukan akun server/online. Akun demo, sesi, dan log aktivitas hanya tersimpan di perangkat ini (localStorage) dan tetap berfungsi offline. Reset Data tidak menghapus akun demo, sesi, dan log.</div>';
+      h += '<div class="okbox">Login ini <b>lokal di perangkat</b>, bukan akun server/online. Semua anggota tim membuka <b>data bersama tim</b> yang sama di perangkat ini; hak aksesmu: <b>'+esc(labelAkses(u))+'</b>.'+(aksesSaya()==="lihat" ? ' Akun Lihat saja bisa melihat, mencari, memfilter, mengekspor, dan membuka laporan, tetapi tidak bisa mengubah data.' : '')+' Akun, sesi, dan log aktivitas hanya tersimpan di perangkat ini (localStorage) dan tetap berfungsi offline. Reset Data tidak menghapus akun, sesi, dan log.</div>';
       h += '<div class="menu">' +
-        (u.jabatan==="Admin"
-          ? '<button data-act="bukaKelolaPengguna"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Kelola Pengguna</b><span class="sub">Tambah ID, edit jabatan/status, reset password — khusus admin</span></span></button>' : '') +
+        (isAdmin()
+          ? '<button data-act="bukaKelolaPengguna"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Kelola Pengguna</b><span class="sub">Tambah ID, atur hak akses, reset password — khusus admin</span></span></button>' : '') +
         '<button data-act="bukaLog"><span class="ic">'+ICON.log+'</span><span class="tx"><b>Log Aktivitas</b><span class="sub">'+logStore.length+' catatan aktivitas di perangkat ini</span></span></button>' +
         '<button data-act="logout"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.keluar+'</span><span class="tx"><b>Keluar</b><span class="sub">Akhiri sesi '+esc(u.jabatan)+' di perangkat ini</span></span></button>' +
         '</div>';
-      h += '<h2 class="sec">Ganti Jabatan</h2>' +
-        '<p class="small muted" style="margin:0 2px 12px;">Keluar dulu, lalu masuk dengan akun lain (admin, agronomis, manager, mandor, pemilik kebun, atau ID yang ditambahkan admin) dari layar Login.</p>';
+      h += '<h2 class="sec">Ganti Akun</h2>' +
+        '<p class="small muted" style="margin:0 2px 12px;">Keluar dulu, lalu masuk dengan akun anggota tim lain dari layar Login. Data yang dibuka tetap data bersama tim yang sama.</p>';
       return h + '</div>';
     };
 
-    /* ---------- Kelola Pengguna (khusus Admin) ---------- */
-    function isAdmin(){ var u = currentUser(); return !!(u && u.jabatan==="Admin"); }
+    /* ---------- Kelola Pengguna (khusus admin utama) ---------- */
     ACTIONS.bukaKelolaPengguna = function(){
       if(!isAdmin()){ toast("Kelola Pengguna hanya untuk admin."); return; }
       go("kelolaPengguna");
     };
-    ACTIONS.tambahPengguna = function(){ go("formPengguna", {}); };
-    ACTIONS.editPengguna = function(d){ go("formPengguna", {username:d.user}); };
+    ACTIONS.tambahPengguna = function(){ if(!guardAdmin("Kelola Pengguna hanya untuk admin.")) return; go("formPengguna", {}); };
+    ACTIONS.editPengguna = function(d){ if(!guardAdmin("Kelola Pengguna hanya untuk admin.")) return; go("formPengguna", {username:d.user}); };
     SCREENS.kelolaPengguna = function(){
       if(!isAdmin()) return SCREENS.infoLogin();
       var aktif = authStore.users.filter(function(u){ return u.aktif!==false; }).length;
       var h = heroHtml({back:"lainnya", backLabel:"Lainnya", title:"Kelola Pengguna",
-        sub:"Tambah ID baru, edit jabatan/status, reset password, nonaktifkan, atau hapus pengguna. Semua tersimpan lokal di perangkat ini."});
+        sub:"Tambah ID baru, atur hak akses (Bisa isi & edit / Lihat saja), reset password, nonaktifkan, atau hapus pengguna. Semua anggota membuka data bersama tim yang sama."});
       h += '<div class="wrap">';
-      h += '<div class="okbox"><b>Cara menambah ID:</b> tekan <b>+ Tambah Pengguna</b>, isi username unik, nama, jabatan, dan password awal — pengguna baru tersimpan lokal dan bisa langsung login. Admin utama (<b>admin</b>) tidak bisa dihapus atau dinonaktifkan.</div>';
+      h += '<div class="okbox"><b>Cara menambah ID:</b> tekan <b>+ Tambah Pengguna</b>, isi username unik, nama, jabatan, hak akses, dan password awal — pengguna baru tersimpan lokal dan bisa langsung login ke data bersama tim. Anggota baru bawaan <b>Bisa isi &amp; edit</b>; pilih <b>Lihat saja</b> bila hanya boleh melihat/ekspor. Hapus data dan reset hanya admin. Admin utama (<b>admin</b>) selalu akses penuh dan tidak bisa dihapus, dinonaktifkan, atau diubah haknya.</div>';
       h += '<button class="btn solid wide" data-act="tambahPengguna" style="margin-bottom:14px;">+ Tambah Pengguna</button>';
       h += '<h2 class="sec">Pengguna <span class="count">'+aktif+' aktif dari '+authStore.users.length+' ID</span></h2>';
       h += authStore.users.map(function(u){
         var sendiri = currentUser() && currentUser().username===u.username;
         return '<div class="card logitem"><div class="top"><b>'+esc(u.nama)+(sendiri?' <span class="pill sage">Kamu</span>':'')+'</b>' +
-          (u.utama ? '<span class="pill amber">Admin Utama</span>' : '') +
+          (u.utama ? '<span class="pill amber">Admin Utama</span>' : '<span class="pill '+(aksesDari(u)==="lihat"?"amber":"sage")+'">'+esc(labelAkses(u))+'</span>') +
           '<span class="pill '+(u.aktif!==false?"tm":"red")+'">'+(u.aktif!==false?"Aktif":"Nonaktif")+'</span></div>' +
           '<p>@'+esc(u.username)+' · '+esc(u.jabatan)+
           (authStore.lastLogin[u.username] ? ' · login terakhir '+esc(fmtWaktu(authStore.lastLogin[u.username])) : ' · belum pernah login')+'</p>' +
@@ -1760,22 +1971,32 @@
       }
       body += fieldHtml("Nama pengguna",
         '<input id="fUserNama" placeholder="Mis. Budi Santoso" value="'+esc(u?u.nama:"")+'" />');
+      var jabatanOpts = (u && u.utama) ? ["Admin"]
+        : JABATAN_OPTS.filter(function(j){ return j!=="Admin" || (u && u.jabatan==="Admin"); });
       body += '<div class="grid2">' +
         fieldHtml("Jabatan",
           '<select id="fUserJabatan"'+(u&&u.utama?" disabled":"")+'>' +
-          JABATAN_OPTS.map(function(j){ return '<option'+(u&&u.jabatan===j?" selected":"")+'>'+j+'</option>'; }).join("") + '</select>') +
+          jabatanOpts.map(function(j){ return '<option'+(u&&u.jabatan===j?" selected":"")+'>'+j+'</option>'; }).join("") + '</select>') +
         fieldHtml("Status",
           '<select id="fUserStatus"'+(u&&(u.utama||sendiri)?" disabled":"")+'>' +
           '<option value="aktif"'+(!u||u.aktif!==false?" selected":"")+'>Aktif</option>' +
           '<option value="nonaktif"'+(u&&u.aktif===false?" selected":"")+'>Nonaktif</option></select>',
           u&&u.utama ? "Admin utama tidak bisa dinonaktifkan." : sendiri ? "Akun sendiri tidak bisa dinonaktifkan." : "Nonaktif = tidak bisa login.") +
         '</div>';
+      body += fieldHtml("Hak akses",
+        (u && u.utama)
+          ? '<select id="fUserAkses" disabled><option value="edit" selected>Admin (akses penuh)</option></select>'
+          : '<select id="fUserAkses">' +
+            '<option value="edit"'+(!u || aksesDari(u)!=="lihat" ? " selected" : "")+'>Bisa isi &amp; edit</option>' +
+            '<option value="lihat"'+(u && aksesDari(u)==="lihat" ? " selected" : "")+'>Lihat saja</option></select>',
+        (u && u.utama) ? "Admin utama selalu akses penuh — haknya tidak bisa diubah."
+          : "Bisa isi & edit: tambah/ubah data (hapus & reset tetap khusus admin). Lihat saja: hanya melihat, mencari, memfilter, ekspor, dan laporan.");
       body += fieldHtml(u ? "Reset password (kosongkan bila tidak diganti)" : "Password awal",
         '<input id="fUserPass" type="text" autocapitalize="none" autocomplete="off" placeholder="'+(u?"Password baru":"Mis. sawit123")+'" />',
         "Minimal 3 karakter. Sampaikan password awal ini ke penggunanya.");
       return formPage({back:"kelolaPengguna", backLabel:"Kelola Pengguna",
         title: u ? "Edit Pengguna" : "Tambah Pengguna",
-        sub: u ? "Ubah nama, jabatan, status, atau reset password @"+u.username+"." : "ID baru tersimpan lokal dan bisa langsung login setelah disimpan.",
+        sub: u ? "Ubah nama, jabatan, hak akses, status, atau reset password @"+u.username+"." : "ID baru tersimpan lokal dan bisa langsung login ke data bersama tim setelah disimpan.",
         body:body, saveAct:"simpanPengguna", saveLabel: u ? "Simpan Perubahan" : "Tambah Pengguna",
         extra: (u && !u.utama && !sendiri)
           ? '<button class="btn danger wide" data-act="hapusPengguna" data-user="'+esc(u.username)+'" style="margin-bottom:14px; background:#fff;">Hapus Pengguna Ini</button>' : ""});
@@ -1788,17 +2009,23 @@
       var jabatan = $("fUserJabatan").value;
       var status = $("fUserStatus").value;
       var pass = $("fUserPass").value;
+      var aksesEl = $("fUserAkses");
+      var aksesBaru = (aksesEl && aksesEl.value==="lihat") ? "lihat" : "edit";
       if(u){
         if(pass && pass.length<3){ toast("Password baru minimal 3 karakter."); return; }
         var perubahan = [];
         if(u.nama!==nama) perubahan.push("nama \""+u.nama+"\" → \""+nama+"\"");
         if(!u.utama && u.jabatan!==jabatan) perubahan.push("jabatan "+u.jabatan+" → "+jabatan);
+        if(!u.utama && aksesDari(u)!==aksesBaru)
+          perubahan.push("hak akses "+labelAkses(u)+" → "+(aksesBaru==="lihat"?"Lihat saja":"Bisa isi & edit"));
         var aktifBaru = u.utama ? true : status==="aktif";
         if((u.aktif!==false)!==aktifBaru) perubahan.push(aktifBaru ? "diaktifkan lagi" : "dinonaktifkan (tidak bisa login)");
         if(pass) perubahan.push("password direset admin");
         u.nama = nama;
         u.panggilan = nama.replace(/\s*\(Demo\)\s*/i,"").split(/\s+/).slice(0,2).join(" ");
         if(!u.utama) u.jabatan = jabatan;
+        /* Admin utama tidak bisa diturunkan/diubah haknya. */
+        u.akses = u.utama ? "edit" : aksesBaru;
         u.aktif = aktifBaru;
         if(pass) u.password = pass;
         saveAuth();
@@ -1815,13 +2042,14 @@
         if(!pass || pass.length<3){ toast("Password awal wajib diisi, minimal 3 karakter."); return; }
         var baru = {username:username, password:pass, nama:nama,
           panggilan:nama.split(/\s+/).slice(0,2).join(" "), jabatan:jabatan,
+          akses:aksesBaru,
           warna:WARNA_USER[authStore.users.length % WARNA_USER.length],
           contoh:false, aktif:status==="aktif"};
         authStore.users.push(baru);
         saveAuth();
         addLog("Pengguna", "Tambah pengguna",
-          "ID baru @"+username+" ("+nama+", "+jabatan+", status "+(baru.aktif?"Aktif":"Nonaktif")+") ditambahkan admin — bisa langsung login.");
-        toast("Pengguna @"+username+" ("+jabatan+") ditambahkan — bisa langsung login.");
+          "ID baru @"+username+" ("+nama+", "+jabatan+", hak "+labelAkses(baru)+", status "+(baru.aktif?"Aktif":"Nonaktif")+") ditambahkan admin — bisa langsung login ke data bersama tim.");
+        toast("Pengguna @"+username+" ("+jabatan+", "+labelAkses(baru)+") ditambahkan — bisa langsung login.");
         go("kelolaPengguna");
       }
     };
@@ -1829,9 +2057,9 @@
       if(!isAdmin()){ toast("Hanya admin yang bisa menghapus pengguna."); return; }
       var u = userByUsername(d.user);
       if(!u) return;
-      if(u.utama){ toast("Admin utama tidak bisa dihapus."); return; }
+      if(u.utama || u.username==="admin"){ toast("Admin utama tidak bisa dihapus."); return; }
       if(currentUser() && currentUser().username===u.username){ toast("Akun sendiri tidak bisa dihapus."); return; }
-      askConfirm({back:"kelolaPengguna", title:"Hapus Pengguna?", danger:true,
+      askConfirm({guard:"admin", back:"kelolaPengguna", title:"Hapus Pengguna?", danger:true,
         desc:"ID @"+u.username+" ("+u.nama+", "+u.jabatan+") akan dihapus dari perangkat ini dan tidak bisa login lagi. Log aktivitas lamanya tetap tersimpan.",
         okLabel:"Ya, Hapus Pengguna", onOk:function(){
           authStore.users = authStore.users.filter(function(x){ return x.username!==u.username; });
@@ -1899,8 +2127,9 @@
       toast("Log aktivitas diunduh: "+nama+" ("+list.length+" catatan).");
     };
     ACTIONS.logHapus = function(){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       if(!logStore.length){ toast("Log aktivitas sudah kosong."); return; }
-      askConfirm({back:"logAktivitas", title:"Hapus Log Aktivitas?", danger:true,
+      askConfirm({guard:"admin", back:"logAktivitas", title:"Hapus Log Aktivitas?", danger:true,
         desc:"Semua "+logStore.length+" catatan log aktivitas di perangkat ini akan dihapus. Data kebun, akun demo, dan sesi login tidak ikut terhapus.",
         detail:"<span class=\"muted\">Setelah dihapus, satu catatan baru \"Log aktivitas dihapus\" akan tercatat sebagai jejak penghapusan.</span>",
         okLabel:"Ya, Hapus Log", onOk:function(){
@@ -2690,6 +2919,7 @@
       }
     };
     ACTIONS.hapusPelanggan = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = pelangganById(d.id); if(!p) return;
       var kb = kebunOfPelanggan(p.id);
       if(kb.length>0){
@@ -2698,7 +2928,7 @@
           okLabel:"Mengerti", onOk:function(){ go("kelolaPelanggan"); }});
         return;
       }
-      askConfirm({back:"kelolaPelanggan", title:"Hapus Pelanggan?", danger:true,
+      askConfirm({guard:"admin", back:"kelolaPelanggan", title:"Hapus Pelanggan?", danger:true,
         desc:"Pelanggan "+p.nama+" akan dihapus permanen. Pelanggan ini tidak punya kebun, jadi tidak ada data lain yang ikut hilang.",
         okLabel:"Ya, Hapus", onOk:function(){
           data.pelanggan = data.pelanggan.filter(function(x){ return x.id!==p.id; });
@@ -2828,6 +3058,7 @@
       }
     };
     ACTIONS.hapusKebun = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var k = kebunById(d.id); if(!k) return;
       var bl = blokOfKebun(k.id);
       if(bl.length>0){
@@ -2836,7 +3067,7 @@
           okLabel:"Mengerti", onOk:function(){ go("kelolaKebun"); }});
         return;
       }
-      askConfirm({back:"kelolaKebun", title:"Hapus Kebun?", danger:true,
+      askConfirm({guard:"admin", back:"kelolaKebun", title:"Hapus Kebun?", danger:true,
         desc:"Kebun Estate "+k.nama+" akan dihapus permanen. Kebun ini tidak punya blok, jadi tidak ada data lain yang ikut hilang.",
         okLabel:"Ya, Hapus", onOk:function(){
           data.kebun = data.kebun.filter(function(x){ return x.id!==k.id; });
@@ -3003,6 +3234,7 @@
     };
     ACTIONS.gpsAmbilForm = function(){ ambilGpsPerangkat("fLat","fLng"); };
     ACTIONS.hapusBlok = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var b = blokById(d.id); if(!b) return;
       var terkait = {
         rencana: data.rencana.filter(function(r){ return r.blokId===b.id; }).length,
@@ -3012,7 +3244,7 @@
         catatan: (data.catatan[b.id]||[]).length
       };
       var total = terkait.rencana+terkait.lsu+terkait.ssu+terkait.pengingat+terkait.catatan;
-      askConfirm({back:"formBlok", backParams:{id:b.id}, title:"Hapus Blok "+b.kode+"?", danger:true,
+      askConfirm({guard:"admin", back:"formBlok", backParams:{id:b.id}, title:"Hapus Blok "+b.kode+"?", danger:true,
         desc:"Blok "+b.kode+" ("+estateName(b)+") akan dihapus permanen.",
         detail: total>0
           ? "<b>Data terkait yang ikut terhapus:</b><br><span class=\"muted\">"+terkait.rencana+" pengingat pemupukan · "+terkait.lsu+" sampel LSU · "+terkait.ssu+" sampel SSU · "+terkait.pengingat+" pengingat · "+terkait.catatan+" catatan · riwayat observasi blok ini.</span>"
@@ -3143,11 +3375,12 @@
       }
     };
     ACTIONS.noteHapus = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var b = blokById(d.blok);
       var notes = notesOf(d.blok);
       var n = notes[Number(d.idx)];
       if(!n) return;
-      askConfirm({back:"detail", backParams:{id:d.blok}, title:"Hapus Catatan?", danger:true,
+      askConfirm({guard:"admin", back:"detail", backParams:{id:d.blok}, title:"Hapus Catatan?", danger:true,
         desc:"Catatan \""+n.isi+"\" ("+n.tanggal+") akan dihapus dari Blok "+(b?b.kode:"")+".",
         okLabel:"Ya, Hapus", onOk:function(){
           notes.splice(Number(d.idx),1); save();
@@ -3214,8 +3447,10 @@
     };
     /* Foto blok */
     var fotoTargetId = null;
-    ACTIONS.fotoBlok = function(d){ fotoTargetId = d.id; $("fileFoto").click(); };
+    ACTIONS.fotoBlok = function(d){
+      if(!guardEdit()) return; fotoTargetId = d.id; $("fileFoto").click(); };
     ACTIONS.hapusFoto = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var b = blokById(d.id); if(!b) return;
       b.foto = null;
       addHistory(b, "Foto blok dihapus", "Kembali ke foto bawaan");
@@ -3673,9 +3908,10 @@
       go("pengingat");
     };
     ACTIONS.hapusPengingat = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var r = data.pengingat.find(function(x){ return x.id===d.id; });
       if(!r) return;
-      askConfirm({back:"formPengingat", backParams:{id:r.id}, title:"Hapus Pengingat?", danger:true,
+      askConfirm({guard:"admin", back:"formPengingat", backParams:{id:r.id}, title:"Hapus Pengingat?", danger:true,
         desc:"Pengingat \""+r.judul+"\" untuk Blok "+r.blokKode+" akan dihapus permanen.",
         okLabel:"Ya, Hapus", onOk:function(){
           data.pengingat = data.pengingat.filter(function(x){ return x.id!==r.id; });
@@ -3833,11 +4069,13 @@
       return h;
     }
     ACTIONS.obsTolak = function(){
+      if(!guardEdit()) return;
       if(data.obsUpdate){ data.obsUpdate.status = "rejected"; save();
         addLog("Observasi", "Update observasi ditolak", "Update observasi dari "+data.obsUpdate.dari+" ditolak — data tidak berubah."); }
       rerenderKeepScroll(); toast("Update observasi ditolak — data tidak berubah.");
     };
     ACTIONS.obsTerima = function(){
+      if(!guardEdit()) return;
       var u = data.obsUpdate; if(!u) return;
       var b = blokById(u.blokId); if(!b) return;
       var o = obsOf(b) || defaultObs(b);
@@ -3861,7 +4099,8 @@
        lewat nama blok. Import ulang tidak dobel (kunci sumber per titik &
        per tindak lanjut), populasi/SPH master tidak ditimpa, dan tindak
        lanjut manajemen terbuka jadi pengingat. */
-    ACTIONS.importObsFile = function(){ $("fileObs").click(); };
+    ACTIONS.importObsFile = function(){
+      if(!guardEdit()) return; $("fileObs").click(); };
     ACTIONS.contohObs = function(){
       var bl = ctxBlok().slice(0,2);
       var p = ctxPelanggan(), k = ctxKebun();
@@ -4102,6 +4341,7 @@
       go("observasi");
     };
     ACTIONS.importObsTerima = function(){
+      if(!guardEdit()) return;
       var p = ui.pendingObs; if(!p) return;
       var m = mapObsImport(p.paket);
       m.cocok.forEach(function(c){
@@ -4647,10 +4887,11 @@
       go("pemupukan");
     };
     ACTIONS.hapusRencana = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var r = data.rencana.find(function(x){ return x.id===d.id; });
       if(!r) return;
       var b = blokById(r.blokId), pp = pupukById(r.pupukId);
-      askConfirm({back:"formRencana", backParams:{id:r.id}, title:"Hapus Pengingat?", danger:true,
+      askConfirm({guard:"admin", back:"formRencana", backParams:{id:r.id}, title:"Hapus Pengingat?", danger:true,
         desc:"Pengingat "+(pp?pp.nama:"pupuk")+" untuk Blok "+(b?b.kode:"—")+" ("+fmtKg(kebutuhanOf(r))+" kg) akan dihapus permanen"+(r.realisasi?", termasuk catatan realisasinya":"")+".",
         okLabel:"Ya, Hapus", onOk:function(){
           data.rencana = data.rencana.filter(function(x){ return x.id!==r.id; });
@@ -4708,6 +4949,7 @@
       go("pemupukan");
     };
     ACTIONS.hapusRealisasi = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var r = data.rencana.find(function(x){ return x.id===d.id; });
       if(!r) return;
       var bReal = blokById(r.blokId), ppReal = pupukById(r.pupukId);
@@ -5604,6 +5846,7 @@
       go("katalog");
     };
     ACTIONS.hapusPupuk = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = pupukById(d.id); if(!p) return;
       var dipakaiRencana = data.rencana.filter(function(r){ return r.pupukId===p.id; }).length;
       var dipakaiProgram = data.program.filter(function(pr){ return pr.items.some(function(it){ return it.pupukId===p.id; }); }).length;
@@ -5613,7 +5856,7 @@
           okLabel:"Mengerti", onOk:function(){ go("formPupuk", {id:p.id}); }});
         return;
       }
-      askConfirm({back:"formPupuk", backParams:{id:p.id}, title:"Hapus Pupuk?", danger:true,
+      askConfirm({guard:"admin", back:"formPupuk", backParams:{id:p.id}, title:"Hapus Pupuk?", danger:true,
         desc:"Pupuk "+p.nama+" akan dihapus dari katalog permanen.",
         okLabel:"Ya, Hapus", onOk:function(){
           data.pupuk = data.pupuk.filter(function(x){ return x.id!==p.id; });
@@ -5838,6 +6081,7 @@
     ACTIONS.simpanLsu = function(){ simpanSampel("lsu"); };
     ACTIONS.simpanSsu = function(){ simpanSampel("ssu"); };
     ACTIONS.hapusSampel = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var s = data[d.jenis].find(function(x){ return x.id===d.id; });
       if(!s) return;
       var b = blokById(s.blokId);
@@ -7350,12 +7594,13 @@
       return h + '</div>';
     };
     ACTIONS.programHapus = function(d){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = data.program.find(function(x){ return x.id===d.id; });
       if(!p) return;
       var pengingat = programRencana(p);
       var belumReal = pengingat.filter(function(r){ return !r.realisasi; }).length;
       var sudahReal = pengingat.length - belumReal;
-      askConfirm({back:"detailProgram", backParams:{id:p.id}, title:"Hapus Rekomendasi?", danger:true,
+      askConfirm({guard:"admin", back:"detailProgram", backParams:{id:p.id}, title:"Hapus Rekomendasi?", danger:true,
         desc:"Rekomendasi \""+p.nama+"\" akan dihapus.",
         detail:"<b>Pengingat terkait:</b><br><span class=\"muted\">"+belumReal+" pengingat belum terealisasi ikut terhapus. "+sudahReal+" pengingat yang sudah terealisasi tetap tersimpan sebagai pengingat manual agar riwayat tidak hilang.</span>",
         okLabel:"Ya, Hapus Rekomendasi", onOk:function(){
@@ -8918,6 +9163,7 @@
       toast("Identitas untuk Observasi diunduh: "+nama+" ("+payload.blok.length+" blok) — import di Observasi lewat Persiapan → Import dari AgroCore.");
     };
     ACTIONS.terimaUpdate = function(){
+      if(!guardEdit()) return;
       ui.importFrom = ui.screen;
       $("fileUpdate").click();
     };
@@ -8959,9 +9205,10 @@
       go(ui.importFrom || "beranda");
     };
     ACTIONS.importGanti = function(){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = ui.pendingImport; if(!p) return;
       if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Ganti Total diblokir. Gunakan Gabung atau minta file yang utuh."); return; }
-      askConfirm({back:"previewImport", title:"Ganti Total dari Update?", danger:true,
+      askConfirm({guard:"admin", back:"previewImport", title:"Ganti Total dari Update?", danger:true,
         desc:"Semua data agronomis saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang. Akun dan log aktivitas tidak berubah.",
         okLabel:"Ya, Ganti Total", onOk:function(){
           replacePayload(p.data);
@@ -8974,6 +9221,7 @@
         }});
     };
     ACTIONS.importTerima = function(){
+      if(!guardEdit()) return;
       var p = ui.pendingImport; if(!p) return;
       var hasil = mergePayload(p.data);
       var namaFileImport = p.namaFile;
@@ -9167,6 +9415,7 @@
       toast("Backup lengkap diunduh: "+nama);
     };
     ACTIONS.snapshotSekarang = function(){
+      if(!guardEdit()) return;
       if(isDataKosong()){ toast("Data masih kosong — belum ada yang perlu di-snapshot."); return; }
       if(snapshotOtomatis(true)){
         addLog("Backup", "Snapshot otomatis manual", "Snapshot backup otomatis dibuat manual ("+fmtWaktu(data.meta.lastAutoBackup)+") — tersimpan lokal di perangkat ini saja.");
@@ -9178,6 +9427,7 @@
       }
     };
     ACTIONS.pulihkanSnapshot = function(){
+      if(!guardEdit()) return;
       var snap = bacaSnapshotOtomatis();
       if(!snap || !payloadSummary(snap.payload)){
         toast("Belum ada snapshot backup otomatis yang bisa dipulihkan di HP ini."); return;
@@ -9187,6 +9437,7 @@
       go("previewRestore");
     };
     ACTIONS.restoreBackup = function(){
+      if(!guardEdit()) return;
       ui.importFrom = ui.screen;
       $("fileBackup").click();
     };
@@ -9226,6 +9477,7 @@
       go(ui.importFrom || "backup");
     };
     ACTIONS.restoreGabung = function(){
+      if(!guardEdit()) return;
       var p = ui.pendingRestore; if(!p) return;
       var hasil = mergePayload(p.data);
       data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Restore (gabung)",
@@ -9236,9 +9488,10 @@
       setelahDataBerubah("Restore gabung selesai — "+totalBaru+" data baru masuk tanpa duplikat.");
     };
     ACTIONS.restoreGanti = function(){
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = ui.pendingRestore; if(!p) return;
       if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Restore Ganti Total diblokir. Gunakan Gabung atau minta file backup yang utuh."); return; }
-      askConfirm({back:"previewRestore", title:"Ganti Total Semua Data?", danger:true,
+      askConfirm({guard:"admin", back:"previewRestore", title:"Ganti Total Semua Data?", danger:true,
         desc:"Semua data saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang.",
         okLabel:"Ya, Ganti Total", onOk:function(){
           replacePayload(p.data);
@@ -9482,9 +9735,9 @@
         '<button class="btn wide" style="margin-top:12px;" data-act="backupUnduh">Download Backup Sekarang</button>'+
         '</div>';
       h += '<h2 class="sec">Akun &amp; Log</h2><div class="menu">' +
-        '<button data-act="bukaInfoLogin"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Info Login</b><span class="sub">'+(uLogin ? esc(uLogin.nama)+" · "+esc(uLogin.jabatan)+" · login terakhir "+esc(fmtWaktu(authStore.lastLogin[uLogin.username])) : "Belum masuk")+'</span></span></button>' +
-        (uLogin && uLogin.jabatan==="Admin"
-          ? '<button data-act="bukaKelolaPengguna"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Kelola Pengguna</b><span class="sub">'+authStore.users.length+' ID terdaftar · tambah/edit/reset password pengguna</span></span></button>' : '') +
+        '<button data-act="bukaInfoLogin"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Info Login</b><span class="sub">'+(uLogin ? esc(uLogin.nama)+" · "+esc(labelAkses(uLogin))+" · login terakhir "+esc(fmtWaktu(authStore.lastLogin[uLogin.username])) : "Belum masuk")+'</span></span></button>' +
+        (uLogin && isAdmin()
+          ? '<button data-act="bukaKelolaPengguna"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Kelola Pengguna</b><span class="sub">'+authStore.users.length+' ID terdaftar · tambah/edit/hak akses/reset password pengguna</span></span></button>' : '') +
         '<button data-act="bukaLog"><span class="ic">'+ICON.log+'</span><span class="tx"><b>Log Aktivitas</b><span class="sub">'+logStore.length+' catatan'+(logStore.length ? " · terakhir: "+esc(logStore[0].aksi)+" ("+esc(fmtWaktu(logStore[0].waktu))+")" : "")+'</span></span></button>' +
         '<button data-act="logout"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.keluar+'</span><span class="tx"><b>Keluar</b><span class="sub">Akhiri sesi login lokal di perangkat ini</span></span></button>' +
         '</div>';
@@ -9530,7 +9783,8 @@
       }catch(e){}
     }
     ACTIONS.resetData = function(){
-      askConfirm({back:ui.screen, title:"Hapus Semua Data?", danger:true,
+      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
+      askConfirm({guard:"admin", back:ui.screen, title:"Hapus Semua Data?", danger:true,
         desc:"Reset ini akan mengosongkan semuanya sampai benar-benar kosong. Tindakan ini tidak bisa dibatalkan.",
         detail:"<b>Yang akan dihapus semua:</b><br><span class=\"muted\">Pelanggan, kebun, blok, foto blok, catatan, pengingat, observasi, katalog pupuk, rekomendasi &amp; pengingat pemupukan, sampel LSU/SSU, evaluasi &amp; tindak lanjut, laporan &amp; status penyampaian, estimasi biaya, catatan manual generate, riwayat backup, snapshot backup otomatis lokal, dan konteks pelanggan/kebun aktif — semua jadi 0 / kosong. Setelah reset, mulai lagi dengan menambahkan pelanggan pertama, atau Terima Update / Restore Backup untuk memulihkan data.</span><br><br><b>Tidak ikut terhapus:</b><br><span class=\"muted\">Akun demo, sesi login kamu, dan log aktivitas tetap tersimpan di perangkat — reset ini sendiri akan tercatat di Log Aktivitas.</span>",
         okLabel:"Ya, Hapus Semua", onOk:function(){
@@ -9603,6 +9857,7 @@
     }
     $("fileUpdate").addEventListener("change", function(e){
       var f = e.target.files[0]; e.target.value = "";
+      if(!guardEdit()) return;
       bacaFileJson(f, function(parsed){
         /* Terima Update juga menerima JSON hasil Observasi ber-ID:
            diarahkan ke pratinjau observasi, bukan gabung data AgroCore. */
@@ -9620,6 +9875,7 @@
     });
     $("fileBackup").addEventListener("change", function(e){
       var f = e.target.files[0]; e.target.value = "";
+      if(!guardEdit()) return;
       bacaFileJson(f, function(parsed){
         if(!payloadSummary(parsed)){ toast("Isi file tidak dikenali sebagai backup AgroCore."); return; }
         ui.pendingRestore = {namaFile:f.name, data:parsed};
@@ -9628,6 +9884,7 @@
     });
     $("fileObs").addEventListener("change", function(e){
       var f = e.target.files[0]; e.target.value = "";
+      if(!guardEdit()) return;
       bacaFileJson(f, function(parsed){
         var paket = parseObsImport(parsed);
         if(!paket || (paket.items.length===0 && paket.tindak.length===0)){
@@ -9640,6 +9897,7 @@
     });
     $("fileFoto").addEventListener("change", function(e){
       var f = e.target.files[0]; e.target.value = "";
+      if(!guardEdit()) return;
       if(!f || !fotoTargetId) return;
       var reader = new FileReader();
       reader.onload = function(){

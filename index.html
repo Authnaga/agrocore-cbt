@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.2</title>
+    <title>AgroCore CBT 1 — Versi 1.5.3</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -646,6 +646,14 @@
       body.bukan-admin [data-act="restoreGanti"]{display:none !important;}
       body.mode-lihat [data-inp="genCatatan"], body.mode-lihat [data-inp="ujiCatatan"],
       body.mode-lihat [data-chg="lapStatus"]{pointer-events:none; opacity:.55;}
+      /* Log Aktivitas hanya admin utama (username "admin") v1.5.3:
+         menu/tombol log disembunyikan untuk semua pengguna lain
+         (anggota edit, lihat saja, termasuk jabatan Admin non-admin).
+         Tombolnya juga tidak dirender + guard route/aksi menegakkan. */
+      body.bukan-admin-utama [data-act="bukaLog"],
+      body.bukan-admin-utama [data-act="logExport"],
+      body.bukan-admin-utama [data-act="logResetFilter"],
+      body.bukan-admin-utama [data-act="logHapus"]{display:none !important;}
 
       /* ---------- Mode laptop landscape (>=1024px) v1.5.0 ----------
          Sidebar hijau berikon di kiri + konten melebar, mengikuti pola
@@ -729,7 +737,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.2 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.3 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -755,7 +763,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.2";
+    var APP_VERSION = "1.5.3";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -1192,6 +1200,18 @@
       return a==="admin" ? "Admin" : a==="lihat" ? "Lihat saja" : "Bisa isi & edit";
     }
     function isAdmin(){ return aksesSaya()==="admin"; }
+    /* Log Aktivitas hanya untuk admin utama: username persis "admin"
+       (v1.5.3, arahan ro 22 Dec 2026). Jabatan "Admin" pada anggota
+       lain tidak memberi akses log; pencatatan log tetap jalan untuk
+       semua pengguna di belakang layar. */
+    function isAdminUtama(){
+      var u = currentUser();
+      return !!u && u.username==="admin";
+    }
+    function guardLog(){
+      if(!isAdminUtama()){ toast("Log Aktivitas hanya untuk admin utama."); return false; }
+      return true;
+    }
     function guardEdit(){
       if(aksesSaya()==="lihat"){ toast("Akun Lihat saja tidak bisa mengubah data."); return false; }
       return true;
@@ -1208,6 +1228,7 @@
     /* Klasifikasi aksi untuk guard delegasi klik terpusat. */
     var AKSI_ADMIN_SAJA = {bukaKelolaPengguna:1, tambahPengguna:1, editPengguna:1,
       simpanPengguna:1, hapusPengguna:1};
+    var AKSI_LOG_ADMIN_UTAMA = {bukaLog:1, logExport:1, logResetFilter:1, logHapus:1};
     var AKSI_HAPUS_ADMIN = {hapusPelanggan:1, hapusKebun:1, hapusBlok:1, hapusFoto:1,
       hapusPengingat:1, hapusPupuk:1, hapusRencana:1, hapusRealisasi:1, hapusSampel:1,
       noteHapus:1, programHapus:1, logHapus:1, resetData:1,
@@ -1231,6 +1252,7 @@
       importTolak:1, restoreBackup:1, restoreGabung:1, restoreTolak:1,
       pulihkanSnapshot:1, snapshotSekarang:1};
     function bolehAksi(act){
+      if(AKSI_LOG_ADMIN_UTAMA[act]) return guardLog();
       if(AKSI_ADMIN_SAJA[act])
         return guardAdmin("Kelola Pengguna hanya untuk admin.");
       if(AKSI_HAPUS_ADMIN[act])
@@ -1701,6 +1723,12 @@
     function go(screen, params){
       if(!currentUser() && screen!=="login") screen = "login";
       if((screen==="kelolaPengguna" || screen==="formPengguna") && !isAdmin()) screen = "infoLogin";
+      /* Log Aktivitas hanya admin utama: jalur route/nav/tombol apa pun
+         dari pengguna lain ditolak ke Lainnya (pencatatan tetap jalan). */
+      if(screen==="logAktivitas" && !isAdminUtama()){
+        screen = currentUser() ? "lainnya" : "login";
+        toast("Log Aktivitas hanya untuk admin utama.");
+      }
       /* Belum ada kebun aktif: lanjutkan tahap terakhir (Pilih Perkebunan
          untuk pelanggan terpilih), jangan lempar balik ke Pilih Pelanggan
          dan jangan hapus konteks pelanggan yang sudah dipilih. */
@@ -1712,8 +1740,13 @@
       if(window.requestAnimationFrame) window.requestAnimationFrame(function(){ window.scrollTo({top:0, left:0, behavior:"instant"}); });
     }
     function render(){
+      /* Pertahanan terakhir: layar log tidak pernah dirender untuk
+         selain admin utama, walau ui.screen terisi jalur lain. */
+      if(ui.screen==="logAktivitas" && !isAdminUtama())
+        ui.screen = currentUser() ? "lainnya" : "login";
       document.body.classList.toggle("mode-lihat", aksesSaya()==="lihat");
       document.body.classList.toggle("bukan-admin", !!currentUser() && !isAdmin());
+      document.body.classList.toggle("bukan-admin-utama", !!currentUser() && !isAdminUtama());
       var fn = SCREENS[ui.screen] || SCREENS.beranda;
       $("screen").innerHTML = '<div class="screen">' + fn() + '</div>';
       /* Bottom nav tetap tampil selama memilih pelanggan/kebun supaya
@@ -1752,6 +1785,7 @@
     document.addEventListener("change", function(e){
       var el = e.target.closest ? e.target.closest("[data-chg]") : null;
       if(!el) return;
+      if((el.dataset.chg==="logUser" || el.dataset.chg==="logJenis") && !guardLog()) return;
       if(el.dataset.chg==="lapStatus" && !guardEdit()){ rerenderKeepScroll(); return; }
       var fn = CHANGES[el.dataset.chg];
       if(fn) fn(el, el.dataset);
@@ -1759,6 +1793,7 @@
     document.addEventListener("input", function(e){
       var el = e.target.closest ? e.target.closest("[data-inp]") : null;
       if(!el) return;
+      if(el.dataset.inp==="logSearch" && !guardLog()) return;
       if((el.dataset.inp==="genCatatan" || el.dataset.inp==="ujiCatatan") && aksesSaya()==="lihat") return;
       var fn = INPUTS[el.dataset.inp];
       if(fn) fn(el, el.dataset);
@@ -1875,7 +1910,7 @@
       return h + '</div>';
     };
     ACTIONS.bukaInfoLogin = function(){ ui.infoBack = ui.screen; go("infoLogin"); };
-    ACTIONS.bukaLog = function(){ ui.logBack = ui.screen; go("logAktivitas"); };
+    ACTIONS.bukaLog = function(){ if(!guardLog()) return; ui.logBack = ui.screen; go("logAktivitas"); };
     ACTIONS.logout = function(){
       var u = currentUser();
       if(!u){ go("login"); return; }
@@ -1919,7 +1954,8 @@
       h += '<div class="menu">' +
         (isAdmin()
           ? '<button data-act="bukaKelolaPengguna"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Kelola Pengguna</b><span class="sub">Tambah ID, atur hak akses, reset password — khusus admin</span></span></button>' : '') +
-        '<button data-act="bukaLog"><span class="ic">'+ICON.log+'</span><span class="tx"><b>Log Aktivitas</b><span class="sub">'+logStore.length+' catatan aktivitas di perangkat ini</span></span></button>' +
+        (isAdminUtama()
+          ? '<button data-act="bukaLog"><span class="ic">'+ICON.log+'</span><span class="tx"><b>Log Aktivitas</b><span class="sub">'+logStore.length+' catatan aktivitas di perangkat ini</span></span></button>' : '') +
         '<button data-act="logout"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.keluar+'</span><span class="tx"><b>Keluar</b><span class="sub">Akhiri sesi '+esc(u.jabatan)+' di perangkat ini</span></span></button>' +
         '</div>';
       h += '<h2 class="sec">Ganti Akun</h2>' +
@@ -2096,11 +2132,13 @@
     CHANGES.logUser = function(el){ ui.logUser = el.value; rerenderKeepScroll(); };
     CHANGES.logJenis = function(el){ ui.logJenis = el.value; rerenderKeepScroll(); };
     ACTIONS.logResetFilter = function(){
+      if(!guardLog()) return;
       ui.logSearch = ""; ui.logUser = "semua"; ui.logJenis = "semua";
       rerenderKeepScroll();
     };
     function csvCell(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }
     ACTIONS.logExport = function(d){
+      if(!guardLog()) return;
       var list = logTerfilter();
       if(!list.length){ toast("Tidak ada log yang cocok dengan filter untuk diekspor."); return; }
       var nama = "AgroCore_Log_Aktivitas_"+isoToday()+(d.format==="csv"?".csv":".txt");
@@ -2127,7 +2165,7 @@
       toast("Log aktivitas diunduh: "+nama+" ("+list.length+" catatan).");
     };
     ACTIONS.logHapus = function(){
-      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
+      if(!guardLog()) return;
       if(!logStore.length){ toast("Log aktivitas sudah kosong."); return; }
       askConfirm({guard:"admin", back:"logAktivitas", title:"Hapus Log Aktivitas?", danger:true,
         desc:"Semua "+logStore.length+" catatan log aktivitas di perangkat ini akan dihapus. Data kebun, akun demo, dan sesi login tidak ikut terhapus.",
@@ -2143,6 +2181,8 @@
         }});
     };
     SCREENS.logAktivitas = function(){
+      if(!currentUser()) return SCREENS.login();
+      if(!isAdminUtama()) return SCREENS.lainnya();
       var list = logTerfilter();
       var jenisAda = [];
       logStore.forEach(function(l){ if(jenisAda.indexOf(l.jenis)<0) jenisAda.push(l.jenis); });
@@ -9734,11 +9774,12 @@
           '<br>Snapshot otomatis hanya tersimpan di HP ini dan tidak menggantikan file backup di luar HP.</p>'+
         '<button class="btn wide" style="margin-top:12px;" data-act="backupUnduh">Download Backup Sekarang</button>'+
         '</div>';
-      h += '<h2 class="sec">Akun &amp; Log</h2><div class="menu">' +
+      h += '<h2 class="sec">'+(isAdminUtama() ? 'Akun &amp; Log' : 'Akun')+'</h2><div class="menu">' +
         '<button data-act="bukaInfoLogin"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Info Login</b><span class="sub">'+(uLogin ? esc(uLogin.nama)+" · "+esc(labelAkses(uLogin))+" · login terakhir "+esc(fmtWaktu(authStore.lastLogin[uLogin.username])) : "Belum masuk")+'</span></span></button>' +
         (uLogin && isAdmin()
           ? '<button data-act="bukaKelolaPengguna"><span class="ic">'+ICON.user+'</span><span class="tx"><b>Kelola Pengguna</b><span class="sub">'+authStore.users.length+' ID terdaftar · tambah/edit/hak akses/reset password pengguna</span></span></button>' : '') +
-        '<button data-act="bukaLog"><span class="ic">'+ICON.log+'</span><span class="tx"><b>Log Aktivitas</b><span class="sub">'+logStore.length+' catatan'+(logStore.length ? " · terakhir: "+esc(logStore[0].aksi)+" ("+esc(fmtWaktu(logStore[0].waktu))+")" : "")+'</span></span></button>' +
+        (isAdminUtama()
+          ? '<button data-act="bukaLog"><span class="ic">'+ICON.log+'</span><span class="tx"><b>Log Aktivitas</b><span class="sub">'+logStore.length+' catatan'+(logStore.length ? " · terakhir: "+esc(logStore[0].aksi)+" ("+esc(fmtWaktu(logStore[0].waktu))+")" : "")+'</span></span></button>' : '') +
         '<button data-act="logout"><span class="ic" style="background:var(--red-soft); color:var(--red);">'+ICON.keluar+'</span><span class="tx"><b>Keluar</b><span class="sub">Akhiri sesi login lokal di perangkat ini</span></span></button>' +
         '</div>';
       if(valid){

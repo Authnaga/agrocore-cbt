@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.4</title>
+    <title>AgroCore CBT 1 — Versi 1.5.5</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -763,7 +763,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.4";
+    var APP_VERSION = "1.5.5";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -1068,15 +1068,16 @@
           var rawTersimpan = localStorage.getItem(LS_KEY);
           if(rawTersimpan){
             var pulih = normalizeData(JSON.parse(rawTersimpan));
-            if(pulih) data = pulih;
+            if(pulih){ data = pulih; pasangFotoDariMemori(); }
           }
         }catch(ePulih){}
         if(!silent) toast("Akun Lihat saja tidak bisa mengubah data.");
         return false;
       }
       if(!silent){ data.meta.lastChange = new Date().toISOString(); }
-      try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+      try{ tulisDataKeLS(); }
       catch(e){ return false; }
+      sinkronFotoKeIDB();
       if(!silent) maybeAutoBackup();
       return true;
     }
@@ -1097,16 +1098,23 @@
       autoBackupSedang = true;
       var iso = new Date(sekarang).toISOString();
       try{
-        var snap = {dibuat:iso, versiAplikasi:APP_VERSION, payload:exportPayload("backup-otomatis")};
+        var payloadSnap = exportPayload("backup-otomatis");
+        /* Snapshot lokal tanpa isi foto supaya tidak meledak kuota
+           localStorage; foto tetap di gudang berkas dan restore
+           snapshot mempertahankannya (penanda fotoTersimpanDiGudang). */
+        payloadSnap.blok = salinTanpaIsiFoto(payloadSnap.blok);
+        payloadSnap.fotoTersimpanDiGudang = true;
+        payloadSnap.checksum = payloadChecksum(payloadSnap);
+        var snap = {dibuat:iso, versiAplikasi:APP_VERSION, payload:payloadSnap};
         localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(snap));
         data.meta.lastAutoBackup = iso;
         data.meta.autoBackupGagal = null;
-        try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e2){}
+        try{ tulisDataKeLS(); }catch(e2){}
         autoBackupSedang = false;
         return true;
       }catch(e){
         data.meta.autoBackupGagal = iso;
-        try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e3){}
+        try{ tulisDataKeLS(); }catch(e3){}
         autoBackupSedang = false;
         return false;
       }
@@ -1123,6 +1131,197 @@
     function saveCtx(){
       try{ localStorage.setItem(CTX_KEY, JSON.stringify(ui.ctx)); }catch(e){}
       lastCtx = {pelangganId:ui.ctx.pelangganId, kebunId:ui.ctx.kebunId};
+    }
+
+    /* ================== GUDANG BERKAS FOTO BLOK (v1.5.5) ==================
+       Isi foto blok disimpan di gudang berkas browser (IndexedDB) di
+       perangkat ini, terpisah dari data bersama di localStorage yang
+       kuotanya kecil. Kunci per blok: "blok|<id blok>", nilai
+       {blob, nama, tipe}. Di memori b.foto tetap dataURL seperti
+       sebelumnya, jadi tampilan, laporan, dan file backup/update tidak
+       berubah; yang distrip hanya tulisan ke localStorage + snapshot
+       lokal. Foto tetap dikompres persis seperti sebelumnya (maks
+       900px, JPEG 0,78) — tidak ada lampiran dokumen di sistem ini.
+       Bila IndexedDB tidak tersedia/gagal, foto tetap ditulis ke
+       localStorage seperti versi lama (tidak hilang). */
+    var fotoMemori = {};        /* blokId -> dataURL foto yang sedang tampil */
+    var fotoSidikIDB = {};      /* blokId -> sidik isi yang sudah ada di IDB */
+    var fotoIDBBisa = null;     /* null=belum dicek, true=bisa, false=fallback LS */
+    var muatFotoSelesai = false;
+    var muatFotoPromise = null;
+    var idbFotoPromise = null;
+    function bukaIDBFoto(){
+      if(idbFotoPromise) return idbFotoPromise;
+      idbFotoPromise = new Promise(function(resolve, reject){
+        if(!window.indexedDB){ reject(new Error("IndexedDB tidak tersedia")); return; }
+        var req = indexedDB.open("agrocore-cbt-lampiran", 1);
+        req.onupgradeneeded = function(){ req.result.createObjectStore("lampiran"); };
+        req.onsuccess = function(){ resolve(req.result); };
+        req.onerror = function(){ reject(req.error); };
+      });
+      return idbFotoPromise;
+    }
+    function idbFoto(op, kunci, nilai){
+      return bukaIDBFoto().then(function(db){
+        return new Promise(function(resolve, reject){
+          var tx = db.transaction("lampiran", (op==="get"||op==="keys") ? "readonly" : "readwrite");
+          var store = tx.objectStore("lampiran");
+          var req = op==="put" ? store.put(nilai, kunci)
+                  : op==="delete" ? store.delete(kunci)
+                  : op==="keys" ? store.getAllKeys() : store.get(kunci);
+          req.onsuccess = function(){ resolve(req.result); };
+          req.onerror = function(){ reject(req.error); };
+        });
+      });
+    }
+    function kunciFotoBlok(blokId){ return "blok|"+blokId; }
+    function fotoDataUrl(b){ return !!(b && typeof b.foto==="string" && b.foto.indexOf("data:")===0); }
+    function sidikFoto(dataUrl){ return dataUrl.length+"|"+dataUrl.slice(0,64)+"|"+dataUrl.slice(-64); }
+    function dataUrlKeBlobFoto(dataUrl){
+      var bagian = String(dataUrl).split(",");
+      var tipe = (bagian[0].match(/data:([^;]+)/)||[])[1] || "image/jpeg";
+      var bin = atob(bagian[1] || ""), bytes = new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], {type:tipe});
+    }
+    function blobKeDataUrlFoto(blob){
+      return new Promise(function(resolve, reject){
+        var r = new FileReader();
+        r.onload = function(){ resolve(String(r.result||"")); };
+        r.onerror = function(){ reject(r.error); };
+        r.readAsDataURL(blob);
+      });
+    }
+    /* Salinan data tanpa isi foto (foto dataURL -> null) untuk
+       localStorage dan snapshot lokal. Foto "assets/..." (path kecil)
+       tetap ikut. */
+    function salinTanpaIsiFoto(obj){
+      return JSON.parse(JSON.stringify(obj, function(k, v){
+        return (k==="foto" && typeof v==="string" && v.indexOf("data:")===0) ? null : v;
+      }));
+    }
+    function tulisDataKeLS(){
+      /* Strip foto hanya bila gudang berkas terbukti bisa; sebelum itu /
+         bila IDB gagal, tulis utuh seperti versi lama supaya foto
+         tidak hilang. */
+      var isi = (fotoIDBBisa===true) ? salinTanpaIsiFoto(data) : data;
+      localStorage.setItem(LS_KEY, JSON.stringify(isi));
+    }
+    function pasangFotoDariMemori(){
+      data.blok.forEach(function(b){
+        if(!b.foto && fotoMemori[b.id]) b.foto = fotoMemori[b.id];
+      });
+    }
+    function segarkanFotoMemoriDariData(){
+      fotoMemori = {};
+      data.blok.forEach(function(b){ if(fotoDataUrl(b)) fotoMemori[b.id] = b.foto; });
+    }
+    /* Tulis foto yang berubah ke IDB + bersihkan foto blok yang sudah
+       tidak ada / fotonya dihapus. Pembersihan hanya sesudah muat awal
+       selesai, supaya foto di IDB tidak terhapus sebelum sempat dimuat. */
+    function sinkronFotoKeIDB(){
+      if(fotoIDBBisa!==true) return Promise.resolve();
+      var tugas = [], adaBlok = {};
+      data.blok.forEach(function(b){
+        adaBlok[b.id] = true;
+        if(fotoDataUrl(b)){
+          fotoMemori[b.id] = b.foto;
+          var sidik = sidikFoto(b.foto);
+          if(fotoSidikIDB[b.id]!==sidik){
+            tugas.push(idbFoto("put", kunciFotoBlok(b.id),
+              {blob:dataUrlKeBlobFoto(b.foto), nama:"foto-blok-"+b.id+".jpg",
+               tipe:(b.foto.match(/data:([^;]+)/)||[])[1]||"image/jpeg"})
+              .then(function(){ fotoSidikIDB[b.id] = sidik; }));
+          }
+        } else if(muatFotoSelesai && fotoSidikIDB[b.id]){
+          delete fotoMemori[b.id];
+          tugas.push(idbFoto("delete", kunciFotoBlok(b.id))
+            .then(function(){ delete fotoSidikIDB[b.id]; }));
+        }
+      });
+      if(muatFotoSelesai){
+        Object.keys(fotoSidikIDB).forEach(function(blokId){
+          if(!adaBlok[blokId]){
+            delete fotoMemori[blokId];
+            tugas.push(idbFoto("delete", kunciFotoBlok(blokId))
+              .then(function(){ delete fotoSidikIDB[blokId]; }));
+          }
+        });
+      }
+      return Promise.all(tugas).catch(function(){
+        /* Gudang berkas gagal di tengah jalan: kembali menulis foto ke
+           localStorage seperti versi lama supaya tidak hilang. */
+        fotoIDBBisa = false;
+        try{ tulisDataKeLS(); }catch(e){}
+      });
+    }
+    /* Muat awal + migrasi: foto lama yang masih di localStorage dipindah
+       ke IDB, lalu foto dari IDB dipasang ke blok di memori. */
+    function muatFotoBlok(){
+      if(muatFotoPromise) return muatFotoPromise;
+      if(navigator.storage && navigator.storage.persist)
+        navigator.storage.persist().catch(function(){});
+      muatFotoPromise = idbFoto("keys").then(function(kunci){
+        fotoIDBBisa = true;
+        var kunciAda = {};
+        (kunci||[]).forEach(function(k){ kunciAda[String(k)] = true; });
+        /* 1) Migrasi foto lama dari localStorage (menimpa IDB: isi di
+              memori adalah yang terakhir tampil). */
+        var migrasi = [];
+        data.blok.forEach(function(b){
+          if(fotoDataUrl(b)){
+            fotoMemori[b.id] = b.foto;
+            var sidik = sidikFoto(b.foto);
+            migrasi.push(idbFoto("put", kunciFotoBlok(b.id),
+              {blob:dataUrlKeBlobFoto(b.foto), nama:"foto-blok-"+b.id+".jpg",
+               tipe:(b.foto.match(/data:([^;]+)/)||[])[1]||"image/jpeg"})
+              .then(function(){ fotoSidikIDB[b.id] = sidik; kunciAda[kunciFotoBlok(b.id)] = true; }));
+          }
+        });
+        return Promise.all(migrasi).then(function(){ return kunciAda; });
+      }).then(function(kunciAda){
+        /* 2) Muat foto dari IDB untuk blok yang fotonya belum di memori;
+              kunci yatim (blok sudah tidak ada) dibersihkan. */
+        var adaBlok = {};
+        data.blok.forEach(function(b){ adaBlok[b.id] = b; });
+        return Promise.all(Object.keys(kunciAda).map(function(k){
+          if(k.indexOf("blok|")!==0) return null;
+          var blokId = k.slice(5), b = adaBlok[blokId];
+          if(!b) return idbFoto("delete", k).catch(function(){});
+          if(fotoDataUrl(b)) return null;
+          return idbFoto("get", k).then(function(v){
+            if(v && v.blob) return blobKeDataUrlFoto(v.blob).then(function(dataUrl){
+              var bb = data.blok.find(function(x){ return x.id===blokId; });
+              if(bb && !bb.foto){
+                bb.foto = dataUrl;
+                fotoMemori[blokId] = dataUrl;
+                fotoSidikIDB[blokId] = sidikFoto(dataUrl);
+              }
+            });
+          }).catch(function(){});
+        }));
+      }).then(function(){
+        muatFotoSelesai = true;
+        /* Strip foto lama dari localStorage sekarang gudang terbukti bisa
+           (akun Lihat saja: save menolak, foto lama tetap di LS sampai
+           akun edit menyimpan — salinan IDB sudah ada). */
+        save(true);
+        if(typeof rerenderKeepScroll==="function" && currentUser()) rerenderKeepScroll();
+      }).catch(function(){
+        fotoIDBBisa = false;
+        muatFotoSelesai = true;
+        segarkanFotoMemoriDariData();
+      });
+      return muatFotoPromise;
+    }
+    function pastikanFotoTermuat(){
+      return muatFotoPromise || muatFotoBlok();
+    }
+    function hapusSemuaFotoIDB(){
+      fotoMemori = {}; fotoSidikIDB = {};
+      return idbFoto("keys").then(function(kunci){
+        return Promise.all((kunci||[]).map(function(k){ return idbFoto("delete", k); }));
+      }).catch(function(){});
     }
 
     /* ================== LOGIN LOKAL & LOG AKTIVITAS ==================
@@ -3489,7 +3688,7 @@
     ACTIONS.hapusFoto = function(d){
       if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var b = blokById(d.id); if(!b) return;
-      b.foto = null;
+      b.foto = null; delete fotoMemori[b.id];
       addHistory(b, "Foto blok dihapus", "Kembali ke foto bawaan");
       save(); addLog("Data", "Hapus foto blok", "Foto Blok "+b.kode+" dihapus, kembali ke foto bawaan.");
       rerenderKeepScroll(); toast("Foto Blok "+b.kode+" dihapus.");
@@ -9098,7 +9297,13 @@
         p[k].forEach(function(item){
           if(!isObj(item) || !item.id) return;
           var idx = data[k].findIndex(function(x){ return x.id===item.id; });
-          if(idx>=0){ data[k][idx] = item; hasil[k].diperbarui++; }
+          if(idx>=0){
+            /* Gabung aman: file tanpa foto blok (mis. snapshot lokal)
+               tidak menghapus foto yang sudah ada di perangkat ini. */
+            if(k==="blok" && !item.foto && data[k][idx].foto)
+              item = Object.assign({}, item, {foto:data[k][idx].foto});
+            data[k][idx] = item; hasil[k].diperbarui++;
+          }
           else { data[k].push(item); hasil[k].baru++; }
         });
       });
@@ -9137,6 +9342,7 @@
         });
       }
       normalizeData(data);
+      segarkanFotoMemoriDariData();
       return hasil;
     }
     function replacePayload(p){
@@ -9150,7 +9356,16 @@
       if(isObj(p.counter)) baru.counter = p.counter;
       baru.backupLog = data.backupLog;
       baru.meta = data.meta;
+      if(p.fotoTersimpanDiGudang){
+        /* Restore snapshot lokal (tanpa isi foto): foto blok yang masih
+           ada dipertahankan dari gudang berkas perangkat ini. Ganti
+           total dari file backup/update mengikuti isi file persis. */
+        var fotoLama = {};
+        data.blok.forEach(function(b){ if(b.foto) fotoLama[b.id] = b.foto; });
+        baru.blok.forEach(function(b){ if(!b.foto && fotoLama[b.id]) b.foto = fotoLama[b.id]; });
+      }
       data = normalizeData(baru) || emptyData();
+      segarkanFotoMemoriDariData();
     }
     function setelahDataBerubah(pesan){
       save();
@@ -9159,9 +9374,11 @@
       go(layarKonteksTerakhir());
     }
     ACTIONS.kirimUpdate = function(){
-      addLog("Backup", "Kirim update", "File AgroCore_Update.json diunduh untuk dikirim (data agronomis ber-checksum, tanpa akun/sesi/log).");
-      downloadFile("AgroCore_Update.json", JSON.stringify(exportPayload("update"), null, 2), "application/json");
-      toast("File AgroCore_Update.json diunduh — data agronomis ber-checksum, siap dikirim.");
+      pastikanFotoTermuat().then(function(){
+        addLog("Backup", "Kirim update", "File AgroCore_Update.json diunduh untuk dikirim (data agronomis ber-checksum, tanpa akun/sesi/log).");
+        downloadFile("AgroCore_Update.json", JSON.stringify(exportPayload("update"), null, 2), "application/json");
+        toast("File AgroCore_Update.json diunduh — data agronomis ber-checksum, siap dikirim.");
+      });
     };
     /* Ekspor identitas saja untuk diimpor ke sistem Observasi (Persiapan ->
        Import dari AgroCore): pelanggan + kebun aktif + daftar bloknya, ber-ID
@@ -9441,6 +9658,9 @@
       return h + '</div>';
     };
     ACTIONS.backupUnduh = function(){
+      pastikanFotoTermuat().then(function(){ backupUnduhSekarang(); });
+    };
+    function backupUnduhSekarang(){
       var nama = "AgroCore_Backup_"+isoToday()+".json";
       downloadFile(nama, JSON.stringify(exportPayload("backup"), null, 2), "application/json");
       data.meta.lastBackup = new Date().toISOString();
@@ -9450,7 +9670,7 @@
       addLog("Backup", "Backup data", "Backup lengkap diunduh ("+nama+") — "+KOLEKSI.reduce(function(a,k){ return a+data[k].length; },0)+" record. Akun demo, sesi, dan log tidak ikut di file backup.");
       rerenderKeepScroll();
       toast("Backup lengkap diunduh: "+nama);
-    };
+    }
     ACTIONS.snapshotSekarang = function(){
       if(!guardEdit()) return;
       if(isDataKosong()){ toast("Data masih kosong — belum ada yang perlu di-snapshot."); return; }
@@ -9848,6 +10068,7 @@
           lastCtx = null;
           /* 3) Hapus semua kunci lama, lalu tulis data kosong sebagai penanda
                 "sudah pernah dipakai" agar reload tetap kosong */
+          hapusSemuaFotoIDB();
           sapuKunciAgroCore(localStorage);
           try{ sapuKunciAgroCore(sessionStorage); }catch(e){}
           /* Tegaskan lagi penanda migrasi kosongkan: data baru sesudah
@@ -9948,6 +10169,7 @@
           var b = blokById(fotoTargetId);
           if(!b) return;
           b.foto = cv.toDataURL("image/jpeg", 0.78);
+          fotoMemori[b.id] = b.foto;
           addHistory(b, "Foto blok diganti", "Foto baru diunggah dari perangkat");
           save(); addLog("Data", "Ganti foto blok", "Foto Blok "+b.kode+" diganti dari perangkat.");
           rerenderKeepScroll();
@@ -9965,6 +10187,7 @@
     }
     /* Snapshot otomatis: buat bila belum ada / sudah lewat 24 jam, lalu
        cek berkala tiap 30 menit selama aplikasi terbuka. */
+    muatFotoBlok();
     maybeAutoBackup();
     setInterval(function(){
       var sebelum = data.meta.lastAutoBackup;

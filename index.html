@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.6</title>
+    <title>AgroCore CBT 1 — Versi 1.5.7</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -737,7 +737,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.6 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.7 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -763,7 +763,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.6";
+    var APP_VERSION = "1.5.7";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -821,7 +821,17 @@
       d.blok.forEach(function(b){
         if(!b.tanah) b.tanah="Mineral"; if(!Array.isArray(b.riwayat)) b.riwayat=[];
         if(typeof b.foto!=="string" || !(/^(data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+|assets\/[A-Za-z0-9._-]+)$/.test(b.foto))) b.foto=null;
-        b.luas = Number(b.luas)||0; b.populasi = Number(b.populasi)||0; b.tahun = Number(b.tahun)||TAHUN_INI;
+        b.luas = Number(b.luas)||0; b.populasi = Number(b.populasi)||0;
+        /* v1.5.7: tahun tanam boleh tidak diketahui (null) dengan faseManual
+           TBM/TM pilihan pengguna; jangan pernah mengarang tahun berjalan. */
+        var thBlok = Number(b.tahun);
+        if(b.tahun==null || b.tahun==="" || !isFinite(thBlok) || thBlok<1950 || thBlok>TAHUN_INI){
+          b.tahun = null;
+          if(b.faseManual!=="TBM" && b.faseManual!=="TM"){
+            var kBlok = d.kebun.find(function(x){ return x.id===b.kebunId; });
+            b.faseManual = (kBlok && (Number(kBlok.luasTBM)||0)>0 && !(Number(kBlok.luasTM)>0)) ? "TBM" : "TM";
+          }
+        } else { b.tahun = Math.round(thBlok); b.faseManual = null; }
         var la = Number(b.lat), ln = Number(b.lng);
         if(b.lat==null || b.lng==null || isNaN(la) || isNaN(ln) || la<-90 || la>90 || ln<-180 || ln>180){ b.lat=null; b.lng=null; }
         else { b.lat=Math.round(la*1e6)/1e6; b.lng=Math.round(ln*1e6)/1e6; }
@@ -1794,9 +1804,15 @@
       }
       return null;
     }
-    function umurOf(b){ return Math.max(0, TAHUN_INI - (b ? b.tahun : TAHUN_INI)); }
-    function statusOf(b){ return umurOf(b) <= 4 ? "TBM" : "TM"; }
-    function tahapOf(b){ return Math.max(1, Math.min(5, umurOf(b)+1)); }
+    function tahunDiketahui(b){ return !!(b && typeof b.tahun==="number" && isFinite(b.tahun)); }
+    function umurOf(b){ return tahunDiketahui(b) ? Math.max(0, TAHUN_INI - b.tahun) : null; }
+    function statusOf(b){
+      if(!tahunDiketahui(b)) return (b && b.faseManual==="TBM") ? "TBM" : "TM";
+      return umurOf(b) <= 4 ? "TBM" : "TM";
+    }
+    function tahapOf(b){ var u = umurOf(b); return u==null ? null : Math.max(1, Math.min(5, u+1)); }
+    function tahunLabel(b){ return tahunDiketahui(b) ? String(b.tahun) : "Tidak diketahui"; }
+    function faseTahunLabel(b){ return statusOf(b) + (tahunDiketahui(b) ? " " + b.tahun : " · tahun tanam tidak diketahui"); }
     function kebutuhanOf(r){
       var b = blokById(r.blokId);
       return b ? round2((Number(r.dosis)||0) * (Number(b.populasi)||0)) : 0;
@@ -1968,7 +1984,7 @@
     function blokOptions(selectedId, list){
       list = list || ctxBlok();
       return list.map(function(b){
-        return '<option value="'+b.id+'"'+(b.id===selectedId?" selected":"")+'>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+' · pop. '+fmtInt(b.populasi)+'</option>';
+        return '<option value="'+b.id+'"'+(b.id===selectedId?" selected":"")+'>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+' · pop. '+fmtInt(b.populasi)+'</option>';
       }).join("");
     }
     function pupukOptions(selectedId){
@@ -2826,7 +2842,7 @@
       var kelas = p.skor>=12 ? "" : p.skor>=8 ? " warn" : " ok";
       return '<button class="rankcard" data-act="bukaBlok" data-id="'+b.id+'">'+
         '<div class="rankhead"><span class="rankno'+kelas+'">'+(peringkat||"!")+'</span>'+
-        '<div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+        '<div class="t"><b>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+'</b>'+
         '<span>'+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · skor perhatian '+p.skor+'</span></div>'+
         '<span class="pill '+(p.skor>=12?"red":p.skor>=8?"amber":"sage")+'">'+(p.skor>=12?"Prioritas":p.skor>=8?"Perhatian":"Pantau")+'</span></div>'+
         '<div class="stats c3"><div class="s"><span>BBC terakhir</span><b>'+fmtDesimal(p.bbc)+'</b></div>'+
@@ -3094,7 +3110,7 @@
       return h + profil.map(function(p){
         var b = p.blok;
         return '<div class="comparecard"><div class="rankhead"><span class="kode">'+esc(b.kode)+'</span>'+
-          '<div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+          '<div class="t"><b>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+'</b>'+
           '<span>'+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · SPH '+sphOf(b)+' · skor perhatian '+p.skor+'</span></div>'+
           '<span class="pill '+(p.kurang.length?"amber":"sage")+'">'+p.kurang.length+' kurang · '+p.optimal.length+' optimal · '+p.tinggi.length+' tinggi</span></div>'+
           '<div class="stats"><div class="s"><span>BBC</span><b>'+fmtDesimal(p.bbc)+'</b></div>'+
@@ -3197,8 +3213,10 @@
     function blokCardHtml(b){
       var st = statusOf(b);
       var extra = st==="TBM"
-        ? '<div class="tbmbar">'+[1,2,3,4,5].map(function(i){ return '<i class="'+(i<=tahapOf(b)?"on":"")+'"></i>'; }).join("")+'<em>Tahap '+tahapOf(b)+' dari 5 menuju TM · tanam '+b.tahun+'</em></div>'
-        : '<div class="stats"><div class="s"><span>Tahun</span><b>'+b.tahun+'</b></div><div class="s"><span>Luas</span><b>'+fmtHa(b.luas)+' ha</b></div><div class="s"><span>Populasi</span><b>'+fmtInt(b.populasi)+'</b></div><div class="s"><span>SPH</span><b>'+sphOf(b)+'</b></div></div>';
+        ? (tahunDiketahui(b)
+            ? '<div class="tbmbar">'+[1,2,3,4,5].map(function(i){ return '<i class="'+(i<=tahapOf(b)?"on":"")+'"></i>'; }).join("")+'<em>Tahap '+tahapOf(b)+' dari 5 menuju TM · tanam '+b.tahun+'</em></div>'
+            : '<div class="tbmbar"><em>TBM · tahun tanam tidak diketahui</em></div>')
+        : '<div class="stats"><div class="s"><span>Tahun</span><b>'+tahunLabel(b)+'</b></div><div class="s"><span>Luas</span><b>'+fmtHa(b.luas)+' ha</b></div><div class="s"><span>Populasi</span><b>'+fmtInt(b.populasi)+'</b></div><div class="s"><span>SPH</span><b>'+sphOf(b)+'</b></div></div>';
       return '<button class="blokcard" data-act="bukaBlok" data-id="'+b.id+'"><div class="blokhead"><span class="kode">'+esc(b.kode)+'</span>'+
         '<div class="t"><b>Blok '+esc(b.kode)+'</b><span>'+esc(estateName(b))+' · tanah '+esc(b.tanah)+'</span></div>'+
         '<span class="pill '+(st==="TM"?"tm":"tbm")+'">'+st+'</span></div>'+extra+'</button>';
@@ -3497,6 +3515,9 @@
       var kebun = b ? kebunById(b.kebunId) : ctxKebun();
       var back = b ? "detail" : "master";
       var kodeAwal = b ? b.kode : nextKode(ui.ctx.kebunId);
+      var faseAwalBlok = b ? statusOf(b)
+        : ((kebun && (Number(kebun.luasTM)||0)>0 && !(Number(kebun.luasTBM)>0)) ? "TM"
+          : ((kebun && (Number(kebun.luasTBM)||0)>0 && !(Number(kebun.luasTM)>0)) ? "TBM" : "TM"));
       var body =
         '<div class="previewbox"><b>'+(b ? "ID blok: "+esc(b.id) : "Blok baru di Kebun Estate "+esc(kebun?kebun.nama:""))+'</b><br><span class="muted">'+
           (b ? "Kode blok bisa diubah selama belum dipakai blok lain di kebun ini." : "ID blok dibuat otomatis: ID kebun + kode blok, mis. "+esc(ui.ctx.kebunId||"KBN")+"-"+esc(kodeAwal)+".")+'</span></div>' +
@@ -3504,8 +3525,15 @@
         fieldHtml("Kode blok", '<input id="fKode" value="'+esc(kodeAwal)+'" style="text-transform:uppercase;">') +
         fieldHtml("Jenis tanah", '<select id="fTanah">'+TANAH_OPTS.map(function(t){ return '<option'+(b&&b.tanah===t?" selected":"")+'>'+t+'</option>'; }).join("")+'</select>') +
         '</div><div class="grid2">' +
-        fieldHtml("Tahun tanam", '<input id="fTahun" type="number" inputmode="numeric" value="'+(b?b.tahun:2020)+'" data-inp="blokForm">') +
+        fieldHtml("Tahun tanam", '<input id="fTahun" type="number" inputmode="numeric" value="'+(b&&tahunDiketahui(b)?b.tahun:(b?"":2020))+'" data-inp="blokForm"'+(b&&!tahunDiketahui(b)?" disabled":"")+'>') +
         fieldHtml("Luas (ha)", '<input id="fLuas" type="number" step="0.01" min="0.01" inputmode="decimal" value="'+(b?b.luas:20)+'" data-inp="blokForm">') +
+        '</div>' +
+        '<label class="checkrow" style="display:flex;gap:10px;align-items:center;margin:2px 0 12px;font-weight:700;">' +
+        '<input type="checkbox" id="fTahunTidakDiketahui" data-chg="blokTahunTidakDiketahui"'+(b&&!tahunDiketahui(b)?" checked":"")+'> Tahun tanam tidak diketahui</label>' +
+        '<div id="fFaseWrap"'+(b&&!tahunDiketahui(b)?"":" hidden")+'>' +
+        fieldHtml("Fase tanaman (dipilih manual)", '<select id="fFaseManual" data-chg="blokFaseManual">' +
+          ["TBM","TM"].map(function(f){ return '<option value="'+f+'"'+(faseAwalBlok===f?" selected":"")+'>'+f+'</option>'; }).join("") + '</select>',
+          "Dipakai hanya bila tahun tanam tidak diketahui. Nanti bila tahunnya diketahui, fase kembali dihitung otomatis dari tahun tanam.") +
         '</div><div class="grid2">' +
         fieldHtml("Populasi (pokok)", '<input id="fPop" type="number" step="any" min="0" inputmode="decimal" value="'+(b?b.populasi:2720)+'" data-inp="blokPop">') +
         fieldHtml("SPH (pokok/ha)", '<input id="fSph" type="number" step="any" min="0" inputmode="decimal" value="'+(b?sphOf(b):136)+'" data-inp="blokSph">') +
@@ -3518,17 +3546,19 @@
         '<div class="previewbox" id="blokPreview"></div>';
       return formPage({back:back, backLabel: b ? "Detail Blok" : "Master Perkebunan",
         title: b ? "Edit Blok "+b.kode : "Tambah Blok Baru",
-        sub:"Populasi dan SPH terikat dua arah — ubah salah satu, yang lain menyesuaikan dari luas. Fase TBM/TM otomatis dari tahun tanam.",
+        sub:"Populasi dan SPH terikat dua arah — ubah salah satu, yang lain menyesuaikan dari luas. Fase TBM/TM otomatis dari tahun tanam, atau dipilih manual bila tahun tanam tidak diketahui.",
         body:body, saveAct:"simpanBlok", saveLabel: b ? "Simpan Perubahan" : "Tambah Blok",
         extra: b ? '<button class="btn danger wide" data-act="hapusBlok" data-id="'+b.id+'" style="margin-bottom:14px; background:#fff;">Hapus Blok Ini</button>' : ""});
     };
     function blokFormPreview(){
       var box = $("blokPreview"); if(!box) return;
-      var tahun = parseInt($("fTahun").value,10)||TAHUN_INI;
+      var tidakDiketahui = !!($("fTahunTidakDiketahui") && $("fTahunTidakDiketahui").checked);
+      var faseManual = $("fFaseManual") ? $("fFaseManual").value : "TM";
+      var tahun = tidakDiketahui ? null : (parseInt($("fTahun").value,10)||null);
       var luas = parseFloat($("fLuas").value)||0;
       var pop = parseFloat($("fPop").value)||0;
       var sph = luas>0 ? Math.ceil(pop/luas) : 0;
-      var st = statusOf({tahun:tahun});
+      var st = statusOf({tahun:tahun, faseManual:faseManual});
       var bEdit = ui.params.id ? blokById(ui.params.id) : null;
       var kebunPrev = bEdit ? kebunById(bEdit.kebunId) : ctxKebun();
       var luasInfo = "";
@@ -3541,8 +3571,10 @@
             (totalPrev>tercatatPrev+0.005 ? ' — <b>melebihi luas kebun, simpan akan ditolak</b>' : ' · sisa '+fmtHa(round2(tercatatPrev-totalPrev))+' ha')+'</span>'
           : '<br><span class="dupwarn">Luas kebun belum dicatat (TBM + TM 0 ha) — isi lewat Edit Kebun dulu, simpan blok akan ditolak.</span>';
       }
-      box.innerHTML = '<b>'+st+' · umur '+Math.max(0,TAHUN_INI-tahun)+' tahun</b> · SPH '+sph+' pokok/ha<br>'+
-        '<span class="muted">Luas '+fmtHa(luas)+' ha · populasi '+fmtInt(Math.round(pop))+' pokok'+(st==="TBM" ? ' · tahap '+tahapOf({tahun:tahun})+' dari 5 menuju TM' : '')+'</span>' + luasInfo;
+      box.innerHTML = (tidakDiketahui
+          ? '<b>'+st+' · tahun tanam tidak diketahui</b> · SPH '+sph+' pokok/ha<br>'
+          : '<b>'+st+' · umur '+(tahun?Math.max(0,TAHUN_INI-tahun):"—")+' tahun</b> · SPH '+sph+' pokok/ha<br>') +
+        '<span class="muted">Luas '+fmtHa(luas)+' ha · populasi '+fmtInt(Math.round(pop))+' pokok'+(!tidakDiketahui&&st==="TBM"&&tahun ? ' · tahap '+tahapOf({tahun:tahun})+' dari 5 menuju TM' : '')+'</span>' + luasInfo;
     }
     AFTER.formBlok = blokFormPreview;
     INPUTS.blokForm = function(){
@@ -3561,11 +3593,32 @@
       $("fPop").value = Math.ceil(sph*luas);
       blokFormPreview();
     };
+    CHANGES.blokTahunTidakDiketahui = function(el){
+      var wrap = $("fFaseWrap"), inp = $("fTahun");
+      if(wrap) wrap.hidden = !el.checked;
+      if(inp) inp.disabled = !!el.checked;
+      if(el.checked){
+        /* Default fase manual: status blok saat ini bila sedang edit blok
+           bertahun diketahui; blok baru mengikuti luas tercatat kebun. */
+        var bEdit = ui.params.id ? blokById(ui.params.id) : null;
+        var sel = $("fFaseManual");
+        if(sel && bEdit && tahunDiketahui(bEdit)) sel.value = statusOf(bEdit);
+        else if(sel && !bEdit){
+          var k = ctxKebun();
+          if(k && (Number(k.luasTBM)||0)>0 && !(Number(k.luasTM)>0)) sel.value = "TBM";
+          else if(k && (Number(k.luasTM)||0)>0 && !(Number(k.luasTBM)>0)) sel.value = "TM";
+        }
+      }
+      blokFormPreview();
+    };
+    CHANGES.blokFaseManual = function(){ blokFormPreview(); };
     ACTIONS.simpanBlok = function(){
       var b = ui.params.id ? blokById(ui.params.id) : null;
       var kebunId = b ? b.kebunId : ui.ctx.kebunId;
       var kode = $("fKode").value.trim().toUpperCase();
-      var tahun = parseInt($("fTahun").value,10);
+      var tidakDiketahui = !!($("fTahunTidakDiketahui") && $("fTahunTidakDiketahui").checked);
+      var faseManual = tidakDiketahui ? (($("fFaseManual") && $("fFaseManual").value==="TBM") ? "TBM" : "TM") : null;
+      var tahun = tidakDiketahui ? null : parseInt($("fTahun").value,10);
       var luas = parseFloat($("fLuas").value);
       var pop = parseFloat($("fPop").value);
       var sph = parseFloat($("fSph").value);
@@ -3575,8 +3628,8 @@
       if(!b && idSudahDipakai(data.blok, kebunId+"-"+kode, null)){
         toast("ID blok "+kebunId+"-"+kode+" sudah dipakai blok lain — data tidak disimpan, pilih kode blok lain."); return;
       }
-      if(String($("fTahun").value).trim()==="" || !tahun || tahun<1950 || tahun>TAHUN_INI){
-        toast("Tahun tanam wajib diisi tahun yang valid (1950–"+TAHUN_INI+")."); return;
+      if(!tidakDiketahui && (String($("fTahun").value).trim()==="" || !tahun || tahun<1950 || tahun>TAHUN_INI)){
+        toast("Tahun tanam wajib diisi tahun yang valid (1950–"+TAHUN_INI+"), atau centang Tahun tanam tidak diketahui."); return;
       }
       if(String($("fLuas").value).trim()==="" || isNaN(luas) || luas<=0){
         toast("Luas blok wajib diisi dan harus lebih dari 0 ha."); return;
@@ -3602,22 +3655,22 @@
       var koord = parseKoordInput($("fLat")?$("fLat").value:"", $("fLng")?$("fLng").value:"");
       if(!koord){ toast("Koordinat GPS tidak valid — isi latitude (-90 s.d. 90) dan longitude (-180 s.d. 180), atau kosongkan dua-duanya."); return; }
       if(b){
-        var lama = "tahun "+b.tahun+" · "+fmtHa(b.luas)+" ha · pop. "+fmtInt(b.populasi);
-        b.kode = kode; b.tanah = $("fTanah").value; b.tahun = tahun; b.luas = luas; b.populasi = pop;
+        var lama = "tahun "+tahunLabel(b)+" · "+fmtHa(b.luas)+" ha · pop. "+fmtInt(b.populasi);
+        b.kode = kode; b.tanah = $("fTanah").value; b.tahun = tahun; b.faseManual = faseManual; b.luas = luas; b.populasi = pop;
         b.lat = koord.lat; b.lng = koord.lng;
         data.pengingat.forEach(function(r){ if(r.blokId===b.id) r.blokKode = kode; });
-        addHistory(b, "Data blok diubah", lama+" → tahun "+tahun+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b));
-        save(); addLog("Data", "Edit blok", "Blok "+kode+" diubah: "+lama+" → tahun "+tahun+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b)+".");
+        addHistory(b, "Data blok diubah", lama+" → tahun "+tahunLabel(b)+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b));
+        save(); addLog("Data", "Edit blok", "Blok "+kode+" diubah: "+lama+" → tahun "+tahunLabel(b)+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b)+".");
         toast("Blok "+kode+" tersimpan — "+statusOf(b)+", SPH "+sphOf(b)+".");
         go("detail", {id:b.id});
       } else {
-        var nb = {id:kebunId+"-"+kode, kode:kode, kebunId:kebunId, tahun:tahun,
+        var nb = {id:kebunId+"-"+kode, kode:kode, kebunId:kebunId, tahun:tahun, faseManual:faseManual,
           luas:luas, populasi:pop, foto:null, tanah:$("fTanah").value, lat:koord.lat, lng:koord.lng, riwayat:[]};
         data.blok.push(nb);
         data.observasi[nb.id] = {sensusHidup:pop, drainase:"Parit 1,0 m", drainaseKet:"belum dicek",
           hama:"Nihil", hamaKet:"kumbang tanduk 0", tanggal:"—", status:"belum", selesaiCatatan:0, totalCatatan:0};
-        addHistory(nb, "Blok dibuat", "Tanam "+tahun+" · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah);
-        save(); addLog("Data", "Tambah blok", "Blok "+kode+" ditambahkan — tanam "+tahun+" · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah+".");
+        addHistory(nb, "Blok dibuat", "Tanam "+tahunLabel(nb)+" ("+statusOf(nb)+") · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah);
+        save(); addLog("Data", "Tambah blok", "Blok "+kode+" ditambahkan — tanam "+tahunLabel(nb)+" ("+statusOf(nb)+") · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah+".");
         toast("Blok "+kode+" ditambahkan ke Kebun Estate "+ctxKebun().nama+".");
         go("detail", {id:nb.id});
       }
@@ -3684,7 +3737,7 @@
       h += '<div class="detailhead"><div><h2>Blok '+esc(b.kode)+'</h2><div class="est">'+esc(estateName(b))+' · ID '+esc(b.id)+'</div></div>'+
         '<span class="pill '+(st==="TM"?"tm":"tbm")+'">'+st+'</span></div>';
       h += '<div class="card kpi2">'+
-        '<div class="cell"><div class="lbl">Tahun Tanam</div><div class="num">'+b.tahun+'</div><div class="lbl">umur '+umurOf(b)+' tahun'+(st==="TBM"?' · tahap '+tahapOf(b)+'/5':'')+'</div></div>'+
+        '<div class="cell"><div class="lbl">Tahun Tanam</div><div class="num"'+(tahunDiketahui(b)?'':' style="font-size:15px;"')+'>'+tahunLabel(b)+'</div><div class="lbl">'+(tahunDiketahui(b)?('umur '+umurOf(b)+' tahun'+(st==="TBM"?' · tahap '+tahapOf(b)+'/5':'')):'fase '+st+' (manual)')+'</div></div>'+
         '<div class="cell"><div class="lbl">Luas</div><div class="num">'+fmtHa(b.luas)+' ha</div><div class="lbl">tanah '+esc(b.tanah)+'</div></div>'+
         '<div class="cell"><div class="lbl">Populasi</div><div class="num">'+fmtInt(b.populasi)+'</div><div class="lbl">pokok</div></div>'+
         '<div class="cell"><div class="lbl">SPH</div><div class="num">'+sphOf(b)+'</div><div class="lbl">pokok per ha</div></div>'+
@@ -3856,7 +3909,7 @@
         sub:"Label untuk ditempel di patok blok. Mandor cukup memindai untuk membuka blok ini."});
       h += '<div class="wrap"><div class="card" style="padding:8px 16px 20px;">'+
         '<div class="qrbox"><canvas id="qrCv" width="210" height="210"></canvas></div>'+
-        '<div class="qrlabel"><b>Blok '+esc(b.kode)+'</b><span>'+esc(estateName(b))+'<br>ID '+esc(b.id)+' · Tanam '+b.tahun+' · '+fmtHa(b.luas)+' ha · SPH '+sphOf(b)+'</span></div>'+
+        '<div class="qrlabel"><b>Blok '+esc(b.kode)+'</b><span>'+esc(estateName(b))+'<br>ID '+esc(b.id)+' · Tanam '+tahunLabel(b)+' · '+fmtHa(b.luas)+' ha · SPH '+sphOf(b)+'</span></div>'+
         '</div>'+
         '<button class="btn solid wide" data-act="unduhQr" data-id="'+b.id+'" style="margin-top:14px;">Unduh Label QR (PNG)</button>'+
         '<p class="small muted" style="text-align:center; margin-top:10px;">Kode QR berisi ID blok '+esc(b.id)+' untuk dicocokkan dengan sistem observasi.</p></div>';
@@ -3899,7 +3952,7 @@
       ctx.fillStyle = "#1e2a22"; ctx.font = "700 30px sans-serif";
       ctx.fillText(estateName(b), 320, 640);
       ctx.font = "400 26px sans-serif"; ctx.fillStyle = "#68755f";
-      ctx.fillText("ID " + b.id + " · Tanam " + b.tahun + " · " + fmtHa(b.luas) + " ha · SPH " + sphOf(b), 320, 685);
+      ctx.fillText("ID " + b.id + " · Tanam " + tahunLabel(b) + " · " + fmtHa(b.luas) + " ha · SPH " + sphOf(b), 320, 685);
       ctx.fillText("AgroCore Mobile", 320, 740);
       var a = document.createElement("a");
       a.href = cv.toDataURL("image/png");
@@ -4099,7 +4152,7 @@
         h += '<h2 class="sec">Titik Blok <span class="count">'+tampilBlok.length+' tampil</span></h2>';
         h += tampilBlok.length ? tampilBlok.map(function(b){
           var p = profilMap[b.id];
-          return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+          return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+'</b>'+
             '<span>'+fmtKoord(b.lat,b.lng)+' · '+fmtHa(b.luas)+' ha · BBC '+fmtDesimal(p.bbc)+' · skor perhatian '+p.skor+'</span></div>' +
             '<div class="acts"><button class="btn ghost" data-act="bukaBlok" data-id="'+b.id+'">Detail</button>' +
             '<a class="btn" style="text-decoration:none; display:inline-flex; align-items:center;" href="'+gmapsUrl(b.lat,b.lng)+'" target="_blank" rel="noopener">Google Maps</a>' +
@@ -4119,7 +4172,7 @@
       h += '<h2 class="sec">Belum Ada GPS <span class="count">'+belum.length+' blok</span></h2>';
       h += belum.length ? belum.map(function(b){
         var p = profilMap[b.id];
-        return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+        return '<div class="gpsrow"><span class="kode">'+esc(b.kode)+'</span><div class="t"><b>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+'</b>'+
           '<span>'+fmtHa(b.luas)+' ha · pop. '+fmtInt(b.populasi)+' · skor perhatian '+p.skor+' · koordinat belum diisi</span></div>' +
           '<div class="acts"><button class="btn solid" data-act="editGps" data-id="'+b.id+'">Isi GPS</button></div></div>';
       }).join("") : '<div class="card empty">Semua blok di kebun ini sudah punya koordinat GPS.</div>';
@@ -4423,7 +4476,7 @@
           : o.status==="sudah" ? '<span class="pill sage">Sudah diamati</span>'
           : '<span class="pill sage">Belum diamati</span>';
         return '<button class="obscard '+(b.id===ui.obsSelectedId?"on":"")+'" data-act="obsPilih" data-id="'+b.id+'">'+
-          '<span class="kode">'+esc(b.kode)+'</span><span class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+          '<span class="kode">'+esc(b.kode)+'</span><span class="t"><b>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+'</b>'+
           '<span>'+fmtHa(b.luas)+' ha · diamati '+esc(o.tanggal)+'</span></span>'+pill+'</button>';
       }).join("");
     }
@@ -5093,7 +5146,7 @@
           '<div class="blokpick-list">' + blokKebun.map(function(b){
             return '<label class="blokpick" data-blok-row="'+b.id+'">'+
               '<input type="checkbox" class="rBlokCheck" value="'+b.id+'" data-chg="rencanaPreview" aria-label="Pilih Blok '+esc(b.kode)+'">'+
-              '<span class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+              '<span class="t"><b>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+'</b>'+
               '<span>'+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' pokok</span>'+
               '<span class="dupnote hidden"></span></span>'+
               '<span class="kg"><span>kebutuhan</span><span class="rBlokKg" data-kg-for="'+b.id+'">—</span></span></label>';
@@ -5397,7 +5450,7 @@
           var kg = kebutuhanOf(r);
           var kemasan = pp && pp.kemasan>0 ? pp.kemasan : 50;
           return {rencanaId:r.id, blokId:r.blokId, blokKode:b?b.kode:"—",
-            tm:b?(statusOf(b)+" "+b.tahun):"", luas:b?b.luas:0, pop:b?b.populasi:0,
+            tm:b?(faseTahunLabel(b)):"", luas:b?b.luas:0, pop:b?b.populasi:0,
             pupukId:r.pupukId, pupukNama:pp?pp.nama:"Pupuk", kemasan:kemasan,
             dosis:Number(r.dosis)||0, kg:kg, karung:Math.ceil(kg/kemasan),
             jadwal:jadwalKey(r.jadwal)};
@@ -6582,7 +6635,7 @@
       var h = '<h2 class="sec">Evaluasi Status Hara</h2>';
       h += fieldHtml("Pilih blok", '<select id="evalBlok" data-chg="evalBlok">'+blokOptions(b.id)+'</select>');
       h += '<div class="card" style="padding:16px; margin-bottom:14px;">'+
-        '<b>Profil Blok '+esc(b.kode)+'</b> · '+statusOf(b)+' tanam '+b.tahun+' (umur '+umurOf(b)+' th) · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · SPH '+sphOf(b)+' · tanah '+esc(b.tanah)+
+        '<b>Profil Blok '+esc(b.kode)+'</b> · '+faseTahunLabel(b)+(tahunDiketahui(b)?' (umur '+umurOf(b)+' th)':'')+' · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · SPH '+sphOf(b)+' · tanah '+esc(b.tanah)+
         '<div class="small muted" style="margin-top:6px;">LSU terbaru: '+(lsu?fmtTglPanjang(lsu.tglHasil)+" ("+esc(lsu.noLaporan||lsu.lab)+")":"belum ada hasil")+
         ' · SSU terbaru: '+(ssu?fmtTglPanjang(ssu.tglHasil)+" ("+esc(ssu.noLaporan||ssu.lab)+")":"belum ada hasil")+'</div></div>';
       h += '<button class="btn solid wide" data-act="generateEvaluasi" style="margin-bottom:6px;">Generate Evaluasi Sementara</button>';
@@ -6837,7 +6890,7 @@
       h += '<h2 class="sec">Konteks &amp; Data yang Dipakai</h2>';
       h += '<div class="card" style="padding:16px; margin-bottom:12px;">'+
         '<b>'+esc(d.pelanggan)+'</b> · '+esc(d.kebun)+' · <b>Blok '+esc(d.blokKode)+'</b>'+
-        (b?' · '+statusOf(b)+' tanam '+b.tahun+' · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · tanah '+esc(b.tanah):'')+
+        (b?' · '+faseTahunLabel(b)+' · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · tanah '+esc(b.tanah):'')+
         '<div class="small muted" style="margin-top:8px;">Tanggal generate: '+fmtTglPanjang(d.tanggalGenerate)+'</div>'+
         '<div style="margin-top:10px;">'+(d.lsuAda?'<span class="pill tm">LSU ada hasil</span>':'<span class="pill amber">LSU belum ada hasil</span>')+
         ' <span class="small">'+esc(d.lsuTeks)+'</span></div>'+
@@ -7459,7 +7512,7 @@
         var on = f.blokIds.indexOf(b.id)>=0;
         return '<label class="blokpick'+(on?" on":"")+'" data-pr-blok-row="'+b.id+'">'+
           '<input type="checkbox" class="prBlokCheck" value="'+b.id+'" data-chg="programBlok"'+(on?" checked":"")+' aria-label="Pilih Blok '+esc(b.kode)+'">'+
-          '<span class="t"><b>Blok '+esc(b.kode)+' · '+statusOf(b)+' '+b.tahun+'</b>'+
+          '<span class="t"><b>Blok '+esc(b.kode)+' · '+faseTahunLabel(b)+'</b>'+
           '<span>'+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' pokok</span></span>'+
           '<span class="kg"><span>populasi</span>'+fmtInt(b.populasi)+'</span></label>';
       }).join("");
@@ -8670,7 +8723,7 @@
           ["Kebun","Blok","ID Blok","Tahun","Fase","Luas (ha)","Populasi","SPH","Tanah","GPS"],
           bl.map(function(b){
             var k = kebunById(b.kebunId);
-            return [k?k.nama:"—", b.kode, b.id, b.tahun, statusOf(b), fmtHa(b.luas),
+            return [k?k.nama:"—", b.kode, b.id, tahunDiketahui(b)?b.tahun:"", statusOf(b), fmtHa(b.luas),
               fmtInt(b.populasi), sphOf(b), b.tanah, blokPunyaGps(b)?fmtKoord(b.lat,b.lng):"belum ada"];
           }),
           [bl.length+" blok · total "+fmtHa(totalLuas)+" ha · populasi "+fmtInt(totalPop)+" pokok"]);
@@ -8873,7 +8926,7 @@
         ["idPelanggan","pelanggan","idKebun","kebun","idBlok","blok","tahun","fase","luasHa","populasi","sph","tanah","lat","lng"],
         sc.blokList.map(function(b){
           var k = kebunById(b.kebunId), p = k ? pelangganById(k.pelangganId) : null;
-          return [p?p.id:"",p?p.nama:"",b.kebunId,k?k.nama:"",b.id,b.kode,b.tahun,statusOf(b),
+          return [p?p.id:"",p?p.nama:"",b.kebunId,k?k.nama:"",b.id,b.kode,tahunDiketahui(b)?b.tahun:"",statusOf(b),
             b.luas,b.populasi,sphOf(b),b.tanah,b.lat==null?"":b.lat,b.lng==null?"":b.lng];
         })));
       var obsRows = [];
@@ -9383,6 +9436,11 @@
         if(b.lat!=null && b.lng!=null && !gpsValid(b.lat,b.lng)) masalah.push("Blok "+b.kode+": koordinat GPS tidak valid");
       });
       (p.blok||[]).forEach(function(b){
+        if(b.tahun==null || b.tahun===""){
+          if(b.faseManual!=="TBM" && b.faseManual!=="TM")
+            masalah.push("Blok "+b.kode+": tahun tanam tidak diketahui tetapi fase manual (TBM/TM) tidak ada di file");
+        } else if(!(Number(b.tahun)>=1950 && Number(b.tahun)<=TAHUN_INI))
+          masalah.push("Blok "+b.kode+": tahun tanam tidak valid di file");
         if(!(Number(b.luas)>0)) masalah.push("Blok "+b.kode+": luas kosong/0 ha");
         if(!(Number(b.populasi)>0)) masalah.push("Blok "+b.kode+": populasi kosong/0 pokok (SPH tidak bisa dihitung)");
       });
@@ -9901,7 +9959,7 @@
           luasHa:luasKebunTercatat(k)},
         blok:blokOfKebun(k.id).map(function(b){
           return {id:b.id, nama:b.nama||b.kode, luasHa:round2(Number(b.luas)||0),
-            tahunTanam:b.tahun!=null ? Number(b.tahun) : null,
+            tahunTanam:tahunDiketahui(b) ? Number(b.tahun) : null, fase:statusOf(b),
             populasi:Number(b.populasi)||0, sph:sphOf(b)};
         })
       };

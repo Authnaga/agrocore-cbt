@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.9</title>
+    <title>AgroCore CBT 1 — Versi 1.5.10</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -737,7 +737,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.9 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.10 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -763,7 +763,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.9";
+    var APP_VERSION = "1.5.10";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -772,6 +772,11 @@
     var KATEGORI_PUPUK = ["NPK","Tunggal","Organik / TKKS","Mikro","Pembenah Tanah"];
     var KADAR_KEYS = ["N","P2O5","K2O","MgO","CaO","S","B","Zn","Cu"];
     var TANAH_OPTS = ["Mineral","Gambut","Pasir","Lempung","Laterit","Aluvial"];
+    /* Topografi blok diisi manual di AgroCore (arahan ro 26 Dec 2026),
+       kategori sama persis dengan sistem Observasi; "" = belum diisi.
+       Hasil observasi masuk riwayat dan tidak menimpa nilai manual ini. */
+    var TOPOGRAFI_OPTS = ["Datar","Bergelombang","Berbukit","Curam","Bervariasi"];
+    function topografiLabel(b){ return (b && TOPOGRAFI_OPTS.indexOf(b.topografi)>=0) ? b.topografi : "belum diisi"; }
     /* Bulan-tahun "YYYY-MM": bulan ini & 1 bulan lagi (fokus Pengingat Pemupukan) */
     function ymHariIni(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
     function ymGeser(ym, delta){
@@ -820,6 +825,7 @@
       });
       d.blok.forEach(function(b){
         if(!b.tanah) b.tanah="Mineral"; if(!Array.isArray(b.riwayat)) b.riwayat=[];
+        if(TOPOGRAFI_OPTS.indexOf(b.topografi)<0) b.topografi="";
         if(typeof b.foto!=="string" || !(/^(data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+|assets\/[A-Za-z0-9._-]+)$/.test(b.foto))) b.foto=null;
         b.luas = Number(b.luas)||0; b.populasi = Number(b.populasi)||0;
         /* v1.5.7: tahun tanam boleh tidak diketahui (null) dengan faseManual
@@ -3560,7 +3566,7 @@
             : '<div class="tbmbar"><em>TBM · tahun tanam tidak diketahui</em></div>')
         : '<div class="stats"><div class="s"><span>Tahun Tanam</span><b>'+tahunLabel(b)+'</b></div><div class="s"><span>Luas</span><b>'+fmtHa(b.luas)+' ha</b></div><div class="s"><span>Populasi</span><b>'+fmtInt(b.populasi)+'</b></div><div class="s"><span>SPH</span><b>'+sphOf(b)+'</b></div></div>';
       return '<button class="blokcard" data-act="bukaBlok" data-id="'+b.id+'"><div class="blokhead"><span class="kode">'+esc(b.kode)+'</span>'+
-        '<div class="t"><b>Blok '+esc(b.kode)+'</b><span>'+esc(estateName(b))+' · tanah '+esc(b.tanah)+'</span></div>'+
+        '<div class="t"><b>Blok '+esc(b.kode)+'</b><span>'+esc(estateName(b))+' · tanah '+esc(b.tanah)+' · topografi '+esc(topografiLabel(b))+'</span></div>'+
         '<span class="pill '+(st==="TM"?"tm":"tbm")+'">'+faseLabel(b)+'</span></div>'+extra+'</button>';
     }
     SCREENS.master = function(){
@@ -3863,9 +3869,10 @@
       var body =
         '<div class="previewbox"><b>'+(b ? "ID blok: "+esc(b.id) : "Blok baru di Kebun Estate "+esc(kebun?kebun.nama:""))+'</b><br><span class="muted">'+
           (b ? "Kode blok bisa diubah selama belum dipakai blok lain di kebun ini." : "ID blok dibuat otomatis: ID kebun + kode blok, mis. "+esc(ui.ctx.kebunId||"KBN")+"-"+esc(kodeAwal)+".")+'</span></div>' +
-        '<div class="grid2">' +
         fieldHtml("Kode blok", '<input id="fKode" value="'+esc(kodeAwal)+'" style="text-transform:uppercase;">') +
+        '<div class="grid2">' +
         fieldHtml("Jenis tanah", '<select id="fTanah">'+TANAH_OPTS.map(function(t){ return '<option'+(b&&b.tanah===t?" selected":"")+'>'+t+'</option>'; }).join("")+'</select>') +
+        fieldHtml("Topografi (manual)", '<select id="fTopografi"><option value=""'+(b&&b.topografi?"":" selected")+'>Belum diisi</option>'+TOPOGRAFI_OPTS.map(function(t){ return '<option value="'+t+'"'+(b&&b.topografi===t?" selected":"")+'>'+t+'</option>'; }).join("")+'</select>', "Diisi manual, tidak menunggu hasil observasi.") +
         '</div><div class="grid2">' +
         fieldHtml("Tahun tanam", '<input id="fTahun" type="number" inputmode="numeric" value="'+(b&&tahunDiketahui(b)?b.tahun:(b?"":2020))+'" data-inp="blokForm"'+(b&&!tahunDiketahui(b)?" disabled":"")+'>') +
         fieldHtml("Luas (ha)", '<input id="fLuas" type="number" step="0.01" min="0.01" inputmode="decimal" value="'+(b?b.luas:20)+'" data-inp="blokForm">') +
@@ -4022,23 +4029,27 @@
       if(!koord){ toast("Koordinat GPS tidak valid — isi latitude (-90 s.d. 90) dan longitude (-180 s.d. 180), atau kosongkan dua-duanya."); return; }
       if(b){
         var lama = faseTahunLabel(b)+" · "+fmtHa(b.luas)+" ha · pop. "+fmtInt(b.populasi);
-        b.kode = kode; b.tanah = $("fTanah").value; b.tahun = tahun; b.faseManual = faseManual;
+        b.kode = kode; b.tanah = $("fTanah").value;
+        b.topografi = TOPOGRAFI_OPTS.indexOf($("fTopografi").value)>=0 ? $("fTopografi").value : "";
+        b.tahun = tahun; b.faseManual = faseManual;
         b.faseAngka = faseAngka; b.faseTahunAcuan = faseTahunAcuan; b.luas = luas; b.populasi = pop;
         b.lat = koord.lat; b.lng = koord.lng;
         data.pengingat.forEach(function(r){ if(r.blokId===b.id) r.blokKode = kode; });
-        addHistory(b, "Data blok diubah", lama+" → "+faseTahunLabel(b)+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b));
-        save(); addLog("Data", "Edit blok", "Blok "+kode+" diubah: "+lama+" → "+faseTahunLabel(b)+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b)+".");
+        addHistory(b, "Data blok diubah", lama+" → "+faseTahunLabel(b)+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b)+" · tanah "+b.tanah+" · topografi "+topografiLabel(b));
+        save(); addLog("Data", "Edit blok", "Blok "+kode+" diubah: "+lama+" → "+faseTahunLabel(b)+" · "+fmtHa(luas)+" ha · pop. "+fmtInt(pop)+" · SPH "+sphOf(b)+" · tanah "+b.tanah+" · topografi "+topografiLabel(b)+".");
         toast("Blok "+kode+" tersimpan — "+faseLabel(b)+", SPH "+sphOf(b)+".");
         go("detail", {id:b.id});
       } else {
         var nb = {id:kebunId+"-"+kode, kode:kode, kebunId:kebunId, tahun:tahun, faseManual:faseManual,
           faseAngka:faseAngka, faseTahunAcuan:faseTahunAcuan,
-          luas:luas, populasi:pop, foto:null, tanah:$("fTanah").value, lat:koord.lat, lng:koord.lng, riwayat:[]};
+          luas:luas, populasi:pop, foto:null, tanah:$("fTanah").value,
+          topografi:(TOPOGRAFI_OPTS.indexOf($("fTopografi").value)>=0 ? $("fTopografi").value : ""),
+          lat:koord.lat, lng:koord.lng, riwayat:[]};
         data.blok.push(nb);
         data.observasi[nb.id] = {sensusHidup:pop, drainase:"Parit 1,0 m", drainaseKet:"belum dicek",
           hama:"Nihil", hamaKet:"kumbang tanduk 0", tanggal:"—", status:"belum", selesaiCatatan:0, totalCatatan:0};
-        addHistory(nb, "Blok dibuat", faseTahunLabel(nb)+" · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah);
-        save(); addLog("Data", "Tambah blok", "Blok "+kode+" ditambahkan — "+faseTahunLabel(nb)+" · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah+".");
+        addHistory(nb, "Blok dibuat", faseTahunLabel(nb)+" · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah+" · topografi "+topografiLabel(nb));
+        save(); addLog("Data", "Tambah blok", "Blok "+kode+" ditambahkan — "+faseTahunLabel(nb)+" · "+fmtHa(luas)+" ha · populasi "+fmtInt(pop)+" · tanah "+nb.tanah+" · topografi "+topografiLabel(nb)+".");
         toast("Blok "+kode+" ditambahkan ke Kebun Estate "+ctxKebun().nama+".");
         go("detail", {id:nb.id});
       }
@@ -4106,7 +4117,7 @@
         '<span class="pill '+(st==="TM"?"tm":"tbm")+'">'+faseLabel(b)+'</span></div>';
       h += '<div class="card kpi2">'+
         '<div class="cell"><div class="lbl">Tahun Tanam</div><div class="num"'+(tahunDiketahui(b)?'':' style="font-size:15px;"')+'>'+tahunLabel(b)+'</div><div class="lbl">'+(tahunDiketahui(b)?('umur '+umurOf(b)+' tahun · '+faseLabel(b)):(umurOf(b)!=null?('umur ±'+umurOf(b)+' tahun (perkiraan) · '+faseLabel(b)+' manual'):('fase '+faseLabel(b)+' (manual)')))+'</div></div>'+
-        '<div class="cell"><div class="lbl">Luas</div><div class="num">'+fmtHa(b.luas)+' ha</div><div class="lbl">tanah '+esc(b.tanah)+'</div></div>'+
+        '<div class="cell"><div class="lbl">Luas</div><div class="num">'+fmtHa(b.luas)+' ha</div><div class="lbl">tanah '+esc(b.tanah)+' · topografi '+esc(topografiLabel(b))+'</div></div>'+
         '<div class="cell"><div class="lbl">Populasi</div><div class="num">'+fmtInt(b.populasi)+'</div><div class="lbl">pokok</div></div>'+
         '<div class="cell"><div class="lbl">SPH</div><div class="num">'+sphOf(b)+'</div><div class="lbl">pokok per ha</div></div>'+
         '</div>';
@@ -7003,7 +7014,7 @@
       var h = '<h2 class="sec">Evaluasi Status Hara</h2>';
       h += fieldHtml("Pilih blok", '<select id="evalBlok" data-chg="evalBlok">'+blokOptions(b.id)+'</select>');
       h += '<div class="card" style="padding:16px; margin-bottom:14px;">'+
-        '<b>Profil Blok '+esc(b.kode)+'</b> · '+faseTahunLabel(b)+(umurOf(b)!=null?' (umur '+(tahunDiketahui(b)?'':'±')+umurOf(b)+' th'+(tahunDiketahui(b)?'':' perkiraan')+')':'')+' · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · SPH '+sphOf(b)+' · tanah '+esc(b.tanah)+
+        '<b>Profil Blok '+esc(b.kode)+'</b> · '+faseTahunLabel(b)+(umurOf(b)!=null?' (umur '+(tahunDiketahui(b)?'':'±')+umurOf(b)+' th'+(tahunDiketahui(b)?'':' perkiraan')+')':'')+' · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · SPH '+sphOf(b)+' · tanah '+esc(b.tanah)+' · topografi '+esc(topografiLabel(b))+
         '<div class="small muted" style="margin-top:6px;">LSU terbaru: '+(lsu?fmtTglPanjang(lsu.tglHasil)+" ("+esc(lsu.noLaporan||lsu.lab)+")":"belum ada hasil")+
         ' · SSU terbaru: '+(ssu?fmtTglPanjang(ssu.tglHasil)+" ("+esc(ssu.noLaporan||ssu.lab)+")":"belum ada hasil")+'</div></div>';
       h += '<button class="btn solid wide" data-act="generateEvaluasi" style="margin-bottom:6px;">Generate Evaluasi Sementara</button>';
@@ -7258,7 +7269,7 @@
       h += '<h2 class="sec">Konteks &amp; Data yang Dipakai</h2>';
       h += '<div class="card" style="padding:16px; margin-bottom:12px;">'+
         '<b>'+esc(d.pelanggan)+'</b> · '+esc(d.kebun)+' · <b>Blok '+esc(d.blokKode)+'</b>'+
-        (b?' · '+faseTahunLabel(b)+' · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · tanah '+esc(b.tanah):'')+
+        (b?' · '+faseTahunLabel(b)+' · '+fmtHa(b.luas)+' ha · populasi '+fmtInt(b.populasi)+' · tanah '+esc(b.tanah)+' · topografi '+esc(topografiLabel(b)):'')+
         '<div class="small muted" style="margin-top:8px;">Tanggal generate: '+fmtTglPanjang(d.tanggalGenerate)+'</div>'+
         '<div style="margin-top:10px;">'+(d.lsuAda?'<span class="pill tm">LSU ada hasil</span>':'<span class="pill amber">LSU belum ada hasil</span>')+
         ' <span class="small">'+esc(d.lsuTeks)+'</span></div>'+
@@ -9120,11 +9131,11 @@
       var totalPop = bl.reduce(function(a,b){ return a+b.populasi; },0);
       function sectionMaster(){
         return reportSection("Master Blok",
-          ["Kebun","Blok","ID Blok","Tahun","Fase","Luas (ha)","Populasi","SPH","Tanah","GPS"],
+          ["Kebun","Blok","ID Blok","Tahun","Fase","Luas (ha)","Populasi","SPH","Tanah","Topografi","GPS"],
           bl.map(function(b){
             var k = kebunById(b.kebunId);
             return [k?k.nama:"—", b.kode, b.id, tahunDiketahui(b)?b.tahun:(tahunPerkiraanOf(b)!=null?"±"+tahunPerkiraanOf(b)+" (perkiraan)":""), faseLabel(b), fmtHa(b.luas),
-              fmtInt(b.populasi), sphOf(b), b.tanah, blokPunyaGps(b)?fmtKoord(b.lat,b.lng):"belum ada"];
+              fmtInt(b.populasi), sphOf(b), b.tanah, topografiLabel(b), blokPunyaGps(b)?fmtKoord(b.lat,b.lng):"belum ada"];
           }),
           [bl.length+" blok · total "+fmtHa(totalLuas)+" ha · populasi "+fmtInt(totalPop)+" pokok"]);
       }
@@ -9340,11 +9351,11 @@
         sheets.push(xlsxSheetDariTabel(sec.judul, sec.headers, sec.rows));
       });
       sheets.push(xlsxSheetDariTabel("DB Blok",
-        ["idPelanggan","pelanggan","idKebun","kebun","idBlok","blok","tahun","fase","luasHa","populasi","sph","tanah","lat","lng","faseAngka","faseTahunAcuan","tahunPerkiraan"],
+        ["idPelanggan","pelanggan","idKebun","kebun","idBlok","blok","tahun","fase","luasHa","populasi","sph","tanah","topografi","lat","lng","faseAngka","faseTahunAcuan","tahunPerkiraan"],
         sc.blokList.map(function(b){
           var k = kebunById(b.kebunId), p = k ? pelangganById(k.pelangganId) : null;
           return [p?p.id:"",p?p.nama:"",b.kebunId,k?k.nama:"",b.id,b.kode,tahunDiketahui(b)?b.tahun:"",faseLabel(b),
-            b.luas,b.populasi,sphOf(b),b.tanah,b.lat==null?"":b.lat,b.lng==null?"":b.lng,
+            b.luas,b.populasi,sphOf(b),b.tanah,b.topografi||"",b.lat==null?"":b.lat,b.lng==null?"":b.lng,
             b.faseAngka==null?"":b.faseAngka,b.faseTahunAcuan==null?"":b.faseTahunAcuan,
             tahunPerkiraanOf(b)==null?"":tahunPerkiraanOf(b)];
         })));
@@ -9710,6 +9721,7 @@
               tahunPerkiraan: tahunPerkiraanOf(b), umur: umurOf(b),
               luasHa: Number(b.luas) || 0,
               populasi: Number(b.populasi) || 0, sph: sphOf(b), tanah: b.tanah || "",
+              topografi: b.topografi || "",
               gps: blokPunyaGps(b) ? {lat: Number(b.lat), lng: Number(b.lng)} : null};
           }),
           rekomendasiDanJadwal: rencana.map(function(r){
@@ -10210,6 +10222,9 @@
         /* Gabung aman: file tanpa foto blok (mis. snapshot lokal)
            tidak menghapus foto yang sudah ada di perangkat ini. */
         if(k==="blok" && !c.foto && lokal && lokal.foto) c.foto = lokal.foto;
+        /* File lama (sebelum v1.5.10) tidak membawa topografi manual:
+           gabung tidak menghapus nilai yang sudah diisi di perangkat. */
+        if(k==="blok" && !c.topografi && lokal && lokal.topografi) c.topografi = lokal.topografi;
         return c;
       };
       KOLEKSI.forEach(function(k){
@@ -10385,7 +10400,7 @@
             faseAngka:b.faseAngka==null?null:b.faseAngka,
             faseTahunAcuan:b.faseTahunAcuan==null?null:b.faseTahunAcuan,
             tahunPerkiraan:tahunPerkiraanOf(b), umurPerkiraan:tahunDiketahui(b)?null:umurOf(b),
-            populasi:Number(b.populasi)||0, sph:sphOf(b)};
+            populasi:Number(b.populasi)||0, sph:sphOf(b), topografi:b.topografi||""};
         })
       };
     }

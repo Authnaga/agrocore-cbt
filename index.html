@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.11</title>
+    <title>AgroCore CBT 1 — Versi 1.5.12</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -741,7 +741,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.11 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.12 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -767,7 +767,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.11";
+    var APP_VERSION = "1.5.12";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -9071,6 +9071,70 @@
     var JENIS_LAPORAN = ["Laporan Terpadu Agronomis","Rekomendasi Pemupukan","Master Perkebunan",
       "Analisis Hara (LSU/SSU)","Observasi Lapangan","Estimasi Biaya"];
     var STATUS_PENYAMPAIAN = ["Belum Dikirim","Terkirim","Diterima pelanggan"];
+    /* Periode laporan: dropdown mengikuti data yang diinput pada cakupan
+       laporan (arahan ro 28 Dec 2026). Kunci periode "semua" atau
+       "YYYY-MM"; memilih satu bulan = laporan hanya kebutuhan bulan itu,
+       Semua Periode = semuanya termasuk belum terjadwal. */
+    function periodeLabelLaporan(key){
+      return key && key!=="semua" ? (fmtBulanTahun(key) || key) : "Semua Periode";
+    }
+    function bulanKunciDariTanggal(t){
+      var m = /^(\d{4})-(0[1-9]|1[0-2])/.exec(String(t||""));
+      if(m) return m[1]+"-"+m[2];
+      var bln = {Jan:1,Feb:2,Mar:3,Apr:4,Mei:5,Jun:6,Jul:7,Agu:8,Sep:9,Okt:10,Nov:11,Des:12,
+        Januari:1,Februari:2,Maret:3,April:4,Juni:6,Juli:7,Agustus:8,September:9,Oktober:10,November:11,Desember:12};
+      m = /^\d{1,2}\s+([A-Za-z]+)\s+(\d{4})/.exec(String(t||"").trim());
+      return (m && bln[m[1]]) ? m[2]+"-"+String(bln[m[1]]).padStart(2,"0") : "";
+    }
+    function periodeSumberJenis(jenis){
+      if(jenis==="Analisis Hara (LSU/SSU)") return "analisis";
+      if(jenis==="Observasi Lapangan") return "observasi";
+      if(jenis==="Master Perkebunan") return "master";
+      return "pemupukan";
+    }
+    /* Daftar bulan yang benar-benar ada datanya pada cakupan ini,
+       urut kronologis, lengkap dengan jumlah datanya. */
+    function periodeOptionsLaporan(jenis, scope, blokId){
+      var sc = laporanScopeData(scope, blokId), ids = sc.blokIds, hitung = {};
+      function tambah(key){ if(key) hitung[key] = (hitung[key]||0)+1; }
+      var sumber = periodeSumberJenis(jenis);
+      if(sumber==="pemupukan"){
+        data.rencana.forEach(function(r){
+          if(ids.indexOf(r.blokId)>=0) tambah(jadwalKey(r.jadwal));
+        });
+      } else if(sumber==="analisis"){
+        data.lsu.concat(data.ssu).forEach(function(x){
+          if(ids.indexOf(x.blokId)>=0)
+            tambah(bulanKunciDariTanggal(x.tglSampel || x.tglHasil || x.tglKirim));
+        });
+      } else if(sumber==="observasi"){
+        sc.blokList.forEach(function(b){
+          obsEntriesBlok(b).forEach(function(o){ tambah(bulanKunciDariTanggal(o.tanggal)); });
+        });
+      }
+      return Object.keys(hitung).sort().map(function(key){
+        return {key:key, label:fmtBulanTahun(key), jumlah:hitung[key]};
+      });
+    }
+    /* Kunci periode yang berlaku: pilihan tersimpan bila masih ada
+       datanya; bila tidak, periode terdekat yang ada datanya (bulan ini
+       atau sesudahnya, kalau tidak ada yang terakhir); tanpa data
+       bulan = Semua Periode. */
+    function periodeAktifLaporan(jenis, scope, blokId){
+      var opts = periodeOptionsLaporan(jenis, scope, blokId);
+      if(ui.lapPeriode==="semua") return "semua";
+      if(opts.some(function(o){ return o.key===ui.lapPeriode; })) return ui.lapPeriode;
+      if(!opts.length) return "semua";
+      var kini = isoToday().slice(0,7);
+      var dekat = opts.filter(function(o){ return o.key>=kini; })[0];
+      return dekat ? dekat.key : opts[opts.length-1].key;
+    }
+    function rencanaPeriodeLaporan(sc, key){
+      return data.rencana.filter(function(r){
+        return sc.blokIds.indexOf(r.blokId)>=0 &&
+          (!key || key==="semua" || jadwalKey(r.jadwal)===key);
+      });
+    }
     function laporanScopeData(scope, blokId){
       scope = scope || ui.lapScope || "kebun";
       var p = ctxPelanggan(), k = ctxKebun();
@@ -9095,16 +9159,32 @@
         kebunList:kebunList, blokList:blokList,
         blokIds:blokList.map(function(b){ return b.id; }), label:label};
     }
-    function kesiapanLaporan(jenis, scope, blokId){
+    function kesiapanLaporan(jenis, scope, blokId, periodeKey){
       var sc = laporanScopeData(scope, blokId);
       var bl = sc.blokList, ids = sc.blokIds;
-      var rencana = data.rencana.filter(function(r){ return ids.indexOf(r.blokId)>=0; });
-      var lsuHasil = data.lsu.filter(function(s){ return ids.indexOf(s.blokId)>=0 && s.status==="hasil"; }).length;
-      var ssuHasil = data.ssu.filter(function(s){ return ids.indexOf(s.blokId)>=0 && s.status==="hasil"; }).length;
-      var obsSudah = bl.filter(function(b){ return !!obsTerbaruBlok(b); }).length;
+      var sumber = periodeSumberJenis(jenis);
+      var spesifik = periodeKey && periodeKey!=="semua";
+      var rencana = rencanaPeriodeLaporan(sc,
+        sumber==="pemupukan" ? periodeKey : "semua");
+      function sampelPeriode(list){
+        return list.filter(function(x){
+          return ids.indexOf(x.blokId)>=0 && x.status==="hasil" &&
+            (sumber!=="analisis" || !spesifik ||
+             bulanKunciDariTanggal(x.tglSampel || x.tglHasil || x.tglKirim)===periodeKey);
+        }).length;
+      }
+      var lsuHasil = sampelPeriode(data.lsu);
+      var ssuHasil = sampelPeriode(data.ssu);
+      var obsSudah = bl.filter(function(b){
+        if(sumber!=="observasi" || !spesifik) return !!obsTerbaruBlok(b);
+        return obsEntriesBlok(b).some(function(o){
+          return bulanKunciDariTanggal(o.tanggal)===periodeKey; });
+      }).length;
       var items = [
         {label:"Blok pada cakupan laporan", ok:bl.length>0, ket:bl.length+" blok · "+sc.label},
-        {label:"Pengingat pemupukan tersedia", ok:rencana.length>0, ket:rencana.length+" pengingat"},
+        {label:"Pengingat pemupukan tersedia", ok:rencana.length>0,
+          ket:rencana.length+" pengingat"+(sumber==="pemupukan" && spesifik
+            ? " pada periode "+periodeLabelLaporan(periodeKey) : "")},
         {label:"Hasil LSU diterima", ok:lsuHasil>0, ket:lsuHasil+" sampel"},
         {label:"Hasil SSU diterima", ok:ssuHasil>0, ket:ssuHasil+" sampel"},
         {label:"Observasi/BBC tercatat", ok:obsSudah>0, ket:obsSudah+" dari "+bl.length+" blok"},
@@ -9124,9 +9204,9 @@
     function reportSection(judul, headers, rows, catatan){
       return {judul:judul, headers:headers, rows:rows, catatan:catatan||[]};
     }
-    function biayaScopeData(sc){
+    function biayaScopeData(sc, periodeKey){
       var perBlok = {};
-      data.rencana.filter(function(r){ return sc.blokIds.indexOf(r.blokId)>=0; }).forEach(function(r){
+      rencanaPeriodeLaporan(sc, periodeKey).forEach(function(r){
         var c = biayaRencana(r);
         if(!perBlok[r.blokId]) perBlok[r.blokId] = {blok:blokById(r.blokId), aplikasi:0, kg:0, pupuk:0, angkut:0, biayaAplikasi:0};
         var a = perBlok[r.blokId];
@@ -9145,8 +9225,12 @@
     function reportData(jenis, periode, scope, blokId){
       var sc = laporanScopeData(scope, blokId);
       var p = sc.pelanggan, bl = sc.blokList, ids = sc.blokIds;
+      var periodeKey = (!periode || periode==="semua" || /^\d{4}-\d{2}$/.test(periode))
+        ? (periode || "semua") : "semua";
+      var periodeTampil = periodeLabelLaporan(periodeKey);
+      var sumber = periodeSumberJenis(jenis);
       var judul = jenis==="Laporan Terpadu Agronomis" ? "Laporan Terpadu Agronomis" : "Laporan "+jenis;
-      var meta = (p?p.nama:"")+" · Cakupan: "+sc.label+" · Periode "+periode+
+      var meta = (p?p.nama:"")+" · Cakupan: "+sc.label+" · Periode "+periodeTampil+
         " · Dibuat "+fmtTglPanjang(isoToday())+" · AgroCore CBT 1 "+APP_VERSION_LABEL;
       var sections = [], ringkasan = [];
       var totalLuas = round2(bl.reduce(function(a,b){ return a+b.luas; },0));
@@ -9165,6 +9249,9 @@
         var rows = [];
         bl.forEach(function(b){
           var entries = obsEntriesBlok(b);
+          if(sumber==="observasi" && periodeKey!=="semua")
+            entries = entries.filter(function(o){
+              return bulanKunciDariTanggal(o.tanggal)===periodeKey; });
           if(!entries.length){
             var o = obsOf(b) || defaultObs(b);
             rows.push([b.kode, o.tanggal||"—", "—", "—", "—", "—", "—",
@@ -9189,7 +9276,11 @@
       function sectionAnalisis(){
         var rows = [];
         [["LSU",data.lsu],["SSU",data.ssu]].forEach(function(pair){
-          pair[1].filter(function(s){ return ids.indexOf(s.blokId)>=0; })
+          pair[1].filter(function(s){
+              return ids.indexOf(s.blokId)>=0 &&
+                (sumber!=="analisis" || periodeKey==="semua" ||
+                 bulanKunciDariTanggal(s.tglSampel || s.tglHasil || s.tglKirim)===periodeKey);
+            })
             .sort(function(a,b){ return String(a.tglSampel).localeCompare(String(b.tglSampel)); })
             .forEach(function(s){
               var b = blokById(s.blokId);
@@ -9209,8 +9300,7 @@
             ". Status hara memakai ambang contoh."]);
       }
       function sectionPemupukan(){
-        var ym = ui.rekTahun+"-"+String(ui.rekBulan).padStart(2,"0");
-        var rencana = data.rencana.filter(function(r){ return ids.indexOf(r.blokId)>=0; })
+        var rencana = rencanaPeriodeLaporan(sc, periodeKey)
           .sort(function(a,b){ return String(a.jadwal||"9999").localeCompare(String(b.jadwal||"9999")); });
         var rows = rencana.map(function(r){
           var b = blokById(r.blokId), pp = pupukById(r.pupukId);
@@ -9221,13 +9311,13 @@
               (STATUS_SAMPAI[r.persiapan]||"Belum Disiapkan"),
             prog ? prog.nama+(prog.statusRekomendasi&&/sementara/i.test(prog.statusRekomendasi)?" [Sementara — belum final]":"") : "Manual"];
         });
-        var bulanIni = rencana.filter(function(r){ return jadwalKey(r.jadwal)===ym; });
-        var kgBulan = round2(bulanIni.reduce(function(a,r){ return a+kebutuhanOf(r); },0));
+        var kgPeriode = round2(rencana.reduce(function(a,r){ return a+kebutuhanOf(r); },0));
         return reportSection("Rekomendasi & Pengingat Pemupukan",
           ["Blok","Pupuk","Dosis kg/pokok","Kebutuhan kg","Jadwal","Jenis","Keterangan","Status","Sumber Rekomendasi"],
           rows,
-          [rencana.length+" pengingat pemupukan pada cakupan ini · periode aplikasi "+
-            BULAN[ui.rekBulan-1]+" "+ui.rekTahun+": "+bulanIni.length+" aplikasi, "+fmtKg(kgBulan)+" kg"]);
+          [periodeKey==="semua"
+            ? rencana.length+" pengingat pemupukan pada cakupan ini (semua periode, termasuk belum terjadwal) · total kebutuhan "+fmtKg(kgPeriode)+" kg"
+            : "Periode "+periodeTampil+": "+rencana.length+" aplikasi · total kebutuhan "+fmtKg(kgPeriode)+" kg (hanya bulan ini)"]);
       }
       function sectionTindakLanjut(){
         var rows = data.pengingat.filter(function(r){
@@ -9246,7 +9336,7 @@
           [rows.length+" tindak lanjut/pengingat · "+dash.tindakLewat.length+" terbuka lewat target"]);
       }
       function sectionBiaya(){
-        var bd = biayaScopeData(sc);
+        var bd = biayaScopeData(sc, periodeKey);
         var rows = bd.rows.map(function(r){
           var k = r.blok ? kebunById(r.blok.kebunId) : null;
           return [k?k.nama:"—", r.blok?r.blok.kode:"—", r.aplikasi, fmtKg(r.kg),
@@ -9256,7 +9346,7 @@
         return reportSection("Estimasi Biaya",
           ["Kebun","Blok","Aplikasi","Kebutuhan kg","Biaya Pupuk","Biaya Angkut","Biaya Aplikasi","Total"],
           rows,
-          ["Total cakupan "+fmtRp(bd.total)+" · parameter aplikasi "+
+          ["Total cakupan periode "+periodeTampil+" "+fmtRp(bd.total)+" · parameter aplikasi "+
             fmtRp(data.biaya.aplikasiPerHa)+"/ha · angkut "+fmtRp(data.biaya.angkutPerKg)+"/kg"]);
       }
       function sectionPrioritas(){
@@ -9300,7 +9390,7 @@
         sections = [sectionPemupukan(), sectionBiaya()];
         ringkasan = sections[0].catatan.concat(sections[1].catatan);
       }
-      return {judul:judul, meta:meta, jenis:jenis, periode:periode,
+      return {judul:judul, meta:meta, jenis:jenis, periode:periodeTampil, periodeKey:periodeKey,
         scope:sc.scope, blokId:sc.blokId, scopeLabel:sc.label,
         pelangganId:ui.ctx.pelangganId, kebunId:ui.ctx.kebunId,
         sections:sections, headers:sections[0].headers, rows:sections[0].rows,
@@ -9500,15 +9590,21 @@
       ui.lapScope = d.val;
       if(ui.lapScope==="blok" && (!ui.lapBlokId || !inCtxBlok(ui.lapBlokId)))
         ui.lapBlokId = ctxBlok().length ? ctxBlok()[0].id : null;
+      ui.lapPeriode = periodeAktifLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
       rerenderKeepScroll();
     };
-    CHANGES.lapBlok = function(el){ ui.lapBlokId = el.value; rerenderKeepScroll(); };
+    CHANGES.lapBlok = function(el){
+      ui.lapBlokId = el.value;
+      ui.lapPeriode = periodeAktifLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
+      rerenderKeepScroll();
+    };
     SCREENS.laporan = function(){
       if(!ctxValid()) return layarBelumKonteks();
-      if(!ui.lapPeriode) ui.lapPeriode = BULAN[ui.rekBulan-1]+" "+ui.rekTahun;
       if(!ui.lapBlokId || !inCtxBlok(ui.lapBlokId))
         ui.lapBlokId = ctxBlok().length ? ctxBlok()[0].id : null;
-      var siap = kesiapanLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
+      var periodeOpts = periodeOptionsLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
+      ui.lapPeriode = periodeAktifLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
+      var siap = kesiapanLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId, ui.lapPeriode);
       var wajibBelum = siap.filter(function(it){ return it.wajib && !it.ok; });
       var kebunPelangganIds = kebunOfPelanggan(ui.ctx.pelangganId).map(function(k){ return k.id; });
       var lapCtx = data.laporan.filter(function(l){
@@ -9532,8 +9628,15 @@
         ui.lapJenis==="Laporan Terpadu Agronomis"
           ? "Menggabungkan prioritas, master, observasi/BBC, LSU/SSU, pemupukan, tindak lanjut, dan biaya."
           : "") +
-        fieldHtml("Periode", '<input id="lapPeriode" value="'+esc(ui.lapPeriode)+'" data-inp="lapPeriode" placeholder="Mis. Juni 2026">',
-          "Bagian pemupukan mengikuti bulan aplikasi terpilih di menu Pembelian Pupuk ("+BULAN[ui.rekBulan-1]+" "+ui.rekTahun+").") +
+        fieldHtml("Periode", '<select id="lapPeriode" data-chg="lapPeriode">' +
+          '<option value="semua"'+(ui.lapPeriode==="semua"?" selected":"")+'>Semua Periode</option>' +
+          periodeOpts.map(function(o){
+            return '<option value="'+o.key+'"'+(o.key===ui.lapPeriode?" selected":"")+'>'+
+              esc(o.label)+' ('+o.jumlah+' data)</option>';
+          }).join("") + '</select>',
+          periodeOpts.length
+            ? "Pilihan periode mengikuti data yang sudah diinput pada cakupan ini. Memilih satu bulan menampilkan kebutuhan bulan itu saja; Semua Periode menampilkan semuanya."
+            : "Belum ada data berperiode pada cakupan ini, jadi hanya Semua Periode yang tersedia.") +
         '<div class="lbl-sm" style="margin-top:4px;">KESIAPAN DATA</div>' +
         siap.map(function(it){
           return '<div class="checkrow"><span class="st '+(it.ok?"ok":"no")+'">'+(it.ok?"✓":"!")+'</span>'+
@@ -9557,8 +9660,12 @@
         : '<div class="card empty">Belum ada laporan tercatat untuk pelanggan ini. Generate laporan pertama dari formulir di atas.</div>';
       return h + '</div>';
     };
-    CHANGES.lapJenis = function(el){ ui.lapJenis = el.value; rerenderKeepScroll(); };
-    INPUTS.lapPeriode = function(el){ ui.lapPeriode = el.value; };
+    CHANGES.lapJenis = function(el){
+      ui.lapJenis = el.value;
+      ui.lapPeriode = periodeAktifLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
+      rerenderKeepScroll();
+    };
+    CHANGES.lapPeriode = function(el){ ui.lapPeriode = el.value; rerenderKeepScroll(); };
     CHANGES.lapStatus = function(el, d){
       var l = data.laporan.find(function(x){ return x.id===d.id; });
       if(!l) return;
@@ -9567,8 +9674,8 @@
       toast("Status penyampaian laporan \""+l.jenis+"\" diubah menjadi "+el.value+".");
     };
     ACTIONS.laporanPreview = function(){
-      var periode = (ui.lapPeriode||"").trim();
-      if(!periode){ toast("Isi periode laporan dulu."); return; }
+      var periode = periodeAktifLaporan(ui.lapJenis, ui.lapScope, ui.lapBlokId);
+      ui.lapPeriode = periode;
       if(ui.lapScope==="blok" && !ui.lapBlokId){ toast("Pilih blok untuk cakupan laporan dulu."); return; }
       ui.params = {jenis:ui.lapJenis, periode:periode, scope:ui.lapScope, blokId:ui.lapBlokId};
       go("laporanPreview", ui.params);
@@ -9623,7 +9730,7 @@
     };
     function lapFileBase(){
       var jenis = (ui.params.jenis||"Laporan").replace(/[^A-Za-z0-9]+/g,"_");
-      var periode = (ui.params.periode||"").replace(/[^A-Za-z0-9]+/g,"_");
+      var periode = periodeLabelLaporan(ui.params.periode).replace(/[^A-Za-z0-9]+/g,"_");
       var scope = (ui.params.scope||ui.lapScope||"kebun").replace(/[^A-Za-z0-9]+/g,"_");
       return "AgroCore_"+jenis+"_"+scope+"_"+periode;
     }
@@ -9631,7 +9738,7 @@
       var rd = reportData(ui.params.jenis, ui.params.periode,
         ui.params.scope || ui.lapScope, ui.params.blokId || ui.lapBlokId);
       addLog("Generate", "Generate laporan terpadu",
-        "Laporan \""+ui.params.jenis+"\" cakupan "+rd.scopeLabel+" periode "+ui.params.periode+
+        "Laporan \""+ui.params.jenis+"\" cakupan "+rd.scopeLabel+" periode "+rd.periode+
         " diunduh (format "+String(d.format||"").toUpperCase()+").");
       var base = lapFileBase();
       if(d.format==="pdf"){
@@ -9685,13 +9792,14 @@
     function pptPaketLaporan(){
       var dariPreview = ui.screen === "laporanPreview" && ui.params && ui.params.jenis;
       var jenis = dariPreview ? ui.params.jenis : ui.lapJenis;
-      var periode = String((dariPreview ? ui.params.periode : ui.lapPeriode) || "").trim();
       var scope = dariPreview ? (ui.params.scope || ui.lapScope) : ui.lapScope;
       var blokId = dariPreview ? (ui.params.blokId || ui.lapBlokId) : ui.lapBlokId;
-      if(!periode) periode = BULAN[ui.rekBulan - 1] + " " + ui.rekTahun;
+      var periodeKey = dariPreview ? (ui.params.periode || "semua")
+        : periodeAktifLaporan(jenis, scope, blokId);
+      var periode = periodeLabelLaporan(periodeKey);
       var sc = laporanScopeData(scope, blokId);
       if(!sc.blokList.length) return null;
-      var rd = reportData(jenis, periode, scope, blokId);
+      var rd = reportData(jenis, periodeKey, scope, blokId);
       /* Laporan terpilih kosong (mis. analisis tanpa sampel, rekomendasi/
          biaya tanpa pengingat pemupukan) tidak dibuatkan paket. Baris
          TOTAL cakupan saja tidak dihitung sebagai isi. */
@@ -9705,8 +9813,8 @@
       var totalLuas = round2(bl.reduce(function(a, b){ return a + (Number(b.luas) || 0); }, 0));
       var totalPop = bl.reduce(function(a, b){ return a + (Number(b.populasi) || 0); }, 0);
       var dash = dashboardAgronomisData(bl);
-      var bd = biayaScopeData(sc);
-      var rencana = data.rencana.filter(function(r){ return ids.indexOf(r.blokId) >= 0; })
+      var bd = biayaScopeData(sc, periodeKey);
+      var rencana = rencanaPeriodeLaporan(sc, periodeKey)
         .sort(function(a, b){ return String(a.jadwal || "9999").localeCompare(String(b.jadwal || "9999")); });
       var tindak = data.pengingat.filter(function(r){
         return (r.blokId && ids.indexOf(r.blokId) >= 0) ||
@@ -9838,14 +9946,14 @@
     ACTIONS.lapCatat = function(){
       var jenis = ui.params.jenis, periode = ui.params.periode;
       var rd = reportData(jenis, periode, ui.params.scope || ui.lapScope, ui.params.blokId || ui.lapBlokId);
-      data.laporan.unshift({id:nextId("LAP","laporan",data.laporan), jenis:jenis, periode:periode,
+      data.laporan.unshift({id:nextId("LAP","laporan",data.laporan), jenis:jenis, periode:rd.periode,
         kebunId:ui.ctx.kebunId, pelangganId:ui.ctx.pelangganId,
         cakupan:rd.scope, cakupanLabel:rd.scopeLabel, blokId:rd.blokId||"",
         tanggal:isoToday(), statusPenyampaian:"Belum Dikirim"});
       save();
       addLog("Generate", "Catat laporan terpadu",
-        "Laporan \""+jenis+"\" cakupan "+rd.scopeLabel+" periode "+periode+" dicatat ke riwayat — status Belum Dikirim.");
-      toast("Laporan \""+jenis+"\" cakupan "+rd.scopeLabel+" periode "+periode+" dicatat — status Belum Dikirim.");
+        "Laporan \""+jenis+"\" cakupan "+rd.scopeLabel+" periode "+rd.periode+" dicatat ke riwayat — status Belum Dikirim.");
+      toast("Laporan \""+jenis+"\" cakupan "+rd.scopeLabel+" periode "+rd.periode+" dicatat — status Belum Dikirim.");
       go("laporan");
     };
 

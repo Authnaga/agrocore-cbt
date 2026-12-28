@@ -247,8 +247,12 @@
       table.cmp td.chg{color:#8a5a12; font-weight:700;}
       table.cmp td.num, table.cmp th.num{text-align:right;}
       table.cmp td{word-break:break-word;}
-      .printdoc table.cmp{table-layout:auto; font-size:12px;}
-      .printdoc table.cmp th, .printdoc table.cmp td{padding:8px 5px; overflow-wrap:anywhere;}
+      .printdoc .tablewrap{overflow-x:auto; box-shadow:none; padding:6px 10px;}
+      .printdoc table.cmp{table-layout:auto; font-size:12px; min-width:760px;}
+      .printdoc table.cmp th, .printdoc table.cmp td{padding:8px 6px; word-break:normal; overflow-wrap:break-word;}
+      .printdoc table.cmp th{white-space:normal;}
+      .printdoc table.cmp td.nowrap, .printdoc table.cmp th.nowrap{white-space:nowrap;}
+      .printdoc table.cmp td.num, .printdoc table.cmp th.num{text-align:right; white-space:nowrap;}
       table.cmp tr.total td{font-weight:800; border-top:2px solid var(--primary);}
 
       /* ---------- Hara / evaluasi ---------- */
@@ -371,13 +375,13 @@
       .gen-chips{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px;}
       .gen-chips .fc{font-size:12px; font-weight:700; color:#154a30; background:#eef4e3; border:1px solid #d5e2c4; border-radius:999px; padding:5px 11px; line-height:1.4;}
       table.gen-table{width:100%; border-collapse:collapse; table-layout:fixed; font-size:10.5px;}
-      table.gen-table th{font-size:8.8px; letter-spacing:.03em; text-transform:uppercase; color:#f3f7ec; background:#154a30; padding:7px 3px; text-align:right; font-weight:800; line-height:1.3; vertical-align:middle; word-break:break-word;}
+      table.gen-table th{font-size:8.8px; letter-spacing:.03em; text-transform:uppercase; color:#f3f7ec; background:#154a30; padding:7px 3px; text-align:right; font-weight:800; line-height:1.3; vertical-align:middle; word-break:normal; overflow-wrap:break-word;}
       table.gen-table th:first-child{text-align:left; border-radius:9px 0 0 0;}
       table.gen-table th:last-child{border-radius:0 9px 0 0;}
       table.gen-table th.l,table.gen-table td.l{text-align:left;}
       table.gen-table td{padding:6px 2px; text-align:right; border-bottom:1px solid #ece7d2; vertical-align:middle; line-height:1.35; white-space:nowrap;}
-      table.gen-table td.pupuk,table.gen-table td.jadwal{white-space:normal; overflow-wrap:anywhere;}
-      table.gen-table td.blok{text-align:left; font-weight:800;}
+      table.gen-table td.pupuk,table.gen-table td.jadwal{white-space:normal; word-break:normal; overflow-wrap:break-word;}
+      table.gen-table td.blok{text-align:left; font-weight:800; white-space:nowrap;}
       table.gen-table td.blok .tm{display:block; font-size:9.5px; color:#7c8a72; font-weight:600;}
       table.gen-table td.pupuk{text-align:left; font-weight:600;}
       table.gen-table td.jadwal{font-weight:600; color:#4c5a4a;}
@@ -1850,8 +1854,23 @@
     }
     function docxTabel(headers, rows){
       var kolom = Math.max(headers.length, 1);
-      var lebar = Math.floor(9638 / kolom);
-      function sel(teks, kepala){
+      /* Lebar kolom mengikuti isi header (Blok sempit tapi cukup,
+         Pupuk lega) supaya kata tidak terpotong per huruf di Word. */
+      var bobot = headers.map(function(h){
+        var t = String(h||"").toLowerCase();
+        if(t==="blok") return 0.7;
+        if(t.indexOf("pupuk")>=0) return 2.0;
+        if(t.indexOf("dosis")>=0) return 1.1;
+        if(t.indexOf("kebutuhan")>=0) return 1.2;
+        if(t.indexOf("jadwal")>=0) return 1.2;
+        if(t.indexOf("sumber")>=0 || t.indexOf("keterangan")>=0) return 1.6;
+        return 1.0;
+      });
+      var totalBobot = bobot.reduce(function(a,b){ return a+b; },0) || kolom;
+      var lebarKolom = bobot.map(function(b){
+        return Math.max(620, Math.floor(9638 * b / totalBobot)); });
+      function sel(teks, kepala, ci){
+        var lebar = lebarKolom[ci] || Math.floor(9638 / kolom);
         var rPr = kepala
           ? '<w:rPr><w:b/><w:color w:val="F6F0E0"/><w:sz w:val="19"/></w:rPr>'
           : '<w:rPr><w:sz w:val="19"/></w:rPr>';
@@ -1861,7 +1880,7 @@
           "<w:p><w:pPr><w:spacing w:after=\"40\"/></w:pPr>"+docxRun(teks, rPr)+"</w:p></w:tc>";
       }
       var grid = "";
-      for(var i=0;i<kolom;i++) grid += '<w:gridCol w:w="'+lebar+'"/>';
+      for(var i=0;i<kolom;i++) grid += '<w:gridCol w:w="'+(lebarKolom[i]||620)+'"/>';
       return "<w:tbl><w:tblPr><w:tblW w:w=\"9638\" w:type=\"dxa\"/>"+
         '<w:tblLayout w:type="fixed"/>'+
         '<w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>'+
@@ -1869,9 +1888,9 @@
         ["top","left","bottom","right","insideH","insideV"].map(function(sisi){
           return '<w:'+sisi+' w:val="single" w:sz="4" w:space="0" w:color="DDE3D0"/>';
         }).join("")+"</w:tblBorders></w:tblPr><w:tblGrid>"+grid+"</w:tblGrid>"+
-        "<w:tr>"+headers.map(function(h){ return sel(h, true); }).join("")+"</w:tr>"+
+        "<w:tr>"+headers.map(function(h, i){ return sel(h, true, i); }).join("")+"</w:tr>"+
         rows.map(function(r){
-          return "<w:tr>"+headers.map(function(_, i){ return sel(r[i]==null?"":r[i], false); }).join("")+"</w:tr>";
+          return "<w:tr>"+headers.map(function(_, i){ return sel(r[i]==null?"":r[i], false, i); }).join("")+"</w:tr>";
         }).join("")+"</w:tbl>"+docxPara("", "catatan");
     }
     function buatDocxBlob(blocks){
@@ -5899,7 +5918,7 @@
     var GEN_LEAF = '<span class="gen-leaf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 10-9 3 0 5 .6 6 1-.4 6-2.5 11-9 15z"/><path d="M4 21c4-6 8-10 12-12"/></svg></span>';
     var GEN_BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
     function genTableHtml(g){
-      var widths = g.semua ? [9,10,11,20,10,17,9,14] : [10,11,12,24,11,19,13];
+      var widths = g.semua ? [10,9,11,22,11,17,8,12] : [11,10,12,26,12,18,11];
       var h = '<table class="gen-table"><colgroup>'+
         widths.map(function(w){ return '<col style="width:'+w+'%">'; }).join("")+'</colgroup>';
       h += '<thead><tr><th>Blok</th><th>Luas (ha)</th><th>Populasi</th><th class="l">Pupuk</th>'+
@@ -9294,8 +9313,9 @@
       return '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(rd.judul)+'</title>'+
         '<style>body{font-family:Calibri,Arial,sans-serif;color:#1e2a22;margin:32px;}h1{color:#14432c;font-size:23px;margin:0 0 4px;}'+
         'h2{color:#14432c;font-size:16px;margin:24px 0 8px;}.meta{color:#68755f;font-size:13px;margin-bottom:18px;}'+
-        'table{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:8px;}'+
-        'th{background:#14432c;color:#f6f0e0;text-align:left;padding:7px 8px;}td{border-bottom:1px solid #dde3d0;padding:7px 8px;vertical-align:top;}'+
+        '.tw{overflow-x:auto;}table{border-collapse:collapse;width:100%;min-width:760px;font-size:12px;margin-bottom:8px;}'+
+        'th{background:#14432c;color:#f6f0e0;text-align:left;padding:7px 8px;word-break:normal;overflow-wrap:break-word;}td{border-bottom:1px solid #dde3d0;padding:7px 8px;vertical-align:top;word-break:normal;overflow-wrap:break-word;}'+
+        'td.nowrap,th.nowrap{white-space:nowrap;}td.num,th.num{text-align:right;white-space:nowrap;}'+
         '.ringkasan{margin:14px 0;font-size:13px;background:#eef4e3;border:1px solid #d5e2c4;padding:12px 14px;}'+
         '.catatan{font-size:12px;color:#68755f;margin:4px 0 10px;}<\/style><\/head><body>'+
         '<h1>'+esc(rd.judul)+'</h1><div class="meta">'+esc(rd.meta)+'</div>'+
@@ -9303,8 +9323,12 @@
         sections.map(function(sec){
           return '<h2>'+esc(sec.judul)+'</h2>'+
             (sec.rows.length
-              ? '<table><tr>'+sec.headers.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join("")+'</tr>'+
-                sec.rows.map(function(r){ return '<tr>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>'; }).join("")+'</table>'
+              ? '<div class="tw"><table><tr>'+sec.headers.map(function(h){
+                  var cls = laporanSelClass(h);
+                  return '<th'+(cls?' class="'+cls+'"':'')+'>'+esc(h)+'</th>'; }).join("")+'</tr>'+
+                sec.rows.map(function(r){ return '<tr>'+r.map(function(c, ci){
+                  var cls = laporanSelClass(sec.headers[ci]);
+                  return '<td'+(cls?' class="'+cls+'"':'')+'>'+esc(c)+'</td>'; }).join("")+'</tr>'; }).join("")+'</table></div>'
               : '<p>Belum ada data pada bagian ini.</p>')+
             (sec.catatan||[]).map(function(s){ return '<div class="catatan">'+esc(s)+'</div>'; }).join("");
         }).join("")+
@@ -9549,6 +9573,14 @@
       ui.params = {jenis:ui.lapJenis, periode:periode, scope:ui.lapScope, blokId:ui.lapBlokId};
       go("laporanPreview", ui.params);
     };
+    /* Kelas sel tabel laporan: kode blok/jadwal/angka tidak dipotong,
+       nama pupuk wrap di spasi saja (arahan ro 28 Dec 2026). */
+    function laporanSelClass(header){
+      var h = String(header||"").toLowerCase();
+      if(h.indexOf("dosis")>=0 || h.indexOf("kebutuhan")>=0) return "num nowrap";
+      if(h==="blok" || h.indexOf("jadwal")>=0 || h==="tahun" || h==="fase") return "nowrap";
+      return "";
+    }
     SCREENS.laporanPreview = function(){
       var jenis = ui.params.jenis || ui.lapJenis;
       var periode = ui.params.periode || ui.lapPeriode;
@@ -9561,11 +9593,15 @@
       h += rd.sections.map(function(sec){
         return '<div class="report-section"><h4>'+esc(sec.judul)+'</h4>'+
           (sec.rows.length
-            ? '<table class="cmp"><tr>'+sec.headers.map(function(x){ return '<th>'+esc(x)+'</th>'; }).join("")+'</tr>'+
+            ? '<div class="tablewrap"><table class="cmp"><tr>'+sec.headers.map(function(x){
+                var cls = laporanSelClass(x);
+                return '<th'+(cls?' class="'+cls+'"':'')+'>'+esc(x)+'</th>'; }).join("")+'</tr>'+
               sec.rows.map(function(r){
                 var total = String(r[0]).indexOf("TOTAL")===0;
-                return '<tr'+(total?' class="total"':'')+'>'+r.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join("")+'</tr>';
-              }).join("")+'</table>'
+                return '<tr'+(total?' class="total"':'')+'>'+r.map(function(c, ci){
+                  var cls = laporanSelClass(sec.headers[ci]);
+                  return '<td'+(cls?' class="'+cls+'"':'')+'>'+esc(c)+'</td>'; }).join("")+'</tr>';
+              }).join("")+'</table></div>'
             : '<p class="muted">Belum ada data pada bagian ini.</p>')+
           (sec.catatan||[]).map(function(s){ return '<p class="small muted" style="margin:8px 0 0;">'+esc(s)+'</p>'; }).join("")+
           '</div>';

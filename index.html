@@ -558,6 +558,7 @@
       .lapbulanan td.blok{text-align:center; white-space:nowrap;}
       .lapbulanan tr.lb-total td{background:#17394e; color:#fff; font-weight:800; border-bottom:0;}
       .lapbulanan .lb-kosong{padding:14px; color:var(--muted);}
+      .lapbulanan .lb-catatan{padding:10px 14px 0; font-size:13.5px; line-height:1.6;}
       .lapbulanan .lb-kaki{background:#e3efe0; padding:14px; font-size:14.5px; margin-top:22px;}
 
 
@@ -9433,12 +9434,24 @@
            info hijau muda, 01 per blok, 02 total per jenis, kaki Hormat
            kami. Nama kebun/blok mengikuti data AgroCore (kode B01 dst). */
         var semuaPeriode = periodeKey==="semua";
-        var rencanaB = rencanaPeriodeLaporan(sc, periodeKey).slice().sort(function(a,b){
+        /* Keputusan ro 28 Dec 2026: yang bulannya sudah ditetapkan masuk
+           01/02 di bulan jadwalnya (total bulan murni); penerapan 1x bulan
+           belum ditetapkan + janjang kosong 1x setahun tanpa jadwal tampil
+           sebagai PENGINGAT bagian 03, totalnya terpisah. Begitu bulannya
+           ditetapkan di data, item pindah sendiri ke 01 bulan itu. */
+        var urutRencana = function(a,b){
           var ba = blokById(a.blokId), bb = blokById(b.blokId);
           var ka = (ba?ba.kode:"")+"|"+(a.jadwal||"9999-99")+"|"+((pupukById(a.pupukId)||{}).nama||"");
           var kb = (bb?bb.kode:"")+"|"+(b.jadwal||"9999-99")+"|"+((pupukById(b.pupukId)||{}).nama||"");
           return ka<kb ? -1 : ka>kb ? 1 : 0;
-        });
+        };
+        var rencanaB = rencanaPeriodeLaporan(sc, periodeKey)
+          .filter(function(r){ return !!jadwalKey(r.jadwal); })
+          .slice().sort(urutRencana);
+        var rencanaP = data.rencana
+          .filter(function(r){
+            return sc.blokIds.indexOf(r.blokId)>=0 && !jadwalKey(r.jadwal);
+          }).slice().sort(urutRencana);
         var headersB = ["Blok","Jenis pupuk","Dosis (kg/pokok)","Jumlah pokok","Kebutuhan (kg)"]
           .concat(semuaPeriode ? ["Jadwal"] : []);
         var rowsB = rencanaB.map(function(r){
@@ -9461,7 +9474,33 @@
         });
         var totalSeluruh = round2(urutanJenis.reduce(function(a,nama){
           return a + perJenis[nama]; }, 0));
-        var belumJadwal = rencanaB.filter(function(r){ return !jadwalKey(r.jadwal); }).length;
+        var belumJadwal = rencanaP.length;
+        var headersP = ["Blok","Jenis pupuk","Dosis (kg/pokok)","Jumlah pokok","Kebutuhan (kg)"];
+        var rowsP = rencanaP.map(function(r){
+          var b = blokById(r.blokId), pp = pupukById(r.pupukId);
+          var k = b ? kebunById(b.kebunId) : null;
+          return [(k ? k.nama+" " : "") + (b ? b.kode : "—"), pp?pp.nama:"—",
+            fmtKg(r.dosis), fmtInt(b?b.populasi:0), fmtKg(kebutuhanOf(r))];
+        });
+        var totalPengingat = round2(rencanaP.reduce(function(a,r){
+          return a + kebutuhanOf(r); }, 0));
+        /* Kalimat catatan pengingat: janjang kosong memakai wording yang
+           disepakati ro 19 Dec 2026, dosis mengikuti data; penerapan 1x
+           lain sejenis. Satu kalimat per pupuk+dosis yang unik. */
+        var catatanPengingat = [], kunciCatatan = {};
+        rencanaP.forEach(function(r){
+          var pp = pupukById(r.pupukId);
+          var kunci = (pp?pp.id:"")+"|"+r.dosis;
+          if(kunciCatatan[kunci]) return;
+          kunciCatatan[kunci] = true;
+          catatanPengingat.push(isTkks(pp)
+            ? "Catatan: Janjang Kosong (TKKS) direkomendasikan 1x dalam setahun sebanyak "+
+              fmtKg(r.dosis)+" kg/pokok. Jadwal aplikasi menyesuaikan ketersediaan "+
+              "janjang kosong di lapangan; mohon diinformasikan apabila sudah diterapkan."
+            : "Catatan: "+(pp?pp.nama:"Pupuk")+" direkomendasikan 1x penerapan sebanyak "+
+              fmtKg(r.dosis)+" kg/pokok. Bulan aplikasi ditetapkan kemudian; "+
+              "mohon diinformasikan apabila sudah diterapkan.");
+        });
         var infoKebun = sc.scope==="pelanggan"
           ? "Pelanggan: "+(p?p.nama:"—")+" ("+sc.kebunList.length+" kebun)"
           : sc.scope==="blok"
@@ -9479,20 +9518,32 @@
           rows: rowsB,
           totalPerJenis: totalPerJenis,
           totalSeluruh: fmtKg(totalSeluruh),
-          belumJadwal: belumJadwal
+          belumJadwal: belumJadwal,
+          pengingatJudul: "03  PENGINGAT \u2014 PENERAPAN 1X / JANJANG KOSONG (BULAN BELUM DITETAPKAN)",
+          pengingatHeaders: headersP,
+          pengingatRows: rowsP,
+          pengingatTotal: fmtKg(totalPengingat),
+          pengingatCatatan: catatanPengingat
         };
         sections = [
           reportSection("01  REKOMENDASI PEMUPUKAN PER BLOK", headersB, rowsB,
             [semuaPeriode
-              ? rencanaB.length+" aplikasi semua periode, termasuk "+belumJadwal+" belum terjadwal"
+              ? rencanaB.length+" aplikasi terjadwal semua periode"
               : rencanaB.length+" aplikasi pada "+periodeTampil+" (hanya bulan ini)"]),
           reportSection("02  TOTAL KEBUTUHAN PER JENIS PUPUK (SELURUH LAPORAN)",
             ["Jenis pupuk","Kebutuhan (kg)"],
             totalPerJenis.concat([["TOTAL SELURUH KEBUTUHAN (kg)", fmtKg(totalSeluruh)]]),
             [])
         ];
+        if(rowsP.length) sections.push(reportSection(bulanan.pengingatJudul,
+          headersP, rowsP,
+          [rowsP.length+" pengingat belum terjadwal, total "+fmtKg(totalPengingat)+
+           " kg \u2014 tidak dicampur ke total kebutuhan "+periodeTampil]
+            .concat(catatanPengingat)));
         ringkasan = ["Total seluruh kebutuhan "+periodeTampil+": "+fmtKg(totalSeluruh)+
-          " kg dari "+rencanaB.length+" aplikasi."];
+          " kg dari "+rencanaB.length+" aplikasi terjadwal."+
+          (rowsP.length ? " Pengingat belum terjadwal terpisah: "+rowsP.length+
+            " aplikasi, "+fmtKg(totalPengingat)+" kg." : "")];
       }
       return {judul:judul, meta:meta, jenis:jenis, periode:periodeTampil, periodeKey:periodeKey,
         scope:sc.scope, blokId:sc.blokId, scopeLabel:sc.label,
@@ -9533,6 +9584,21 @@
         }).join("")+
         '<tr class="lb-total"><td style="text-align:center;">TOTAL SELURUH KEBUTUHAN (kg)</td>'+
         '<td class="kanan">'+esc(b.totalSeluruh)+'</td></tr></table></div>';
+      if(b.pengingatRows && b.pengingatRows.length){
+        h += '<div class="lb-seksi"><span class="no">03</span>PENGINGAT \u2014 PENERAPAN 1X / JANJANG KOSONG (BULAN BELUM DITETAPKAN)</div>';
+        h += '<div class="lb-tw"><table><tr>'+b.pengingatHeaders.map(function(x){
+            return '<th>'+esc(x)+'</th>'; }).join("")+'</tr>'+
+          b.pengingatRows.map(function(r, ri){
+            return '<tr'+(ri%2===1?' class="alt"':'')+'>'+r.map(function(c, ci){
+              var cls = selKelas(b.pengingatHeaders[ci]);
+              return '<td'+(cls?' class="'+cls+'"':'')+'>'+esc(c)+'</td>'; }).join("")+'</tr>';
+          }).join("")+
+          '<tr class="lb-total"><td colspan="4" style="text-align:center;">TOTAL PENGINGAT (kg)</td>'+
+          '<td class="kanan">'+esc(b.pengingatTotal)+'</td></tr></table></div>';
+        (b.pengingatCatatan||[]).forEach(function(t){
+          h += '<div class="lb-catatan">'+esc(t)+'</div>';
+        });
+      }
       h += '<div class="lb-kaki">Hormat kami, Tim Agronomis TGM</div>';
       return h + '</div>';
     }
@@ -9550,6 +9616,7 @@
       '.lapbulanan td.blok{text-align:center;white-space:nowrap;}'+
       '.lapbulanan tr.lb-total td{background:#17394e;color:#fff;font-weight:800;border-bottom:0;}'+
       '.lapbulanan .lb-kosong{padding:14px;color:#68755f;}'+
+      '.lapbulanan .lb-catatan{padding:10px 14px 0;font-size:13.5px;line-height:1.6;}'+
       '.lapbulanan .lb-kaki{background:#e3efe0;padding:14px;font-size:14.5px;margin-top:22px;}'+
       '@media print{body{margin:0;}}';
     /* Sama seperti evalDocHtml: penutup tag di string generate ter-escape
@@ -9599,9 +9666,17 @@
           {jenis:"seksiNavy", teks:"02    TOTAL KEBUTUHAN PER JENIS PUPUK (SELURUH LAPORAN)"},
           {jenis:"tabel", headers:["Jenis pupuk","Kebutuhan (kg)"],
             rows:b.totalPerJenis.concat([["TOTAL SELURUH KEBUTUHAN (kg)", b.totalSeluruh]]),
-            opts:{navy:true, totalTerakhir:true}},
+            opts:{navy:true, totalTerakhir:true}}
+        ].concat(b.pengingatRows && b.pengingatRows.length ? [
+          {jenis:"seksiNavy", teks:b.pengingatJudul},
+          {jenis:"tabel", headers:b.pengingatHeaders,
+            rows:b.pengingatRows.concat([["TOTAL PENGINGAT (kg)","","","",b.pengingatTotal]]),
+            opts:{navy:true, totalTerakhir:true}}
+        ].concat((b.pengingatCatatan||[]).map(function(t){
+          return {jenis:"para", teks:t};
+        })) : []).concat([
           {jenis:"infoHijau", teks:"Hormat kami, Tim Agronomis TGM"}
-        ]);
+        ]));
       }
       var sections = rd.sections || [reportSection(rd.judul, rd.headers, rd.rows, [])];
       var blocks = [
@@ -9816,6 +9891,33 @@
       });
       barisTabel(["TOTAL SELURUH KEBUTUHAN (kg)", b.totalSeluruh], kolom2,
         ["Jenis pupuk","Kebutuhan (kg)"], false, true);
+      if(b.pengingatRows && b.pengingatRows.length){
+        kini.y -= 16;
+        seksi("03    PENGINGAT - PENERAPAN 1X / JANJANG KOSONG (BULAN BELUM DITETAPKAN)");
+        var bobotP = [1.55,2.0,1.15,1.05,1.15];
+        var kolomP = bobotP.map(function(w){
+          return LEBAR * w / bobotP.reduce(function(a,x){ return a+x; },0); });
+        kepalaTabel(b.pengingatHeaders, kolomP);
+        b.pengingatRows.forEach(function(r, ri){
+          barisTabel(r, kolomP, b.pengingatHeaders, ri%2===1, false);
+        });
+        barisTabel(["TOTAL PENGINGAT (kg)","","","",b.pengingatTotal], kolomP,
+          b.pengingatHeaders, false, true);
+        (b.pengingatCatatan||[]).forEach(function(catatan){
+          var kata = pdfTeksAman(catatan).split(/\s+/), baris = "";
+          var potongan = [];
+          kata.forEach(function(w){
+            if((baris+" "+w).trim().length > 92){ potongan.push(baris.trim()); baris = w; }
+            else baris += (baris ? " " : "") + w;
+          });
+          if(baris.trim()) potongan.push(baris.trim());
+          potongan.forEach(function(t){
+            if(kini.y - 18 < 48){ halamanBaru(); kepalaHalaman(false); }
+            teks(X0, kini.y-2, t, 10, false, GELAP, "kiri", LEBAR);
+            kini.y -= 18;
+          });
+        });
+      }
       kini.y -= 16;
       if(kini.y - 34 < 40){ halamanBaru(); kepalaHalaman(false); }
       kotak(X0, kini.y, LEBAR, 34, HIJAU);

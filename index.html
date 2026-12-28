@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.12</title>
+    <title>AgroCore CBT 1 — Versi 1.5.13</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -538,6 +538,27 @@
       .printdoc{background:#fff; border:1px solid var(--border); border-radius:var(--radius); padding:20px 18px; margin-bottom:14px;}
       .printdoc h3{margin:0 0 2px; font-size:19px;}
       .printdoc .meta{color:var(--muted); font-size:13px; margin-bottom:14px;}
+      /* Output bulanan Rekomendasi Pemupukan (desain contoh ro 28 Dec 2026):
+         kepala navy, info hijau muda, bagian 01/02, kaki Hormat kami. */
+      .lapbulanan{background:#fff; border:1px solid #c9d4c2; margin-bottom:14px; overflow:hidden;}
+      .lapbulanan .lb-kepala{background:#17394e; color:#fff; text-align:center; font-weight:800;
+        font-size:17px; letter-spacing:.02em; padding:16px 12px;}
+      .lapbulanan .lb-info{background:#e3efe0; padding:12px 14px; font-size:14.5px; line-height:1.9;}
+      .lapbulanan .lb-seksi{background:#17394e; color:#fff; font-weight:800; font-size:15px;
+        padding:12px 14px; margin-top:22px;}
+      .lapbulanan .lb-seksi .no{margin-right:14px;}
+      .lapbulanan .lb-tw{overflow-x:auto;}
+      .lapbulanan table{border-collapse:collapse; width:100%; min-width:640px; font-size:14px;}
+      .lapbulanan th{background:#17394e; color:#fff; padding:11px 10px; text-align:center;
+        font-size:13.5px; white-space:nowrap;}
+      .lapbulanan td{padding:10px; border-bottom:1px solid #dfe7da; vertical-align:middle;}
+      .lapbulanan tr.alt td{background:#eef5ea;}
+      .lapbulanan td.tengah{text-align:center; white-space:nowrap;}
+      .lapbulanan td.kanan{text-align:right; white-space:nowrap;}
+      .lapbulanan td.blok{text-align:center; white-space:nowrap;}
+      .lapbulanan tr.lb-total td{background:#17394e; color:#fff; font-weight:800; border-bottom:0;}
+      .lapbulanan .lb-kosong{padding:14px; color:var(--muted);}
+      .lapbulanan .lb-kaki{background:#e3efe0; padding:14px; font-size:14.5px; margin-top:22px;}
 
 
       /* ---------- Hak akses login v1.5.1 ----------
@@ -741,7 +762,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.12 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.13 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -767,7 +788,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.12";
+    var APP_VERSION = "1.5.13";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -1843,6 +1864,15 @@
       } else if(jenis==="ringkasan"){
         pPr = '<w:pPr><w:shd w:val="clear" w:fill="EEF4E3"/><w:spacing w:after="60" w:line="320" w:lineRule="auto"/></w:pPr>';
         rPr = '<w:rPr><w:sz w:val="24"/></w:rPr>';
+      } else if(jenis==="kopNavy"){
+        pPr = '<w:pPr><w:shd w:val="clear" w:fill="17394E"/><w:jc w:val="center"/><w:spacing w:before="200" w:after="200"/></w:pPr>';
+        rPr = '<w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="26"/></w:rPr>';
+      } else if(jenis==="infoHijau"){
+        pPr = '<w:pPr><w:shd w:val="clear" w:fill="E3EFE0"/><w:spacing w:before="80" w:after="80" w:line="340" w:lineRule="auto"/></w:pPr>';
+        rPr = '<w:rPr><w:sz w:val="22"/></w:rPr>';
+      } else if(jenis==="seksiNavy"){
+        pPr = '<w:pPr><w:shd w:val="clear" w:fill="17394E"/><w:spacing w:before="160" w:after="160"/></w:pPr>';
+        rPr = '<w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="24"/></w:rPr>';
       } else if(jenis==="catatan"){
         pPr = '<w:pPr><w:spacing w:before="60" w:after="160"/></w:pPr>';
         rPr = '<w:rPr><w:color w:val="68755F"/><w:sz w:val="22"/></w:rPr>';
@@ -1852,7 +1882,8 @@
       }
       return "<w:p>"+pPr+docxRun(teks, rPr)+"</w:p>";
     }
-    function docxTabel(headers, rows){
+    function docxTabel(headers, rows, opts){
+      opts = opts || {};
       var kolom = Math.max(headers.length, 1);
       /* Lebar kolom mengikuti isi header (Blok sempit tapi cukup,
          Pupuk lega) supaya kata tidak terpotong per huruf di Word. */
@@ -1869,15 +1900,24 @@
       var totalBobot = bobot.reduce(function(a,b){ return a+b; },0) || kolom;
       var lebarKolom = bobot.map(function(b){
         return Math.max(620, Math.floor(9638 * b / totalBobot)); });
-      function sel(teks, kepala, ci){
+      function sel(teks, kepala, ci, ri){
         var lebar = lebarKolom[ci] || Math.floor(9638 / kolom);
+        var total = !!opts.totalTerakhir && ri===rows.length-1;
         var rPr = kepala
-          ? '<w:rPr><w:b/><w:color w:val="F6F0E0"/><w:sz w:val="19"/></w:rPr>'
-          : '<w:rPr><w:sz w:val="19"/></w:rPr>';
+          ? '<w:rPr><w:b/><w:color w:val="'+(opts.navy?"FFFFFF":"F6F0E0")+'"/><w:sz w:val="19"/></w:rPr>'
+          : total
+            ? '<w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="19"/></w:rPr>'
+            : '<w:rPr><w:sz w:val="19"/></w:rPr>';
+        var isi = kepala ? "17394E" : total ? "17394E"
+          : (opts.navy && ri%2===1 ? "EEF5EA" : "");
+        if(!opts.navy && kepala) isi = "14432C";
+        var h = String(headers[ci]||"").toLowerCase();
+        var rata = (h.indexOf("kebutuhan")>=0 || h.indexOf("jumlah")>=0) ? "right"
+          : (h.indexOf("dosis")>=0 || h==="blok" || h.indexOf("jadwal")>=0 || kepala) ? "center" : "left";
         return "<w:tc><w:tcPr><w:tcW w:w=\""+lebar+"\" w:type=\"dxa\"/>"+
-          (kepala ? '<w:shd w:val="clear" w:fill="14432C"/>' : "")+
-          '<w:vAlign w:val="top"/></w:tcPr>'+
-          "<w:p><w:pPr><w:spacing w:after=\"40\"/></w:pPr>"+docxRun(teks, rPr)+"</w:p></w:tc>";
+          (isi ? '<w:shd w:val="clear" w:fill="'+isi+'"/>' : "")+
+          '<w:vAlign w:val="center"/></w:tcPr>'+
+          "<w:p><w:pPr><w:jc w:val=\""+rata+"\"/><w:spacing w:after=\"40\"/></w:pPr>"+docxRun(teks, rPr)+"</w:p></w:tc>";
       }
       var grid = "";
       for(var i=0;i<kolom;i++) grid += '<w:gridCol w:w="'+(lebarKolom[i]||620)+'"/>';
@@ -1888,14 +1928,14 @@
         ["top","left","bottom","right","insideH","insideV"].map(function(sisi){
           return '<w:'+sisi+' w:val="single" w:sz="4" w:space="0" w:color="DDE3D0"/>';
         }).join("")+"</w:tblBorders></w:tblPr><w:tblGrid>"+grid+"</w:tblGrid>"+
-        "<w:tr>"+headers.map(function(h, i){ return sel(h, true, i); }).join("")+"</w:tr>"+
-        rows.map(function(r){
-          return "<w:tr>"+headers.map(function(_, i){ return sel(r[i]==null?"":r[i], false, i); }).join("")+"</w:tr>";
+        "<w:tr>"+headers.map(function(h, i){ return sel(h, true, i, -1); }).join("")+"</w:tr>"+
+        rows.map(function(r, ri){
+          return "<w:tr>"+headers.map(function(_, i){ return sel(r[i]==null?"":r[i], false, i, ri); }).join("")+"</w:tr>";
         }).join("")+"</w:tbl>"+docxPara("", "catatan");
     }
     function buatDocxBlob(blocks){
       var isi = blocks.map(function(b){
-        if(b.jenis==="tabel") return docxTabel(b.headers||[], b.rows||[]);
+        if(b.jenis==="tabel") return docxTabel(b.headers||[], b.rows||[], b.opts);
         if(b.jenis==="ringkasan") return (b.baris||[]).map(function(t){
           return docxPara(t, "ringkasan"); }).join("");
         return docxPara(b.teks, b.jenis);
@@ -9386,19 +9426,140 @@
       } else if(jenis==="Estimasi Biaya"){
         sections = [sectionBiaya()];
         ringkasan = sections[0].catatan.slice();
-      } else {
-        sections = [sectionPemupukan(), sectionBiaya()];
-        ringkasan = sections[0].catatan.concat(sections[1].catatan);
+      }
+      var bulanan = null;
+      if(jenis==="Rekomendasi Pemupukan"){
+        /* Desain output bulanan persis contoh ro 28 Dec 2026: kepala navy,
+           info hijau muda, 01 per blok, 02 total per jenis, kaki Hormat
+           kami. Nama kebun/blok mengikuti data AgroCore (kode B01 dst). */
+        var semuaPeriode = periodeKey==="semua";
+        var rencanaB = rencanaPeriodeLaporan(sc, periodeKey).slice().sort(function(a,b){
+          var ba = blokById(a.blokId), bb = blokById(b.blokId);
+          var ka = (ba?ba.kode:"")+"|"+(a.jadwal||"9999-99")+"|"+((pupukById(a.pupukId)||{}).nama||"");
+          var kb = (bb?bb.kode:"")+"|"+(b.jadwal||"9999-99")+"|"+((pupukById(b.pupukId)||{}).nama||"");
+          return ka<kb ? -1 : ka>kb ? 1 : 0;
+        });
+        var headersB = ["Blok","Jenis pupuk","Dosis (kg/pokok)","Jumlah pokok","Kebutuhan (kg)"]
+          .concat(semuaPeriode ? ["Jadwal"] : []);
+        var rowsB = rencanaB.map(function(r){
+          var b = blokById(r.blokId), pp = pupukById(r.pupukId);
+          var k = b ? kebunById(b.kebunId) : null;
+          var namaBlok = (k ? k.nama+" " : "") + (b ? b.kode : "—");
+          var baris = [namaBlok, pp?pp.nama:"—", fmtKg(r.dosis),
+            fmtInt(b?b.populasi:0), fmtKg(kebutuhanOf(r))];
+          if(semuaPeriode) baris.push(jadwalLabel(r.jadwal));
+          return baris;
+        });
+        var perJenis = {}, urutanJenis = [];
+        rencanaB.forEach(function(r){
+          var pp = pupukById(r.pupukId), nama = pp?pp.nama:"—";
+          if(perJenis[nama]==null){ perJenis[nama] = 0; urutanJenis.push(nama); }
+          perJenis[nama] = round2(perJenis[nama] + kebutuhanOf(r));
+        });
+        var totalPerJenis = urutanJenis.map(function(nama){
+          return [nama, fmtKg(perJenis[nama])];
+        });
+        var totalSeluruh = round2(urutanJenis.reduce(function(a,nama){
+          return a + perJenis[nama]; }, 0));
+        var belumJadwal = rencanaB.filter(function(r){ return !jadwalKey(r.jadwal); }).length;
+        var infoKebun = sc.scope==="pelanggan"
+          ? "Pelanggan: "+(p?p.nama:"—")+" ("+sc.kebunList.length+" kebun)"
+          : sc.scope==="blok"
+            ? "Kebun: "+(sc.kebunList[0] ? "Estate "+sc.kebunList[0].nama : "—")+
+              (bl[0] ? " · Blok "+bl[0].kode : "")
+            : "Kebun: Estate "+(sc.kebunAktif?sc.kebunAktif.nama:"—");
+        bulanan = {
+          kepala: semuaPeriode
+            ? "PRATINJAU - REKOMENDASI PEMUPUKAN - KELAPA SAWIT"
+            : "PRATINJAU - REKOMENDASI PEMUPUKAN BULANAN - KELAPA SAWIT",
+          infoKebun: infoKebun,
+          infoPeriode: periodeTampil,
+          semua: semuaPeriode,
+          headers: headersB,
+          rows: rowsB,
+          totalPerJenis: totalPerJenis,
+          totalSeluruh: fmtKg(totalSeluruh),
+          belumJadwal: belumJadwal
+        };
+        sections = [
+          reportSection("01  REKOMENDASI PEMUPUKAN PER BLOK", headersB, rowsB,
+            [semuaPeriode
+              ? rencanaB.length+" aplikasi semua periode, termasuk "+belumJadwal+" belum terjadwal"
+              : rencanaB.length+" aplikasi pada "+periodeTampil+" (hanya bulan ini)"]),
+          reportSection("02  TOTAL KEBUTUHAN PER JENIS PUPUK (SELURUH LAPORAN)",
+            ["Jenis pupuk","Kebutuhan (kg)"],
+            totalPerJenis.concat([["TOTAL SELURUH KEBUTUHAN (kg)", fmtKg(totalSeluruh)]]),
+            [])
+        ];
+        ringkasan = ["Total seluruh kebutuhan "+periodeTampil+": "+fmtKg(totalSeluruh)+
+          " kg dari "+rencanaB.length+" aplikasi."];
       }
       return {judul:judul, meta:meta, jenis:jenis, periode:periodeTampil, periodeKey:periodeKey,
         scope:sc.scope, blokId:sc.blokId, scopeLabel:sc.label,
         pelangganId:ui.ctx.pelangganId, kebunId:ui.ctx.kebunId,
         sections:sections, headers:sections[0].headers, rows:sections[0].rows,
-        ringkasan:ringkasan};
+        ringkasan:ringkasan, bulanan:bulanan};
     }
+    /* Output bulanan Rekomendasi Pemupukan: desain persis contoh ro
+       28 Dec 2026 (kepala navy, info hijau muda, 01/02, kaki Hormat kami). */
+    function lapBulananHtml(rd){
+      var b = rd.bulanan;
+      function selKelas(header){
+        var h = String(header||"").toLowerCase();
+        if(h==="blok") return "blok";
+        if(h.indexOf("kebutuhan")>=0 || h.indexOf("jumlah")>=0) return "kanan";
+        if(h.indexOf("dosis")>=0 || h.indexOf("jadwal")>=0) return "tengah";
+        return "";
+      }
+      var h = '<div class="lapbulanan">';
+      h += '<div class="lb-kepala">'+esc(b.kepala)+'</div>';
+      h += '<div class="lb-info">'+esc(b.infoKebun)+'<br>'+esc(b.infoPeriode)+' | Halaman 1/1</div>';
+      h += '<div class="lb-seksi"><span class="no">01</span>REKOMENDASI PEMUPUKAN PER BLOK</div>';
+      h += b.rows.length
+        ? '<div class="lb-tw"><table><tr>'+b.headers.map(function(x){
+            return '<th>'+esc(x)+'</th>'; }).join("")+'</tr>'+
+          b.rows.map(function(r, ri){
+            return '<tr'+(ri%2===1?' class="alt"':'')+'>'+r.map(function(c, ci){
+              var cls = selKelas(b.headers[ci]);
+              return '<td'+(cls?' class="'+cls+'"':'')+'>'+esc(c)+'</td>'; }).join("")+'</tr>';
+          }).join("")+'</table></div>'
+        : '<div class="lb-kosong">Belum ada rekomendasi pemupukan pada periode ini.</div>';
+      h += '<div class="lb-seksi"><span class="no">02</span>TOTAL KEBUTUHAN PER JENIS PUPUK (SELURUH LAPORAN)</div>';
+      h += '<div class="lb-tw"><table><tr><th style="text-align:left;">Jenis pupuk</th>'+
+        '<th style="text-align:right;">Kebutuhan (kg)</th></tr>'+
+        b.totalPerJenis.map(function(r, ri){
+          return '<tr'+(ri%2===1?' class="alt"':'')+'><td>'+esc(r[0])+
+            '</td><td class="kanan">'+esc(r[1])+'</td></tr>';
+        }).join("")+
+        '<tr class="lb-total"><td style="text-align:center;">TOTAL SELURUH KEBUTUHAN (kg)</td>'+
+        '<td class="kanan">'+esc(b.totalSeluruh)+'</td></tr></table></div>';
+      h += '<div class="lb-kaki">Hormat kami, Tim Agronomis TGM</div>';
+      return h + '</div>';
+    }
+    var LAPBULANAN_CSS = '.lapbulanan{background:#fff;border:1px solid #c9d4c2;overflow:hidden;font-family:Calibri,Arial,sans-serif;color:#1e2a22;}'+
+      '.lapbulanan .lb-kepala{background:#17394e;color:#fff;text-align:center;font-weight:800;font-size:17px;padding:16px 12px;}'+
+      '.lapbulanan .lb-info{background:#e3efe0;padding:12px 14px;font-size:14.5px;line-height:1.9;}'+
+      '.lapbulanan .lb-seksi{background:#17394e;color:#fff;font-weight:800;font-size:15px;padding:12px 14px;margin-top:22px;}'+
+      '.lapbulanan .lb-seksi .no{margin-right:14px;}'+
+      '.lapbulanan table{border-collapse:collapse;width:100%;font-size:14px;}'+
+      '.lapbulanan th{background:#17394e;color:#fff;padding:11px 10px;text-align:center;font-size:13.5px;white-space:nowrap;}'+
+      '.lapbulanan td{padding:10px;border-bottom:1px solid #dfe7da;vertical-align:middle;}'+
+      '.lapbulanan tr.alt td{background:#eef5ea;}'+
+      '.lapbulanan td.tengah{text-align:center;white-space:nowrap;}'+
+      '.lapbulanan td.kanan{text-align:right;white-space:nowrap;}'+
+      '.lapbulanan td.blok{text-align:center;white-space:nowrap;}'+
+      '.lapbulanan tr.lb-total td{background:#17394e;color:#fff;font-weight:800;border-bottom:0;}'+
+      '.lapbulanan .lb-kosong{padding:14px;color:#68755f;}'+
+      '.lapbulanan .lb-kaki{background:#e3efe0;padding:14px;font-size:14.5px;margin-top:22px;}'+
+      '@media print{body{margin:0;}}';
     /* Sama seperti evalDocHtml: penutup tag di string generate ter-escape
        (<\/style>, <\/head>, <\/body>, <\/html>) agar script utama tidak terputus. */
     function reportHtmlDoc(rd){
+      if(rd.bulanan){
+        return '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+
+          esc(rd.bulanan.kepala)+'</title><style>body{margin:24px;}'+LAPBULANAN_CSS+
+          '<\/style><\/head><body>'+lapBulananHtml(rd)+'<\/body><\/html>';
+      }
       var sections = rd.sections || [reportSection(rd.judul, rd.headers, rd.rows, [])];
       return '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(rd.judul)+'</title>'+
         '<style>body{font-family:Calibri,Arial,sans-serif;color:#1e2a22;margin:32px;}h1{color:#14432c;font-size:23px;margin:0 0 4px;}'+
@@ -9425,6 +9586,23 @@
         '<\/body><\/html>';
     }
     function reportDocxBlob(rd){
+      if(rd.bulanan){
+        var b = rd.bulanan;
+        return buatDocxBlob([
+          {jenis:"kopNavy", teks:b.kepala},
+          {jenis:"infoHijau", teks:b.infoKebun},
+          {jenis:"infoHijau", teks:b.infoPeriode+" | Halaman 1/1"},
+          {jenis:"seksiNavy", teks:"01    REKOMENDASI PEMUPUKAN PER BLOK"},
+          b.rows.length
+            ? {jenis:"tabel", headers:b.headers, rows:b.rows, opts:{navy:true}}
+            : {jenis:"para", teks:"Belum ada rekomendasi pemupukan pada periode ini."},
+          {jenis:"seksiNavy", teks:"02    TOTAL KEBUTUHAN PER JENIS PUPUK (SELURUH LAPORAN)"},
+          {jenis:"tabel", headers:["Jenis pupuk","Kebutuhan (kg)"],
+            rows:b.totalPerJenis.concat([["TOTAL SELURUH KEBUTUHAN (kg)", b.totalSeluruh]]),
+            opts:{navy:true, totalTerakhir:true}},
+          {jenis:"infoHijau", teks:"Hormat kami, Tim Agronomis TGM"}
+        ]);
+      }
       var sections = rd.sections || [reportSection(rd.judul, rd.headers, rd.rows, [])];
       var blocks = [
         {jenis:"judul", teks:rd.judul},
@@ -9527,7 +9705,152 @@
     function pdfEscapeLaporan(s){
       return pdfTeksAman(s).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
     }
+    /* PDF output bulanan: tabel navy/hijau persis contoh ro, A4 portrait,
+       header tabel berulang tiap halaman, Halaman x/y di info. */
+    function reportPdfBulananBlob(rd){
+      var b = rd.bulanan;
+      var NAVY = "0.090 0.224 0.306", HIJAU = "0.890 0.937 0.878",
+          ALT = "0.937 0.961 0.918", PUTIH = "1 1 1", GELAP = "0.118 0.165 0.133";
+      var X0 = 36, LEBAR = 523; /* 595 - 36 - 36 */
+      var bobot = b.headers.map(function(h){
+        var t = String(h).toLowerCase();
+        if(t==="blok") return 1.55;
+        if(t.indexOf("jenis")>=0) return 2.0;
+        if(t.indexOf("dosis")>=0) return 1.15;
+        if(t.indexOf("jumlah")>=0) return 1.05;
+        if(t.indexOf("kebutuhan")>=0) return 1.15;
+        if(t.indexOf("jadwal")>=0) return 1.4;
+        return 1.0;
+      });
+      var totalBobot = bobot.reduce(function(a,x){ return a+x; },0);
+      var kolom = bobot.map(function(w){ return LEBAR * w / totalBobot; });
+      function potong(teks, maks){
+        teks = pdfTeksAman(teks);
+        return teks.length > maks ? teks.slice(0, Math.max(maks-1,1))+"~" : teks;
+      }
+      /* Susun halaman: kepala+info+01 di halaman pertama, baris mengalir,
+         02 + total + kaki sesudah baris terakhir. */
+      var TINGGI_BARIS = 21, TINGGI_SEKSI = 30;
+      var halaman = [], kini = null;
+      function halamanBaru(){
+        kini = {ops:[], y:806};
+        halaman.push(kini);
+        return kini;
+      }
+      function kotak(x, yTop, w, h, warna){
+        kini.ops.push(warna+" rg "+x.toFixed(1)+" "+(yTop-h).toFixed(1)+" "+
+          w.toFixed(1)+" "+h.toFixed(1)+" re f");
+      }
+      function teks(x, yTop, isi, ukuran, tebal, warna, rata, lebarKotak){
+        var t = pdfTeksAman(isi);
+        var lebarTeks = t.length * ukuran * (tebal ? 0.56 : 0.52);
+        var tx = x;
+        if(rata==="tengah") tx = x + Math.max((lebarKotak-lebarTeks)/2, 2);
+        else if(rata==="kanan") tx = x + Math.max(lebarKotak-lebarTeks-8, 2);
+        else tx = x + 8;
+        kini.ops.push("BT /"+(tebal?"F2":"F1")+" "+ukuran+" Tf "+warna+" rg "+
+          tx.toFixed(1)+" "+(yTop-ukuran-4).toFixed(1)+" Td ("+
+          pdfEscapeLaporan(t)+") Tj ET");
+      }
+      function kepalaHalaman(pertama){
+        kotak(X0, kini.y, LEBAR, 40, NAVY);
+        teks(X0, kini.y-6, potong(b.kepala, 62), 13, true, PUTIH, "tengah", LEBAR);
+        kini.y -= 40;
+        kotak(X0, kini.y, LEBAR, 46, HIJAU);
+        teks(X0, kini.y-2, potong(b.infoKebun, 74), 11, false, GELAP, "kiri", LEBAR);
+        teks(X0, kini.y-22, b.infoPeriode+" | Halaman __HAL__", 11, false, GELAP, "kiri", LEBAR);
+        kini.y -= 46 + 16;
+      }
+      function seksi(judul){
+        if(kini.y - TINGGI_SEKSI - TINGGI_BARIS < 48){ halamanBaru(); kepalaHalaman(false); }
+        kotak(X0, kini.y, LEBAR, TINGGI_SEKSI, NAVY);
+        teks(X0, kini.y-4, judul, 11.5, true, PUTIH, "kiri", LEBAR);
+        kini.y -= TINGGI_SEKSI;
+      }
+      function kepalaTabel(headers, kolomW){
+        kotak(X0, kini.y, LEBAR, 24, NAVY);
+        var x = X0;
+        headers.forEach(function(h, i){
+          var rata = String(h).toLowerCase().indexOf("kebutuhan")>=0 ||
+            String(h).toLowerCase().indexOf("jumlah")>=0 ? "kanan" : "tengah";
+          teks(x, kini.y-3, potong(h, Math.floor(kolomW[i]/5.4)), 9.5, true, PUTIH, rata, kolomW[i]);
+          x += kolomW[i];
+        });
+        kini.y -= 24;
+      }
+      function barisTabel(cells, kolomW, headers, alt, total){
+        if(kini.y - TINGGI_BARIS < 48){
+          halamanBaru(); kepalaHalaman(false); kepalaTabel(headers, kolomW);
+        }
+        if(total) kotak(X0, kini.y, LEBAR, TINGGI_BARIS, NAVY);
+        else if(alt) kotak(X0, kini.y, LEBAR, TINGGI_BARIS, ALT);
+        var x = X0;
+        cells.forEach(function(c, i){
+          var h = String(headers[i]||"").toLowerCase();
+          var rata = (h.indexOf("kebutuhan")>=0 || h.indexOf("jumlah")>=0) ? "kanan"
+            : (h==="blok" || h.indexOf("dosis")>=0 || h.indexOf("jadwal")>=0) ? "tengah" : "kiri";
+          if(total && i===0) rata = "tengah";
+          teks(x, kini.y-3, potong(c, Math.floor(kolomW[i]/5.2)), 10, !!total,
+            total ? PUTIH : GELAP, rata, kolomW[i]);
+          x += kolomW[i];
+        });
+        kini.y -= TINGGI_BARIS;
+      }
+      halamanBaru(); kepalaHalaman(true);
+      seksi("01    REKOMENDASI PEMUPUKAN PER BLOK");
+      if(b.rows.length){
+        kepalaTabel(b.headers, kolom);
+        b.rows.forEach(function(r, ri){
+          barisTabel(r, kolom, b.headers, ri%2===1, false);
+        });
+      } else {
+        teks(X0, kini.y-4, "Belum ada rekomendasi pemupukan pada periode ini.", 11, false, GELAP, "kiri", LEBAR);
+        kini.y -= 26;
+      }
+      kini.y -= 16;
+      seksi("02    TOTAL KEBUTUHAN PER JENIS PUPUK (SELURUH LAPORAN)");
+      var kolom2 = [LEBAR*0.68, LEBAR*0.32];
+      kepalaTabel(["Jenis pupuk","Kebutuhan (kg)"], kolom2);
+      b.totalPerJenis.forEach(function(r, ri){
+        barisTabel(r, kolom2, ["Jenis pupuk","Kebutuhan (kg)"], ri%2===1, false);
+      });
+      barisTabel(["TOTAL SELURUH KEBUTUHAN (kg)", b.totalSeluruh], kolom2,
+        ["Jenis pupuk","Kebutuhan (kg)"], false, true);
+      kini.y -= 16;
+      if(kini.y - 34 < 40){ halamanBaru(); kepalaHalaman(false); }
+      kotak(X0, kini.y, LEBAR, 34, HIJAU);
+      teks(X0, kini.y-6, "Hormat kami, Tim Agronomis TGM", 11, false, GELAP, "kiri", LEBAR);
+      var totalHalaman = halaman.length;
+      var objects = [];
+      function addObj(body){ objects.push(body); return objects.length; }
+      var fontId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+      var fontBoldId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+      var pageIds = [];
+      halaman.forEach(function(hal, idx){
+        var stream = hal.ops.join("\n").split("__HAL__").join((idx+1)+"/"+totalHalaman);
+        var contentId = addObj("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream");
+        var pageId = addObj("<< /Type /Page /Parent PAGES_ID /MediaBox [0 0 595 842] "+
+          "/Resources << /Font << /F1 "+fontId+" 0 R /F2 "+fontBoldId+" 0 R >> >> /Contents "+contentId+" 0 R >>");
+        pageIds.push(pageId);
+      });
+      var pagesId = addObj("<< /Type /Pages /Kids ["+
+        pageIds.map(function(id){ return id+" 0 R"; }).join(" ")+"] /Count "+pageIds.length+" >>");
+      objects = objects.map(function(body){ return body.replace(/PAGES_ID/g, pagesId); });
+      var catalogId = addObj("<< /Type /Catalog /Pages "+pagesId+" 0 R >>");
+      var pdf = "%PDF-1.4\n", offsets = [0];
+      objects.forEach(function(body, idx){
+        offsets.push(pdf.length);
+        pdf += (idx+1)+" 0 obj\n"+body+"\nendobj\n";
+      });
+      var xref = pdf.length;
+      pdf += "xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+      for(var j=1;j<=objects.length;j++)
+        pdf += String(offsets[j]).padStart(10,"0")+" 00000 n \n";
+      pdf += "trailer\n<< /Size "+(objects.length+1)+" /Root "+catalogId+" 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+      return new Blob([pdf], {type:"application/pdf"});
+    }
     function reportPdfBlob(rd){
+      if(rd.bulanan) return reportPdfBulananBlob(rd);
       var lines = [];
       function wrap(teks, maks, indent){
         teks = pdfTeksAman(teks);
@@ -9695,6 +10018,9 @@
       var h = heroHtml({back:"laporan", backLabel:"Laporan Terpadu", title:"Pratinjau Laporan",
         sub:"Periksa isi laporan, lalu unduh PDF, Word, atau Excel database untuk dikirim ke pelanggan."});
       h += '<div class="wrap">';
+      if(rd.bulanan){
+        h += lapBulananHtml(rd);
+      } else {
       h += '<div class="printdoc"><h3>'+esc(rd.judul)+'</h3><div class="meta">'+esc(rd.meta)+'</div>';
       h += '<div class="okbox">'+rd.ringkasan.map(function(s){ return '<div>'+esc(s)+'</div>'; }).join("")+'</div>';
       h += rd.sections.map(function(sec){
@@ -9714,6 +10040,7 @@
           '</div>';
       }).join("");
       h += '</div>';
+      }
       h += '<div class="noprint"><h2 class="sec">Unduh Laporan</h2>' +
         '<button class="btn solid wide" style="margin-bottom:12px;" data-act="mintaPptNagisa">📊 Minta PPT ke Nagisa</button>' +
         '<div class="modgrid">'+

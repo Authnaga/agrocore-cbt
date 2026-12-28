@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.10</title>
+    <title>AgroCore CBT 1 — Versi 1.5.11</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -737,7 +737,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.10 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.11 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -763,7 +763,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.10";
+    var APP_VERSION = "1.5.11";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -3560,11 +3560,14 @@
     /* ================== MASTER ================== */
     function blokCardHtml(b){
       var st = statusOf(b);
-      var extra = st==="TBM"
-        ? (tahapOf(b)!=null
-            ? '<div class="tbmbar">'+[1,2,3].map(function(i){ return '<i class="'+(i<=tahapOf(b)?"on":"")+'"></i>'; }).join("")+'<em>'+faseTahunLabel(b)+'</em></div>'
-            : '<div class="tbmbar"><em>TBM · tahun tanam tidak diketahui</em></div>')
-        : '<div class="stats"><div class="s"><span>Tahun Tanam</span><b>'+tahunLabel(b)+'</b></div><div class="s"><span>Luas</span><b>'+fmtHa(b.luas)+' ha</b></div><div class="s"><span>Populasi</span><b>'+fmtInt(b.populasi)+'</b></div><div class="s"><span>SPH</span><b>'+sphOf(b)+'</b></div></div>';
+      /* Kartu TBM dan TM sama-sama menampilkan keterangan lengkap
+         (arahan ro 28 Dec 2026); bar tahap TBM tetap di bawah stats. */
+      var extra = '<div class="stats"><div class="s"><span>Tahun Tanam</span><b>'+tahunLabel(b)+'</b></div><div class="s"><span>Luas</span><b>'+fmtHa(b.luas)+' ha</b></div><div class="s"><span>Populasi</span><b>'+fmtInt(b.populasi)+'</b></div><div class="s"><span>SPH</span><b>'+sphOf(b)+'</b></div></div>' +
+        (st==="TBM"
+          ? (tahapOf(b)!=null
+              ? '<div class="tbmbar">'+[1,2,3].map(function(i){ return '<i class="'+(i<=tahapOf(b)?"on":"")+'"></i>'; }).join("")+'<em>'+faseTahunLabel(b)+'</em></div>'
+              : '<div class="tbmbar"><em>TBM · tahun tanam tidak diketahui</em></div>')
+          : '');
       return '<button class="blokcard" data-act="bukaBlok" data-id="'+b.id+'"><div class="blokhead"><span class="kode">'+esc(b.kode)+'</span>'+
         '<div class="t"><b>Blok '+esc(b.kode)+'</b><span>'+esc(estateName(b))+' · tanah '+esc(b.tanah)+' · topografi '+esc(topografiLabel(b))+'</span></div>'+
         '<span class="pill '+(st==="TM"?"tm":"tbm")+'">'+faseLabel(b)+'</span></div>'+extra+'</button>';

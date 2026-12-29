@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.17</title>
+    <title>AgroCore CBT 1 — Versi 1.5.18</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -765,7 +765,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.17 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.18 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -791,7 +791,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.17";
+    var APP_VERSION = "1.5.18";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -1579,6 +1579,9 @@
          'edit' (Bisa isi & edit); admin utama selalu akses penuh. */
       if(u.username==="admin") u.akses = "edit";
       else if(u.akses!=="lihat" && u.akses!=="edit") u.akses = "edit";
+      /* Admin strictly username "admin" (v1.5.18): anggota dengan
+         utama:true (mis. dari file impor) tidak jadi admin. */
+      if(u.username!=="admin") u.utama = false;
     });
     if(authStore.session && !userByUsername(authStore.session.username)) authStore.session = null;
     var logStore = loadJsonKey(LOG_KEY, []);
@@ -1586,6 +1589,46 @@
     function saveAuth(){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(authStore)); }catch(e){} }
     function saveLog(){ try{ localStorage.setItem(LOG_KEY, JSON.stringify(logStore)); }catch(e){} }
     function currentUser(){ return authStore.session ? userByUsername(authStore.session.username) : null; }
+    /* ---------- Kunci login hash (v1.5.18, Pindah Akun) ----------
+       Password akun lokal lama tersimpan plain di perangkat ini; file
+       akun TIDAK PERNAH membawa password asli, hanya hash SHA-256
+       bersalt per pengguna (+ fallback FNV bila crypto.subtle tidak
+       tersedia, mis. konteks tidak aman) seperti Daily Activities.
+       Akun hasil impor hanya menyimpan hash; login menerima keduanya. */
+    function hashPwFallbackAgro(username, password){
+      var input = "agrocore-cbt:" + username + ":" + password;
+      var h = 0x811c9dc5;
+      for(var r=0; r<10000; r++) for(var i=0; i<input.length; i++){
+        h ^= input.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return "fnv-" + h.toString(16).padStart(8, "0");
+    }
+    function hashPwAgro(username, password){
+      var input = "agrocore-cbt:" + username + ":" + password;
+      if(window.crypto && crypto.subtle && crypto.subtle.digest){
+        return crypto.subtle.digest("SHA-256", new TextEncoder().encode(input))
+          .then(function(buf){
+            return Array.prototype.map.call(new Uint8Array(buf), function(b){
+              return b.toString(16).padStart(2, "0"); }).join("");
+          }).catch(function(){ return hashPwFallbackAgro(username, password); });
+      }
+      return Promise.resolve(hashPwFallbackAgro(username, password));
+    }
+    /* Cek password: akun ber-hash (hasil impor file akun) dicek ke
+       hash-nya — SHA-256 maupun fallback, supaya file dari konteks
+       aman/tidak aman tetap bisa login; akun lama plain seperti dulu. */
+    function cekPasswordAgro(u, password){
+      if(!u) return Promise.resolve(false);
+      if(u.passwordHash){
+        var fb = hashPwFallbackAgro(u.username, password);
+        if(fb === u.passwordHash || (u.passwordHashFallback && fb === u.passwordHashFallback))
+          return Promise.resolve(true);
+        return hashPwAgro(u.username, password).then(function(h){
+          return h === u.passwordHash;
+        });
+      }
+      return Promise.resolve(u.password === password);
+    }
     /* ---------- Hak akses (v1.5.1) ----------
        Data bersama satu kunci untuk semua anggota tim; yang membedakan
        hanya haknya: admin utama (username "admin") akses penuh,
@@ -1633,7 +1676,7 @@
     }
     /* Klasifikasi aksi untuk guard delegasi klik terpusat. */
     var AKSI_ADMIN_SAJA = {bukaKelolaPengguna:1, tambahPengguna:1, editPengguna:1,
-      simpanPengguna:1, hapusPengguna:1};
+      simpanPengguna:1, hapusPengguna:1, eksporFileAkun:1};
     var AKSI_LOG_ADMIN_UTAMA = {bukaLog:1, logExport:1, logResetFilter:1, logHapus:1};
     var AKSI_HAPUS_ADMIN = {hapusPelanggan:1, hapusKebun:1, hapusBlok:1, hapusFoto:1,
       hapusPengingat:1, hapusPupuk:1, hapusRencana:1, hapusRealisasi:1, hapusSampel:1,
@@ -2520,7 +2563,10 @@
     }
     function go(screen, params, opts){
       var asalScreen = ui.screen;
-      if(!currentUser() && screen!=="login") screen = "login";
+      /* Pratinjau impor file akun (v1.5.18) dibuka dari layar login
+         sebelum ada sesi; layar lain tetap wajib login. */
+      if(!currentUser() && screen!=="login" &&
+         !(screen==="confirm" && ui.confirm && ui.confirm.imporAkun)) screen = "login";
       if((screen==="kelolaPengguna" || screen==="formPengguna") && !isAdmin()) screen = "infoLogin";
       /* Log Aktivitas hanya admin utama: jalur route/nav/tombol apa pun
          dari pengguna lain ditolak ke Lainnya (pencatatan tetap jalan). */
@@ -2559,7 +2605,7 @@
       $("screen").innerHTML = '<div class="screen">' + fn() + '</div>';
       /* Bottom nav tetap tampil selama memilih pelanggan/kebun supaya
          Lainnya (Info Login/Log/Backup) selalu bisa dibuka di tengah alur. */
-      var noNav = (ui.screen==="login");
+      var noNav = (ui.screen==="login" || !currentUser());
       $("bottomNav").classList.toggle("hidden", noNav);
       $("main").classList.toggle("nonnav", noNav);
       var navName = NAV_OF[ui.screen] || "beranda";
@@ -2666,7 +2712,10 @@
         return;
       }
       var u = userByUsername(username);
-      if(u && u.password===password && u.aktif===false){
+      /* Cek password bisa async (akun hasil impor file akun hanya
+         menyimpan hash, v1.5.18); pesan & log sama seperti sebelumnya. */
+      cekPasswordAgro(u, password).then(function(cocok){
+      if(u && cocok && u.aktif===false){
         ui.loginPass = "";
         ui.loginError = "Akun \""+username+"\" sedang dinonaktifkan oleh admin. Hubungi admin untuk mengaktifkannya lagi.";
         addLog("Login", "Login ditolak (akun nonaktif)",
@@ -2675,7 +2724,7 @@
         rerenderKeepScroll();
         return;
       }
-      if(!u || u.password!==password){
+      if(!u || !cocok){
         ui.loginPass = "";
         ui.loginError = "Username atau password salah. Coba lagi.";
         addLog("Login", "Login gagal",
@@ -2697,6 +2746,7 @@
       toast("Selamat datang, "+u.panggilan+" — masuk sebagai "+u.jabatan+".");
       ui.ctx = {pelangganId:null, kebunId:null};
       go("pilihPelanggan");
+      });
     }
     ACTIONS.loginMasuk = function(){ doLogin(); };
     ACTIONS.loginTogglePw = function(){
@@ -2724,6 +2774,8 @@
         '<div class="pwrow"><input id="loginPass" name="password" type="'+(ui.loginShowPw?"text":"password")+'" autocomplete="current-password" placeholder="Password" value="'+esc(ui.loginPass)+'" data-inp="loginPass" />' +
         '<button type="button" data-act="loginTogglePw" aria-label="'+(ui.loginShowPw?"Sembunyikan password":"Tampilkan password")+'">'+(ui.loginShowPw?"Sembunyi":"Lihat")+'</button></div>');
       h += '<button type="submit" class="btn solid wide" data-act="loginMasuk" style="margin-bottom:12px;">Masuk</button>';
+      h += '<button type="button" class="btn ghost wide" data-act="imporFileAkun">📥 Punya file akun? Impor di sini</button>';
+      h += '<p class="small muted" style="line-height:1.65;margin:10px 2px 0;">Akun dibuat admin di perangkat lain? Impor file akunnya di sini, lalu login dengan ID dan password yang sama. File akun hanya membawa akunnya — data bersama tim tidak ikut dan tidak berubah.</p>';
       h += '</form>';
       return h + '</div>';
     };
@@ -2796,6 +2848,8 @@
       h += '<div class="wrap">';
       h += '<div class="okbox"><b>Cara menambah ID:</b> tekan <b>+ Tambah Pengguna</b>, isi username unik, nama, jabatan, hak akses, dan password awal — pengguna baru tersimpan lokal dan bisa langsung login ke data bersama tim. Anggota baru bawaan <b>Bisa isi &amp; edit</b>; pilih <b>Lihat saja</b> bila hanya boleh melihat/ekspor. Hapus data dan reset hanya admin. Admin utama (<b>admin</b>) selalu akses penuh dan tidak bisa dihapus, dinonaktifkan, atau diubah haknya.</div>';
       h += '<button class="btn solid wide" data-act="tambahPengguna" style="margin-bottom:14px;">+ Tambah Pengguna</button>';
+      h += '<div class="okbox"><b>Pindah akun antar perangkat:</b> akun anggota hanya dikenal perangkat tempat dibuat. Tekan <b>📤 File Akun</b> pada anggota untuk mengunduh file akunnya (ID, nama, jabatan, hak, dan kunci login hash — <b>tanpa data bersama</b>); di perangkat tujuan tekan <b>📥 Punya file akun? Impor di sini</b> di layar login, lalu login dengan ID dan password yang sama. Data bersama tetap dipindah lewat Terima Update. File berisi kunci login — kirim hanya ke pemiliknya. Akun admin tidak dipindah lewat file.</div>';
+      h += '<button class="btn ghost wide" data-act="imporFileAkun" style="margin-bottom:14px;">📥 Impor File Akun</button>';
       h += '<h2 class="sec">Pengguna <span class="count">'+aktif+' aktif dari '+authStore.users.length+' ID</span></h2>';
       h += authStore.users.map(function(u){
         var sendiri = currentUser() && currentUser().username===u.username;
@@ -2805,6 +2859,7 @@
           '<p>@'+esc(u.username)+' · '+esc(u.jabatan)+
           (authStore.lastLogin[u.username] ? ' · login terakhir '+esc(fmtWaktu(authStore.lastLogin[u.username])) : ' · belum pernah login')+'</p>' +
           '<div class="btnrow"><button class="btn ghost" data-act="editPengguna" data-user="'+esc(u.username)+'">Edit / Reset Password</button>' +
+          (u.utama ? '' : '<button class="btn ghost" data-act="eksporFileAkun" data-user="'+esc(u.username)+'">📤 File Akun</button>') +
           (u.utama || sendiri ? '' : '<button class="btn danger" data-act="hapusPengguna" data-user="'+esc(u.username)+'">Hapus</button>') +
           '</div></div>';
       }).join("");
@@ -2827,6 +2882,9 @@
         '<input id="fUserNama" placeholder="Mis. Budi Santoso" value="'+esc(u?u.nama:"")+'" />');
       var jabatanOpts = (u && u.utama) ? ["Admin"]
         : JABATAN_OPTS.filter(function(j){ return j!=="Admin" || (u && u.jabatan==="Admin"); });
+      /* Jabatan label dari file akun impor (v1.5.18) di luar opsi bawaan
+         tetap ditampilkan terpilih, tidak diam-diam berubah saat edit. */
+      if(u && u.jabatan && jabatanOpts.indexOf(u.jabatan)<0) jabatanOpts.unshift(u.jabatan);
       body += '<div class="grid2">' +
         fieldHtml("Jabatan",
           '<select id="fUserJabatan"'+(u&&u.utama?" disabled":"")+'>' +
@@ -2881,7 +2939,7 @@
         /* Admin utama tidak bisa diturunkan/diubah haknya. */
         u.akses = u.utama ? "edit" : aksesBaru;
         u.aktif = aktifBaru;
-        if(pass) u.password = pass;
+        if(pass){ u.password = pass; delete u.passwordHash; delete u.passwordHashFallback; }
         saveAuth();
         addLog("Pengguna", aktifBaru===false && perubahan.length===1 ? "Nonaktifkan pengguna" : "Edit pengguna",
           "Pengguna @"+u.username+" ("+nama+", "+u.jabatan+") diubah admin: "+(perubahan.length?perubahan.join("; "):"disimpan tanpa perubahan")+".");
@@ -2924,6 +2982,218 @@
           go("kelolaPengguna");
         }});
     };
+
+    /* ================== PINDAH AKUN ANTAR PERANGKAT (v1.5.18) ==================
+       Sistem TIM (data bersama): file akun SAJA — ID, nama, panggilan,
+       jabatan (label), hak (Bisa isi & edit / Lihat saja), status, warna
+       tampilan akun, dan kunci login HASH (tidak pernah password asli).
+       Data bersama TIDAK ikut file akun dan impor akun tidak menimpa/
+       mengubah data bersama; data tetap lewat Terima Update. Admin
+       (username "admin") tidak diekspor/diimpor sebagai akun pindahan.
+       Pola Daily Activities v1.5.17/v1.5.22, disesuaikan sistem tim. */
+    var FORMAT_FILE_AKUN_AGRO = "agrocore-cbt-akun";
+    function paketAkunAgroDari(u){
+      var dasar = {username:u.username, nama:u.nama,
+        panggilan:String(u.panggilan || ""), jabatan:String(u.jabatan || ""),
+        akses:aksesDari(u)==="lihat" ? "lihat" : "edit",
+        aktif:u.aktif!==false, warna:String(u.warna || "")};
+      if(u.passwordHash){
+        /* Akun yang dulu masuk lewat file akun: hash diteruskan apa adanya. */
+        dasar.passwordHash = String(u.passwordHash);
+        dasar.passwordHashFallback = String(u.passwordHashFallback || "");
+        return Promise.resolve(dasar);
+      }
+      return hashPwAgro(u.username, String(u.password || "")).then(function(h){
+        dasar.passwordHash = h;
+        dasar.passwordHashFallback = hashPwFallbackAgro(u.username, String(u.password || ""));
+        return dasar;
+      });
+    }
+    function buatPaketFileAkunAgro(users){
+      return Promise.all(users.map(paketAkunAgroDari)).then(function(akun){
+        return {format:FORMAT_FILE_AKUN_AGRO, versiFormat:1, sistem:"AgroCore CBT 1",
+          appVersion:APP_VERSION, dieksporPada:new Date().toISOString(),
+          catatan:"File akun AgroCore CBT 1: berisi kunci login akun anggota. Simpan dan kirim hanya ke pemiliknya, jangan dibagikan publik. Data bersama tim tidak ikut file ini.",
+          akun:akun};
+      });
+    }
+    ACTIONS.eksporFileAkun = function(d){
+      if(!guardAdmin("Kelola Pengguna hanya untuk admin.")) return;
+      var u = userByUsername(d.user);
+      if(!u){ toast("⚠️ Akun tidak ditemukan."); return; }
+      if(u.username==="admin" || u.utama){
+        toast("🔒 Akun admin tidak dipindah lewat file. Yang dipindah akun anggota."); return;
+      }
+      askConfirm({guard:"admin", back:"kelolaPengguna", title:"📤 Ekspor File Akun",
+        desc:"File ini dipakai memindahkan akun @"+u.username+" ("+u.nama+", "+u.jabatan+", hak "+labelAkses(u)+") ke perangkat lain (mis. HP): di perangkat tujuan, tekan 📥 Punya file akun? Impor di sini di layar login, lalu login dengan ID dan password yang sama.",
+        detail:"⚠️ <b>File ini berisi kunci login akun</b> (hash, bukan password asli). Simpan dan kirim hanya ke pemiliknya, jangan dibagikan publik. Isinya ID, nama, jabatan, hak, status, dan warna tampilan akun. <b>Data bersama tim tidak ikut</b> — data dipindah lewat Terima Update.",
+        okLabel:"⬇️ Unduh File Akun",
+        onOk:function(){
+          if(!guardAdmin("Kelola Pengguna hanya untuk admin.")) return;
+          buatPaketFileAkunAgro([u]).then(function(paket){
+            var namaFile = "akun-agrocore-cbt-" + u.username + "-" + isoToday() + ".json";
+            downloadFile(namaFile, JSON.stringify(paket, null, 2),
+              "application/json;charset=utf-8");
+            addLog("Pengguna", "File akun diekspor",
+              "Akun anggota @"+u.username+" diekspor ke file akun. Data bersama tidak ikut.",
+              {pelanggan:"", kebun:""});
+            toast("📤 File akun diunduh: " + namaFile);
+            go("kelolaPengguna");
+          });
+        }});
+    };
+    function validasiPaketFileAkunAgro(paket){
+      if(!paket || typeof paket!=="object" || paket.format!==FORMAT_FILE_AKUN_AGRO ||
+         !Array.isArray(paket.akun) || !paket.akun.length || paket.akun.length>50)
+        return {error:"File itu bukan file akun AgroCore CBT 1. Pilih file akun hasil 📤 File Akun dari Kelola Pengguna AgroCore CBT 1."};
+      var siap = [], ditolak = [], terlihat = {};
+      paket.akun.forEach(function(a){
+        if(!a || typeof a!=="object"){ ditolak.push({username:"?", alasan:"isi akun tidak terbaca"}); return; }
+        var username = String(a.username || "").trim().toLowerCase();
+        if(username==="admin"){
+          ditolak.push({username:"admin", alasan:"akun admin tidak dipindah lewat file"}); return;
+        }
+        if(!/^[a-z0-9._-]{3,30}$/.test(username)){
+          ditolak.push({username:username || "?", alasan:"ID pengguna tidak valid"}); return;
+        }
+        if(terlihat[username]){
+          ditolak.push({username:username, alasan:"ID dobel di dalam file"}); return;
+        }
+        terlihat[username] = 1;
+        var nama = String(a.nama || "").trim().slice(0, 80);
+        var hash = String(a.passwordHash || "");
+        if(!nama || !hash){
+          ditolak.push({username:username, alasan:"nama atau kunci password kosong"}); return;
+        }
+        siap.push({username:username, nama:nama,
+          panggilan:String(a.panggilan || "").trim().slice(0, 40) ||
+            nama.split(/\s+/).slice(0, 2).join(" "),
+          jabatan:String(a.jabatan || "").trim().slice(0, 60) || "Agronomis",
+          akses:a.akses==="lihat" ? "lihat" : "edit",
+          aktif:a.aktif!==false,
+          warna:/^#[0-9a-fA-F]{6}$/.test(String(a.warna || "")) ? String(a.warna) : "",
+          passwordHash:hash,
+          passwordHashFallback:String(a.passwordHashFallback || "")});
+      });
+      return {siap:siap, ditolak:ditolak};
+    }
+    function bolehImporAkunAgro(){
+      /* Dari layar login (belum ada sesi) boleh — perangkat tujuan.
+         Bila sudah login, hanya admin; anggota/Lihat saja tidak bisa. */
+      return !currentUser() || isAdmin();
+    }
+    ACTIONS.imporFileAkun = function(){
+      if(!bolehImporAkunAgro()){
+        toast("🔒 Impor file akun hanya dari layar login atau oleh admin di Kelola Pengguna."); return;
+      }
+      var inp = document.createElement("input");
+      inp.type = "file"; inp.accept = ".json,application/json";
+      inp.style.display = "none";
+      document.body.appendChild(inp);
+      inp.addEventListener("change", function(){
+        var file = inp.files && inp.files[0];
+        inp.remove();
+        if(!file) return;
+        if(file.size > 5*1024*1024){
+          toast("⚠️ File terlalu besar untuk file akun (maks 5 MB)."); return;
+        }
+        var reader = new FileReader();
+        reader.onload = function(){
+          var paket;
+          try{ paket = JSON.parse(reader.result); }
+          catch(e){ toast("⚠️ File tidak bisa dibaca. Pilih file akun AgroCore CBT 1 (.json)."); return; }
+          pratinjauImporAkunAgro(paket, file.name || "file akun");
+        };
+        reader.onerror = function(){
+          toast("⚠️ File tidak bisa dibaca. Coba pilih lagi file akunnya.");
+        };
+        reader.readAsText(file);
+      });
+      inp.click();
+    };
+    function pratinjauImporAkunAgro(paket, sumber){
+      if(!bolehImporAkunAgro()){
+        toast("🔒 Impor file akun hanya dari layar login atau oleh admin di Kelola Pengguna."); return;
+      }
+      var hasil = validasiPaketFileAkunAgro(paket);
+      if(hasil.error){ toast("⚠️ " + hasil.error); return; }
+      var siap = hasil.siap, ditolak = hasil.ditolak;
+      if(!siap.length){
+        toast("⚠️ Tidak ada akun yang bisa diimpor dari file itu" +
+          (ditolak.length ? ": " + ditolak.map(function(x){
+            return "@"+x.username+" ("+x.alasan+")"; }).join(", ") : "") + ".");
+        return;
+      }
+      var adaKonflik = siap.some(function(a){ return !!userByUsername(a.username); });
+      var baris = siap.map(function(a){
+        var lama = userByUsername(a.username);
+        return "<b>"+esc(a.nama)+"</b> · @"+esc(a.username)+" · "+esc(a.jabatan)+
+          " · hak "+(a.akses==="lihat" ? "Lihat saja" : "Bisa isi &amp; edit")+
+          (a.aktif ? "" : " · nonaktif")+
+          (lama ? " — <b>sudah ada di perangkat ini</b> ("+esc(lama.nama)+
+            "); bila dilanjutkan akun itu <b>diperbarui mengikuti file</b>"+
+            " (password, nama, jabatan, hak, status, warna diganti dari file)"
+            : " — akun baru") + "<br>";
+      }).join("");
+      var barisDitolak = ditolak.length
+        ? "<br>Tidak diimpor: " + ditolak.map(function(x){
+            return "@"+esc(x.username)+" ("+esc(x.alasan)+")"; }).join(", ") + "."
+        : "";
+      askConfirm({imporAkun:true, back:currentUser() ? "kelolaPengguna" : "login",
+        title:"📥 Impor File Akun",
+        desc:"Dari "+sumber+". Periksa akun yang akan masuk ke perangkat ini, lalu konfirmasi. Sesudah diimpor, login dengan ID dan password yang sama seperti di perangkat asal.",
+        detail:baris + barisDitolak +
+          "<br><b>Data bersama tim di perangkat ini tidak ikut berubah</b> — file akun hanya membawa akunnya; data dipindah lewat Terima Update sesudah login.",
+        okLabel:adaKonflik ? "📥 Perbarui Akun" : "📥 Impor Akun",
+        onOk:function(){ terapkanImporAkunAgro(siap); }});
+    }
+    function terapkanImporAkunAgro(siap){
+      if(!bolehImporAkunAgro()){
+        toast("🔒 Impor file akun hanya dari layar login atau oleh admin di Kelola Pengguna."); return;
+      }
+      /* Hanya authStore.users yang disentuh; data bersama (LS_KEY)
+         tidak dibaca/ditulis di sini sama sekali. */
+      var baru = 0, diperbarui = 0;
+      siap.forEach(function(a){
+        var lama = userByUsername(a.username);
+        if(lama){
+          lama.nama = a.nama; lama.panggilan = a.panggilan;
+          lama.jabatan = a.jabatan; lama.akses = a.akses;
+          lama.aktif = a.aktif; lama.utama = false; lama.contoh = false;
+          if(a.warna) lama.warna = a.warna;
+          lama.passwordHash = a.passwordHash;
+          lama.passwordHashFallback = a.passwordHashFallback;
+          delete lama.password;
+          diperbarui++;
+        }else{
+          authStore.users.push({username:a.username, nama:a.nama,
+            panggilan:a.panggilan, jabatan:a.jabatan, akses:a.akses,
+            aktif:a.aktif, utama:false, contoh:false,
+            warna:a.warna || WARNA_USER[authStore.users.length % WARNA_USER.length],
+            passwordHash:a.passwordHash,
+            passwordHashFallback:a.passwordHashFallback});
+          baru++;
+        }
+      });
+      saveAuth();
+      var pelaku = currentUser();
+      addLog("Pengguna", "File akun diimpor",
+        siap.length+" akun dari file akun ("+
+        siap.map(function(a){ return "@"+a.username; }).join(", ")+"): "+
+        baru+" baru, "+diperbarui+" diperbarui. Data bersama tidak berubah.",
+        pelaku ? {pelanggan:"", kebun:""}
+               : {username:"-", nama:"Layar login", jabatan:"-", pelanggan:"", kebun:""});
+      toast("✅ Akun masuk: "+baru+" baru"+(diperbarui ? ", "+diperbarui+" diperbarui" : "")+
+        ". Login dengan ID dan password yang sama.");
+      if(!currentUser()){
+        ui.loginUser = siap.length ? siap[0].username : ui.loginUser;
+        ui.loginPass = ""; ui.loginError = "";
+        go("login");
+        var pe = $("loginPass"); if(pe) pe.focus();
+      }else{
+        go("kelolaPengguna");
+      }
+    }
 
     /* ---------- Log Aktivitas ---------- */
     function logTerfilter(){

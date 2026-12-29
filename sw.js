@@ -1,4 +1,4 @@
-const CACHE='agrocore-mobile-v39';
+const CACHE='agrocore-mobile-v40';
 const PREFIX='agrocore-mobile-';
 const ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});

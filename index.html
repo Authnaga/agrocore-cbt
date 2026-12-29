@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.16</title>
+    <title>AgroCore CBT 1 — Versi 1.5.17</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -765,7 +765,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.16 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.17 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -791,7 +791,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.16";
+    var APP_VERSION = "1.5.17";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -5507,15 +5507,31 @@
       list.forEach(function(r){
         var b = blokById(r.blokId);
         var kid = b ? b.kebunId : "";
-        if(!perKebun[kid]){ perKebun[kid] = {kg:0, aplikasi:0}; urutan.push(kid); }
-        perKebun[kid].kg += kebutuhanOf(r);
+        if(!perKebun[kid]){ perKebun[kid] = {kg:0, aplikasi:0, pupuk:{}, pupukUrutan:[]}; urutan.push(kid); }
+        var kg = kebutuhanOf(r);
+        perKebun[kid].kg += kg;
         perKebun[kid].aplikasi++;
+        var pp = pupukById(r.pupukId);
+        var pid = r.pupukId || "";
+        if(!perKebun[kid].pupuk[pid]){
+          perKebun[kid].pupuk[pid] = {nama:pp?pp.nama:"Pupuk", kg:0, dosis:{}};
+          perKebun[kid].pupukUrutan.push(pid);
+        }
+        perKebun[kid].pupuk[pid].kg += kg;
+        perKebun[kid].pupuk[pid].dosis[String(Number(r.dosis)||0)] = true;
       });
       var baris = urutan.map(function(kid){
         var kb = kebunById(kid);
         var pel = kb ? pelangganById(kb.pelangganId) : null;
+        var rincian = perKebun[kid].pupukUrutan.map(function(pid){
+          var x = perKebun[kid].pupuk[pid];
+          var dosis = Object.keys(x.dosis).map(Number).sort(function(a,b){ return a-b; });
+          var dosisLbl = dosis.length===1 ? fmtKg(dosis[0])+" kg/pokok"
+            : fmtKg(dosis[0])+"–"+fmtKg(dosis[dosis.length-1])+" kg/pokok";
+          return {nama:x.nama, kg:round2(x.kg), dosisLbl:dosisLbl};
+        }).sort(function(a,b){ return b.kg-a.kg; });
         return {label:(pel?pel.nama+" · ":"")+"Estate "+(kb?kb.nama:"—"),
-          kg:round2(perKebun[kid].kg), aplikasi:perKebun[kid].aplikasi};
+          kg:round2(perKebun[kid].kg), aplikasi:perKebun[kid].aplikasi, rincian:rincian};
       }).sort(function(a,b){ return a.label<b.label ? -1 : a.label>b.label ? 1 : 0; });
       var totalKg = round2(baris.reduce(function(a,x){ return a+x.kg; },0));
       return '<div class="card grupcard"><div class="remhead"><div class="t">'+
@@ -5524,7 +5540,12 @@
         baris.map(function(x){
           return '<div class="itemrow"><div class="top"><div class="t"><b>'+esc(x.label)+'</b>'+
             '<span>'+x.aplikasi+' aplikasi</span></div>'+
-            '<b>'+fmtKg(x.kg)+' kg</b></div></div>';
+            '<b>'+fmtKg(x.kg)+' kg</b></div>'+
+            x.rincian.map(function(y){
+              return '<div class="top" style="margin-top:6px;"><div class="t"><span>'+
+                esc(y.nama)+' · '+esc(y.dosisLbl)+'</span></div>'+
+                '<span>'+fmtKg(y.kg)+' kg</span></div>';
+            }).join("")+'</div>';
         }).join("")+
         '<div class="itemrow"><div class="top"><div class="t"><b>Total Seluruh Kebun</b></div>'+
         '<b>'+fmtKg(totalKg)+' kg</b></div></div></div>';

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.15</title>
+    <title>AgroCore CBT 1 — Versi 1.5.16</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -765,7 +765,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.15 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.16 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -791,7 +791,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.15";
+    var APP_VERSION = "1.5.16";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -2499,7 +2499,27 @@
       "importObs","riwayatObs","pemupukan","formRencana","formRealisasi","generatePemupukan",
       "analisis","formLsu","formSsu","evalGenerate","katalog","formPupuk","program",
       "formProgram","detailProgram","rekomendasi","laporan","laporanPreview","biaya"];
-    function go(screen, params){
+    /* Tumpukan asal layar (perbaikan ro 29 Dec 2026: tombol Kembali
+       kadang random). Setiap pindah layar mencatat layar asal + keadaan
+       tab/filter-nya; Kembali memulihkan asal itu persis, bukan target
+       tetap per layar. Navigasi menu utama (nav) mengosongkan tumpukan. */
+    var navStack = [];
+    function navSnapshot(){
+      return {screen:ui.screen, params:ui.params,
+        pengTab:ui.pengTab, pupScope:ui.pupScope,
+        pupJadwalFilter:ui.pupJadwalFilter, pupFilter:ui.pupFilter,
+        lapScope:ui.lapScope, lapJenis:ui.lapJenis,
+        lapPeriode:ui.lapPeriode, lapBlokId:ui.lapBlokId};
+    }
+    function navRestore(snap){
+      if(!snap) return;
+      ["pengTab","pupScope","pupJadwalFilter","pupFilter",
+       "lapScope","lapJenis","lapPeriode","lapBlokId"].forEach(function(k){
+        if(snap[k]!==undefined) ui[k] = snap[k];
+      });
+    }
+    function go(screen, params, opts){
+      var asalScreen = ui.screen;
       if(!currentUser() && screen!=="login") screen = "login";
       if((screen==="kelolaPengguna" || screen==="formPengguna") && !isAdmin()) screen = "infoLogin";
       /* Log Aktivitas hanya admin utama: jalur route/nav/tombol apa pun
@@ -2512,6 +2532,15 @@
          untuk pelanggan terpilih), jangan lempar balik ke Pilih Pelanggan
          dan jangan hapus konteks pelanggan yang sudah dipilih. */
       if(BUTUH_KONTEKS.indexOf(screen)>=0 && !ctxValid()) screen = layarKonteksTerakhir();
+      /* Catat asal hanya untuk pindah layar sungguhan (bukan render
+         ulang layar sama, bukan hasil pengalihan login/konteks, bukan
+         langkah Kembali itu sendiri). */
+      if(!(opts && opts.dariKembali) && asalScreen && asalScreen!=="login" &&
+         screen!==asalScreen && screen!=="login" &&
+         !(BUTUH_KONTEKS.indexOf(screen)>=0 && !ctxValid())){
+        navStack.push(navSnapshot());
+        if(navStack.length>30) navStack.shift();
+      }
       ui.screen = screen;
       ui.params = params || {};
       render();
@@ -2581,28 +2610,41 @@
     var INPUTS = {};
 
     ACTIONS.nav = function(d){
+      navStack = [];
       /* Lainnya selalu bisa dibuka — termasuk sebelum kebun dipilih —
          dan tidak mengubah konteks pelanggan/kebun aktif sama sekali. */
-      if(d.screen==="lainnya"){ go("lainnya"); return; }
+      if(d.screen==="lainnya"){ go("lainnya", {}, {dariKembali:true}); return; }
       if(!ctxValid()){
         var pNav = ctxPelanggan();
         toast(pNav
           ? "Pelanggan "+pNav.nama+" sudah terpilih — tambah/pilih kebunnya dulu untuk membuka menu ini."
           : "Pilih pelanggan dulu, lalu perkebunan.");
-        go(layarKonteksTerakhir());
+        go(layarKonteksTerakhir(), {}, {dariKembali:true});
         return;
       }
-      go(d.screen);
+      go(d.screen, {}, {dariKembali:true});
     };
     /* Kembali ke tahap konteks terakhir: Beranda bila lengkap, Pilih
        Perkebunan bila pelanggan terpilih tapi kebun belum, Pilih Pelanggan
        bila belum ada yang dipilih. */
     ACTIONS.lanjutKonteks = function(){ go(layarKonteksTerakhir()); };
-    ACTIONS.back = function(d){ go(d.to || "beranda", ui.params && ui.params.backParams ? ui.params.backParams : {}); };
+    ACTIONS.back = function(d){
+      /* Kembali ke layar asal yang membuka layar ini (tumpukan),
+         lengkap dengan tab/filter-nya. Target tetap data-to hanya
+         dipakai bila tumpukan kosong (mis. layar dibuka langsung). */
+      var asal = navStack.pop();
+      if(asal && asal.screen && asal.screen!==ui.screen){
+        navRestore(asal);
+        go(asal.screen, asal.params || {}, {dariKembali:true});
+        return;
+      }
+      go(d.to || "beranda", ui.params && ui.params.backParams ? ui.params.backParams : {}, {dariKembali:true});
+    };
     ACTIONS.gantiKonteks = function(){ go("pilihPelanggan"); };
     ACTIONS.confirmCancel = function(){
       var c = ui.confirm; ui.confirm = null;
-      go(c && c.back ? c.back : "beranda", c && c.backParams ? c.backParams : {});
+      navStack.pop();
+      go(c && c.back ? c.back : "beranda", c && c.backParams ? c.backParams : {}, {dariKembali:true});
     };
     ACTIONS.confirmOk = function(){
       var c = ui.confirm; ui.confirm = null;
@@ -5452,41 +5494,40 @@
         return h + '</div>';
       }).join("");
     }
-    /* Cakupan Semua Kebun: kelompok per kebun, di dalamnya per pupuk;
-       ringkasan total kg per pupuk seluruh kebun di atasnya. */
+    /* Cakupan Semua Kebun (koreksi ro 29 Dec 2026): cukup kartu total
+       saja — "Total Kebutuhan Semua Kebun : [bulan]" lalu nama kebun +
+       kebutuhannya, ditutup total seluruh. Daftar grup per kebun/pupuk
+       di bawah kartu TIDAK ditampilkan lagi di tab ini; rincian blok
+       ada di kartu follow up (Lihat Blok) dan status/realisasi tetap
+       bisa diakses dari cakupan Kebun Aktif, Beranda, dan detail
+       program. Belum Terjadwal tampil ringkas dengan format sama. */
     function pengingatGrupKebunHtml(list, jadwalLbl){
       if(ui.pupScope!=="semua") return pengingatGrupHtml(list, jadwalLbl);
-      var ringkas = pengingatGrup(list);
-      var h = '<div class="card grupcard"><div class="remhead"><div class="t">'+
-        '<b>Total Kebutuhan Semua Kebun'+(jadwalLbl?' · '+esc(jadwalLbl):'')+'</b>'+
-        '<span>'+list.length+' aplikasi dari semua pelanggan/kebun</span></div></div>'+
-        ringkas.map(function(a){
-          return '<div class="itemrow"><div class="top"><div class="t"><b>'+esc(a.nama)+'</b>'+
-            '<span>'+a.blokCount+' blok · '+a.items.length+' aplikasi · '+fmtInt(a.karung)+' karung</span></div>'+
-            '<b>'+fmtKg(a.kg)+' kg</b></div></div>';
-        }).join("")+'</div>';
       var perKebun = {}, urutan = [];
       list.forEach(function(r){
         var b = blokById(r.blokId);
         var kid = b ? b.kebunId : "";
-        if(!perKebun[kid]){ perKebun[kid] = []; urutan.push(kid); }
-        perKebun[kid].push(r);
+        if(!perKebun[kid]){ perKebun[kid] = {kg:0, aplikasi:0}; urutan.push(kid); }
+        perKebun[kid].kg += kebutuhanOf(r);
+        perKebun[kid].aplikasi++;
       });
-      urutan.sort(function(x,y){
-        var kx = kebunById(x), ky = kebunById(y);
-        var lx = kx ? kebunPelangganLabelBlok(blokOfKebun(x)[0]) : "";
-        var ly = ky ? kebunPelangganLabelBlok(blokOfKebun(y)[0]) : "";
-        return lx<ly ? -1 : lx>ly ? 1 : 0;
-      });
-      urutan.forEach(function(kid){
+      var baris = urutan.map(function(kid){
         var kb = kebunById(kid);
         var pel = kb ? pelangganById(kb.pelangganId) : null;
-        h += '<div class="lbl-sm" style="margin-top:16px;">'+
-          esc((pel?pel.nama+" · ":"")+"KEBUN ESTATE "+(kb?kb.nama:"—").toUpperCase())+
-          ' · '+perKebun[kid].length+' APLIKASI</div>';
-        h += pengingatGrupHtml(perKebun[kid], jadwalLbl);
-      });
-      return h;
+        return {label:(pel?pel.nama+" · ":"")+"Estate "+(kb?kb.nama:"—"),
+          kg:round2(perKebun[kid].kg), aplikasi:perKebun[kid].aplikasi};
+      }).sort(function(a,b){ return a.label<b.label ? -1 : a.label>b.label ? 1 : 0; });
+      var totalKg = round2(baris.reduce(function(a,x){ return a+x.kg; },0));
+      return '<div class="card grupcard"><div class="remhead"><div class="t">'+
+        '<b>Total Kebutuhan Semua Kebun : '+esc(jadwalLbl||"Belum Terjadwal")+'</b>'+
+        '<span>'+list.length+' aplikasi dari semua pelanggan/kebun</span></div></div>'+
+        baris.map(function(x){
+          return '<div class="itemrow"><div class="top"><div class="t"><b>'+esc(x.label)+'</b>'+
+            '<span>'+x.aplikasi+' aplikasi</span></div>'+
+            '<b>'+fmtKg(x.kg)+' kg</b></div></div>';
+        }).join("")+
+        '<div class="itemrow"><div class="top"><div class="t"><b>Total Seluruh Kebun</b></div>'+
+        '<b>'+fmtKg(totalKg)+' kg</b></div></div></div>';
     }
     /* Isi tab Pemupukan di menu Pengingat (pindah satu pintu, arahan ro
        29 Dec 2026). Layar "pemupukan" lama membuka menu Pengingat
@@ -5652,7 +5693,7 @@
       var h = '<div class="wrap" style="padding-bottom:0;"><h2 class="sec" style="margin-top:2px;">Pengingat Pemupukan</h2>'+
         '<p class="small muted" style="margin:-4px 2px 12px;">'+
         (scopeSemua
-          ? "Cakupan Semua Kebun: kebutuhan bulan terpilih dari semua pelanggan/kebun sekaligus, dikelompokkan per kebun dan pupuk — terbentuk otomatis dari Rekomendasi Pemupukan."
+          ? "Cakupan Semua Kebun: kartu follow up per customer-kebun dan total kebutuhan per kebun bulan terpilih — terbentuk otomatis dari Rekomendasi Pemupukan."
           : "Penerapan 1 bulan lagi ("+ymLabel(ymDepan)+") yang harus disampaikan/disiapkan — terbentuk otomatis dari Rekomendasi Pemupukan.")+
         '</p></div>';
       h += '<div class="card kpi2">'+
@@ -10576,7 +10617,10 @@
       var jenis = ui.params.jenis || ui.lapJenis;
       var periode = ui.params.periode || ui.lapPeriode;
       var rd = reportData(jenis, periode, ui.params.scope || ui.lapScope, ui.params.blokId || ui.lapBlokId, ui.params.kebunId);
-      var h = heroHtml({back:"laporan", backLabel:"Laporan Terpadu", title:"Pratinjau Laporan",
+      var asalPreview = navStack.length ? navStack[navStack.length-1].screen : "";
+      var h = heroHtml({back:"laporan",
+        backLabel:(asalPreview==="pengingat"||asalPreview==="pemupukan")
+          ? "Pengingat · Pemupukan" : "Laporan Terpadu", title:"Pratinjau Laporan",
         sub:"Periksa isi laporan, lalu unduh PDF, Word, atau Excel database untuk dikirim ke pelanggan."});
       h += '<div class="wrap">';
       if(rd.bulanan){

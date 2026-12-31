@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <title>AgroCore CBT 1 — Versi 1.5.19</title>
+    <title>AgroCore CBT 1 — Versi 1.5.20</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -433,6 +433,10 @@
       .userbar .tx b{display:block; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
       .userbar .tx span{display:block; font-size:12.5px; color:#cfdcc4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
       .userbar .out{flex:none; background:#f6f0e0; color:var(--primary); border:0; border-radius:999px; font-weight:800; font-size:13px; padding:8px 15px; min-height:38px;}
+      .updatebar{display:flex; gap:10px; margin-top:12px;}
+      .updatebar button{flex:1; min-height:44px; border-radius:999px; border:1px solid rgba(246,240,224,.45); background:#f6f0e0; color:var(--primary); font-weight:800; font-size:14px; padding:9px 10px; cursor:pointer;}
+      .updatebar button[aria-disabled="true"]{opacity:.55;}
+      .updatebar-note{margin:7px 2px 0; font-size:11.5px; line-height:1.45; color:#cfdcc4;}
       .login-hero{text-align:left;}
       .login-logo{width:64px; height:64px; border-radius:20px; background:rgba(246,240,224,.14); border:1px solid rgba(246,240,224,.3); display:grid; place-items:center; margin-bottom:14px;}
       .pwrow{display:flex; gap:8px;}
@@ -765,7 +769,7 @@
     <div class="app">
       <main id="main"><div id="screen"></div></main>
       <nav class="bottom" id="bottomNav">
-        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.19 · Pendataan agronomis</span></span></div>
+        <div class="sidebrand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6f0e0" stroke-width="1.8"><path d="M12 21c-5 0-8-3.5-8-9V5c5 0 8 1 11 4 2 2 3 4 3 6 0 3.5-2.5 6-6 6Z"/><path d="M12 21c0-6 2-10 6-13"/></svg></span><span><b>AgroCore CBT 1</b><span>Versi 1.5.20 · Pendataan agronomis</span></span></div>
         <button data-act="nav" data-screen="beranda"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 4l8 7.5M6 10v9.5h12V10"/></svg>Beranda</button>
         <button data-act="nav" data-screen="master"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg>Master</button>
         <button data-act="nav" data-screen="pengingat"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16Zm4 5a2.2 2.2 0 0 0 4 0"/></svg>Pengingat</button>
@@ -778,6 +782,7 @@
     </div>
     <div class="toast" id="toast" role="status"></div>
     <input type="file" id="fileUpdate" accept="application/json,.json" class="hidden" />
+    <input type="file" id="fileUpdateSistem" accept="application/json,.json" class="hidden" />
     <input type="file" id="fileObs" accept="application/json,.json" class="hidden" />
     <input type="file" id="fileBackup" accept="application/json,.json" class="hidden" />
     <input type="file" id="fileFoto" accept="image/*" class="hidden" />
@@ -791,7 +796,7 @@
     var TAHUN_INI = new Date().getFullYear();
     /* Versi aplikasi: naikkan setiap rilis supaya user bisa memastikan PWA
        di HP-nya sudah versi terbaru lewat Lainnya -> Cek Update. */
-    var APP_VERSION = "1.5.19";
+    var APP_VERSION = "1.5.20";
     var APP_VERSION_LABEL = "Versi " + APP_VERSION;
     /* PIC bukan daftar nama bawaan: diambil dari pengguna terdaftar
        (non-demo) + PIC yang sudah ada di data tersimpan — lihat daftarPic(). */
@@ -1681,7 +1686,7 @@
     var AKSI_HAPUS_ADMIN = {hapusPelanggan:1, hapusKebun:1, hapusBlok:1, hapusFoto:1,
       hapusPengingat:1, hapusPupuk:1, hapusRencana:1, hapusRealisasi:1, hapusSampel:1,
       noteHapus:1, programHapus:1, logHapus:1, resetData:1,
-      importGanti:1, restoreGanti:1};
+      restoreGanti:1}; /* importGanti: admin bila sudah login, boleh dari layar login (dijaga di aksinya) */
     var AKSI_MUTASI = {tambahPelanggan:1, tambahKebun:1, tambahBlok:1,
       editPelanggan:1, editKebun:1, editBlok:1, editGps:1, catatanBlok:1, fotoBlok:1,
       gpsAmbilForm:1, gpsAmbilFormGps:1, remTambah:1, remEdit:1, remProses:1,
@@ -1698,9 +1703,11 @@
       simpanEvaluasi:1, simpanBiayaParam:1, simpanHargaPupuk:1, programSimpan:1,
       lapCatat:1, ujiSet:1, obsTerima:1, obsTolak:1, importObsFile:1,
       importObsTerima:1, importObsTolak:1, terimaUpdate:1, importTerima:1,
-      importTolak:1, restoreBackup:1, restoreGabung:1, restoreTolak:1,
+      importTolak:1, restoreBackup:1, restoreGabung:1, restoreTolak:1, updateSistem:1,
       pulihkanSnapshot:1, snapshotSekarang:1};
     function bolehAksi(act){
+      if(act==="ambilUpdate")
+        return guardAdmin("🔒 Ambil Update (semua akun + semua data) hanya untuk admin. Anggota Bisa isi & edit dan Lihat saja tidak bisa mengekspor akun.");
       if(AKSI_LOG_ADMIN_UTAMA[act]) return guardLog();
       if(AKSI_ADMIN_SAJA[act])
         return guardAdmin("Kelola Pengguna hanya untuk admin.");
@@ -2401,6 +2408,16 @@
         '<span class="tx"><b>'+esc(u.nama)+'</b><span>'+esc(u.jabatan)+' · @'+esc(u.username)+' · '+esc(labelAkses(u))+'</span></span></button>' +
         '<button class="out" data-act="logout">Keluar</button></div>';
     }
+    function updateBarHtml(){
+      if(!currentUser()) return "";
+      var admin = isAdmin();
+      return '<div class="updatebar">' +
+        '<button type="button" data-act="ambilUpdate" aria-disabled="'+(admin?"false":"true")+'" title="'+(admin?"Unduh satu file JSON berisi semua akun + semua data":"Hanya admin yang bisa Ambil Update berisi akun")+'">Ambil Update</button>' +
+        '<button type="button" data-act="updateSistem" title="Impor file Ambil Update, file data lama, atau file akun lama">Update Sistem</button></div>' +
+        '<p class="updatebar-note">' + (admin
+          ? 'Ambil Update = satu file berisi <b>semua akun + semua data</b>. Simpan pribadi, jangan dibagikan publik.'
+          : 'Ambil Update berisi semua akun hanya untuk admin. Update Sistem untuk impor file update.') + '</p>';
+    }
     function heroHtml(opts){
       opts = opts || {};
       var h = '<div class="hero">' + LEAF;
@@ -2417,6 +2434,7 @@
       if(opts.title) h += '<h1>'+esc(opts.title)+'</h1>';
       if(opts.sub) h += '<div class="sub">'+esc(opts.sub)+'</div>';
       if(opts.brand || opts.user) h += userBarHtml();
+      h += updateBarHtml();
       if(opts.ctx) h += ctxBarHtml();
       return h + '</div>';
     }
@@ -2566,7 +2584,8 @@
       /* Pratinjau impor file akun (v1.5.18) dibuka dari layar login
          sebelum ada sesi; layar lain tetap wajib login. */
       if(!currentUser() && screen!=="login" &&
-         !(screen==="confirm" && ui.confirm && ui.confirm.imporAkun)) screen = "login";
+         !(screen==="confirm" && ui.confirm && (ui.confirm.imporAkun || ui.confirm.updateSistem)) &&
+         !(screen==="previewImport" && ui.pendingImport)) screen = "login";
       if((screen==="kelolaPengguna" || screen==="formPengguna") && !isAdmin()) screen = "infoLogin";
       /* Log Aktivitas hanya admin utama: jalur route/nav/tombol apa pun
          dari pengguna lain ditolak ke Lainnya (pencatatan tetap jalan). */
@@ -2774,8 +2793,9 @@
         '<div class="pwrow"><input id="loginPass" name="password" type="'+(ui.loginShowPw?"text":"password")+'" autocomplete="current-password" placeholder="Password" value="'+esc(ui.loginPass)+'" data-inp="loginPass" />' +
         '<button type="button" data-act="loginTogglePw" aria-label="'+(ui.loginShowPw?"Sembunyikan password":"Tampilkan password")+'">'+(ui.loginShowPw?"Sembunyi":"Lihat")+'</button></div>');
       h += '<button type="submit" class="btn solid wide" data-act="loginMasuk" style="margin-bottom:12px;">Masuk</button>';
+      h += '<button type="button" class="btn wide" data-act="updateSistem" style="margin-bottom:12px;">Update Sistem</button>';
       h += '<button type="button" class="btn ghost wide" data-act="imporFileAkun">📥 Punya file akun? Impor di sini</button>';
-      h += '<p class="small muted" style="line-height:1.65;margin:10px 2px 0;">Akun dibuat admin di perangkat lain? Impor file akunnya di sini, lalu login dengan ID dan password yang sama. File akun hanya membawa akunnya — data bersama tim tidak ikut dan tidak berubah.</p>';
+      h += '<p class="small muted" style="line-height:1.65;margin:10px 2px 0;"><b>Update Sistem</b> untuk perangkat baru/pindahan: pilih file Ambil Update (semua akun + semua data), file data lama, atau file akun lama — pratinjau dulu, lalu Gabungkan Data / Timpa Semua / Batal. Sesudahnya login dengan akun dari file dan data tampil. File akun lama hanya membawa akunnya — data bersama tim tidak ikut dan tidak berubah.</p>';
       h += '</form>';
       return h + '</div>';
     };
@@ -3194,6 +3214,216 @@
         go("kelolaPengguna");
       }
     }
+
+    /* ================== AMBIL UPDATE + UPDATE SISTEM (v1.5.20) ==================
+       Ambil Update (admin saja, sekali tekan): SATU JSON jenis
+       "update-akun-data" = struktur data lama exportPayload (termasuk
+       foto blok dari gudang berkas yang sudah termuat di memori) +
+       akun[] SEMUA akun (termasuk admin) dengan kunci login HASH cara
+       File Akun lama — password mentah tidak pernah ikut.
+       Update Sistem (layar login / sesudah login): impor file gabungan
+       baru, file data lama (Kirim Update/backup), dan file akun lama
+       lewat pratinjau yang sama (akun + data: ditambah/diperbarui/
+       terhapus), lalu Gabungkan Data / Timpa Semua / Batal.
+       Gabung akun per username tanpa dobel; akun lokal yang tidak ada
+       di file tidak dihapus. Timpa mengganti data+akun (file data saja
+       tidak mengubah akun; file akun saja tanpa admin mempertahankan
+       admin utama lokal supaya tidak terkunci). File sistem lain
+       ditolak. Sesudah login, file berisi akun hanya boleh diimpor
+       admin (anggota tidak bisa menimpa akun/password admin); dari
+       layar login boleh (perangkat tujuan/pindahan). */
+    function validasiAkunGabunganAgro(daftar){
+      var siap = [], ditolak = [], terlihat = {};
+      (Array.isArray(daftar)?daftar:[]).forEach(function(a){
+        if(!a || typeof a!=="object"){ ditolak.push({username:"?", alasan:"isi akun tidak terbaca"}); return; }
+        var username = String(a.username || "").trim().toLowerCase();
+        if(!/^[a-z0-9._-]{3,30}$/.test(username)){
+          ditolak.push({username:username || "?", alasan:"ID pengguna tidak valid"}); return;
+        }
+        if(terlihat[username]){ ditolak.push({username:username, alasan:"ID dobel di dalam file"}); return; }
+        terlihat[username] = 1;
+        var nama = String(a.nama || "").trim().slice(0, 80);
+        var hash = String(a.passwordHash || "");
+        if(!nama || !hash){ ditolak.push({username:username, alasan:"nama atau kunci password kosong"}); return; }
+        var admin = username==="admin";
+        siap.push({username:username, nama:nama,
+          panggilan:String(a.panggilan || "").trim().slice(0, 40) || nama.split(/\s+/).slice(0, 2).join(" "),
+          jabatan:admin ? "Admin" : (String(a.jabatan || "").trim().slice(0, 60) || "Agronomis"),
+          akses:admin ? "edit" : (a.akses==="lihat" ? "lihat" : "edit"),
+          aktif:admin ? true : a.aktif!==false,
+          warna:/^#[0-9a-fA-F]{6}$/.test(String(a.warna || "")) ? String(a.warna) : "",
+          passwordHash:hash,
+          passwordHashFallback:String(a.passwordHashFallback || "")});
+      });
+      return {siap:siap, ditolak:ditolak};
+    }
+    function analisisAkunAgro(siap){
+      var hasil = {baru:0, diperbarui:0, tetap:0, baris:[]};
+      (siap||[]).forEach(function(a){
+        var lama = userByUsername(a.username);
+        var status;
+        if(!lama) status = "baru";
+        else if(lama.nama!==a.nama || String(lama.panggilan||"")!==a.panggilan ||
+          String(lama.jabatan||"")!==a.jabatan ||
+          (lama.username==="admin" ? "edit" : (lama.akses==="lihat"?"lihat":"edit"))!==a.akses ||
+          (lama.aktif!==false)!==a.aktif ||
+          String(lama.passwordHash||"")!==a.passwordHash ||
+          String(lama.passwordHashFallback||"")!==a.passwordHashFallback ||
+          (a.warna && String(lama.warna||"")!==a.warna)) status = "diperbarui";
+        else status = "tetap";
+        hasil[status]++;
+        hasil.baris.push({akun:a, status:status});
+      });
+      var diFile = {};
+      (siap||[]).forEach(function(a){ diFile[a.username] = 1; });
+      hasil.tidakDiFile = authStore.users.filter(function(u){ return !diFile[u.username]; })
+        .map(function(u){ return u.username; });
+      return hasil;
+    }
+    function pratinjauAkunHtmlAgro(siap, ditolak){
+      if(!siap || !siap.length) return "";
+      var r = analisisAkunAgro(siap);
+      var label = {baru:"Baru ditambahkan", diperbarui:"Diperbarui mengikuti file", tetap:"Tetap (isi sama)"};
+      var h = '<div class="previewbox"><b>Akun di file: '+siap.length+'</b> — '+
+        '<b>+'+r.baru+'</b> baru ditambahkan · <b>'+r.diperbarui+'</b> diperbarui · '+
+        '<b>'+r.tetap+'</b> tetap (isi sama) · <b>0</b> terhapus bila digabung'+
+        (r.tidakDiFile.length ? '<br>Akun lokal yang tidak ada di file ('+r.tidakDiFile.length+': '+
+          r.tidakDiFile.map(function(u){ return "@"+esc(u); }).join(", ")+
+          ') <b>tetap</b> bila Gabungkan Data; <b>terhapus</b> bila Timpa Semua (kecuali admin utama bila file tidak membawa admin).' : '')+
+        '<div style="margin-top:8px;">'+r.baris.map(function(b){
+          var a = b.akun;
+          return '<div style="padding:5px 0; border-top:1px solid var(--border);"><b>'+esc(a.nama)+'</b> · @'+esc(a.username)+
+            ' · '+esc(a.jabatan)+' · hak '+(a.username==="admin" ? "Admin" : (a.akses==="lihat" ? "Lihat saja" : "Bisa isi &amp; edit"))+
+            (a.aktif ? "" : " · nonaktif")+' — '+label[b.status]+'</div>';
+        }).join("")+'</div>';
+      if(ditolak && ditolak.length)
+        h += '<br>Tidak diimpor: '+ditolak.map(function(x){
+          return "@"+esc(x.username)+" ("+esc(x.alasan)+")"; }).join(", ")+".";
+      return h + '</div>';
+    }
+    function terapkanAkunGabungAgro(siap){
+      var baru = 0, diperbarui = 0, tetap = 0;
+      var sebelum = analisisAkunAgro(siap);
+      var statusPer = {};
+      sebelum.baris.forEach(function(b){ statusPer[b.akun.username] = b.status; });
+      (siap||[]).forEach(function(a){
+        var lama = userByUsername(a.username);
+        if(lama){
+          lama.nama = a.nama; lama.panggilan = a.panggilan;
+          lama.jabatan = a.jabatan; lama.akses = a.akses;
+          lama.aktif = a.aktif; lama.utama = a.username==="admin";
+          if(a.username!=="admin") lama.contoh = false;
+          if(a.warna) lama.warna = a.warna;
+          lama.passwordHash = a.passwordHash;
+          lama.passwordHashFallback = a.passwordHashFallback;
+          delete lama.password;
+          if(statusPer[a.username]==="tetap") tetap++; else diperbarui++;
+        }else{
+          authStore.users.push({username:a.username, nama:a.nama,
+            panggilan:a.panggilan, jabatan:a.jabatan, akses:a.akses,
+            aktif:a.aktif, utama:a.username==="admin", contoh:false,
+            warna:a.warna || WARNA_USER[authStore.users.length % WARNA_USER.length],
+            passwordHash:a.passwordHash,
+            passwordHashFallback:a.passwordHashFallback});
+          baru++;
+        }
+      });
+      saveAuth();
+      return {baru:baru, diperbarui:diperbarui, tetap:tetap};
+    }
+    function terapkanAkunTimpaAgro(siap){
+      var adaAdmin = (siap||[]).some(function(a){ return a.username==="admin"; });
+      var adminLokal = userByUsername("admin");
+      var users = (siap||[]).map(function(a){
+        return {username:a.username, nama:a.nama, panggilan:a.panggilan,
+          jabatan:a.jabatan, akses:a.akses, aktif:a.aktif,
+          utama:a.username==="admin", contoh:false,
+          warna:a.warna || "#1d5c3d",
+          passwordHash:a.passwordHash,
+          passwordHashFallback:a.passwordHashFallback};
+      });
+      if(!adaAdmin && adminLokal) users.unshift(adminLokal);
+      var terhapus = authStore.users.filter(function(u){
+        return !users.some(function(x){ return x.username===u.username; });
+      }).length;
+      authStore.users = users;
+      if(authStore.session && !userByUsername(authStore.session.username))
+        authStore.session = null;
+      saveAuth();
+      return {terhapus:terhapus, total:users.length};
+    }
+    /* Normalisasi file Update Sistem / Terima Update: gabungan baru,
+       data lama, akun lama. Selain itu (sistem lain) -> null. */
+    function normalisasiFileUpdateAgro(parsed){
+      if(!parsed || typeof parsed!=="object" || Array.isArray(parsed)) return null;
+      if(parsed.format===FORMAT_FILE_AKUN_AGRO){
+        var vAkun = validasiPaketFileAkunAgro(parsed);
+        if(vAkun.error || !vAkun.siap.length) return null;
+        var kosong = {aplikasi:"AgroCore Mobile", versi:3, jenis:"akun",
+          diekspor:parsed.dieksporPada || "", dieksporOleh:"",
+          pelanggan:[], kebun:[], blok:[], pengingat:[], catatan:{},
+          observasi:{}, obsRiwayat:{}, evaluasi:{}, pupuk:[], rencana:[],
+          lsu:[], ssu:[], program:[], laporan:[], terhapus:[]};
+        return {data:kosong, akunSiap:vAkun.siap, akunDitolak:vAkun.ditolak,
+          akunSaja:true, jenisLabel:"file akun lama (akun saja, data tidak berubah bila digabung)"};
+      }
+      if(parsed.aplikasi!=="AgroCore Mobile" && !payloadSummary(parsed)) return null;
+      if(parsed.format && parsed.format!==FORMAT_FILE_AKUN_AGRO &&
+         parsed.aplikasi!=="AgroCore Mobile") return null;
+      var akunSiap = [], akunDitolak = [];
+      if(Array.isArray(parsed.akun) && parsed.akun.length){
+        var vGab = validasiAkunGabunganAgro(parsed.akun);
+        akunSiap = vGab.siap; akunDitolak = vGab.ditolak;
+        if(!akunSiap.length && parsed.jenis==="update-akun-data") return null;
+      }else if(parsed.jenis==="update-akun-data"){
+        return null;
+      }
+      return {data:parsed, akunSiap:akunSiap, akunDitolak:akunDitolak,
+        akunSaja:false,
+        jenisLabel:parsed.jenis==="update-akun-data" ? "Ambil Update (semua akun + semua data)"
+          : (parsed.jenis==="backup" ? "backup data lama (tanpa akun)" : "update data lama (tanpa akun)")};
+    }
+    function bolehImporUpdateSistemAgro(norm){
+      var u = currentUser();
+      if(!u) return true; /* layar login: perangkat tujuan/pindahan */
+      if(aksesSaya()==="lihat"){
+        toast("🔒 Akun Lihat saja tidak bisa Update Sistem / impor data."); return false;
+      }
+      if(norm && norm.akunSiap && norm.akunSiap.length && !isAdmin()){
+        toast("🔒 File ini berisi akun — sesudah login hanya admin yang bisa mengimpornya. Anggota Bisa isi & edit tetap bisa Terima Update data saja.");
+        return false;
+      }
+      return true;
+    }
+    ACTIONS.ambilUpdate = function(){
+      if(!guardAdmin("🔒 Ambil Update (semua akun + semua data) hanya untuk admin. Anggota Bisa isi & edit dan Lihat saja tidak bisa mengekspor akun.")) return;
+      pastikanFotoTermuat().then(function(){
+        return Promise.all(authStore.users.map(paketAkunAgroDari));
+      }).then(function(akun){
+        if(!isAdmin()) return;
+        var payload = exportPayload("update-akun-data");
+        payload.akun = akun;
+        payload.cakupan = "Ambil Update AgroCore CBT 1: SEMUA AKUN ("+akun.length+
+          " akun termasuk admin, hak akses + kunci login hash — tanpa password mentah) + SEMUA DATA agronomis (master pelanggan-kebun-blok + GPS + foto blok dari gudang berkas, pengingat, observasi, LSU/SSU, rekomendasi & pengingat pemupukan, katalog, laporan, biaya, catatan hapus). Tanpa sesi dan log aktivitas. File berisi akun+data: simpan pribadi, jangan dibagikan publik.";
+        payload.ringkasan.akun = akun.length;
+        payload.checksum = payloadChecksum(payload);
+        var namaFile = "AgroCore_Update_Akun_Data_" + isoToday() + ".json";
+        downloadFile(namaFile, JSON.stringify(payload, null, 2), "application/json");
+        addLog("Backup", "Ambil Update (akun + data)",
+          "File "+namaFile+" diunduh — "+akun.length+" akun (hash) + semua data agronomis ber-checksum. Simpan pribadi, jangan dibagikan publik.",
+          {pelanggan:"", kebun:""});
+        toast("⬇️ Ambil Update diunduh: "+namaFile+" — berisi semua akun + semua data. Simpan pribadi, jangan dibagikan publik.");
+      }).catch(function(){
+        toast("⚠️ Ambil Update gagal dibuat. Coba lagi.");
+      });
+    };
+    ACTIONS.updateSistem = function(){
+      if(currentUser() && aksesSaya()==="lihat"){
+        toast("🔒 Akun Lihat saja tidak bisa Update Sistem / impor data."); return;
+      }
+      ui.importFrom = ui.screen;
+      $("fileUpdateSistem").click();
+    };
 
     /* ---------- Log Aktivitas ---------- */
     function logTerfilter(){
@@ -11187,7 +11417,7 @@
       program:"Rekomendasi pemupukan", laporan:"Laporan"};
     function payloadChecksum(p){
       var inti = {};
-      KOLEKSI.concat(["catatan","observasi","obsRiwayat","evaluasi","ujiPerangkat","terhapus"]).forEach(function(k){ inti[k]=p[k]; });
+      KOLEKSI.concat(["catatan","observasi","obsRiwayat","evaluasi","ujiPerangkat","terhapus","akun"]).forEach(function(k){ inti[k]=p[k]; });
       var str = JSON.stringify(inti), h1=0x811c9dc5;
       for(var i=0;i<str.length;i++){ h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 0x01000193) >>> 0; }
       return ("0000000"+h1.toString(16)).slice(-8);
@@ -11795,8 +12025,8 @@
     };
     SCREENS.previewImport = function(){
       var p = ui.pendingImport;
-      var h = heroHtml({back:ui.importFrom||"beranda", backLabel:"Kembali", title:"Pratinjau Terima Update",
-        sub:"Gabung berdasarkan ID + jam terakhir diubah: baru ditambah, konflik diambil yang terakhir diubah, yang sudah dihapus di file ikut terhapus, sisanya tetap. Tidak ada duplikat."});
+      var h = heroHtml({back:ui.importFrom||"beranda", backLabel:"Kembali", title:"Pratinjau Update Sistem",
+        sub:"Gabung berdasarkan ID + jam terakhir diubah: baru ditambah, konflik diambil yang terakhir diubah, yang sudah dihapus di file ikut terhapus, sisanya tetap. Akun digabung per username. Tidak ada duplikat."});
       h += '<div class="wrap">';
       if(!p){
         h += emptyCard("Tidak ada file yang menunggu","Pilih file JSON AgroCore_Update untuk melihat pratinjaunya.","Pilih File Update","terimaUpdate");
@@ -11809,11 +12039,16 @@
       }
       h += '<div class="previewbox"><b>File: '+esc(p.namaFile)+'</b><br><span class="muted">'+
         (p.data.diekspor ? "Diekspor "+esc(fmtTglPanjang(String(p.data.diekspor).slice(0,10))) : "Tanggal ekspor tidak tercatat")+
-        ' · jenis '+(p.data.jenis==="backup"?"backup":"update")+'</span></div>';
-      h += pratinjauGabungHtml(p.data);
+        ' · jenis '+esc(p.jenisLabel || (p.data.jenis==="backup"?"backup":"update"))+'</span></div>';
+      h += pratinjauAkunHtmlAgro(p.akunSiap, p.akunDitolak);
+      if(!p.akunSaja) h += pratinjauGabungHtml(p.data);
+      else h += '<div class="previewbox"><b>Data:</b> file akun lama — data bersama tidak ikut dan tidak berubah bila Gabungkan Data.</div>';
       var ver = verifikasiHtml(p.data);
       h += ver.html;
-      h += '<p class="small muted">Cakupan file: data agronomis (master + GPS, LSU/SSU, rekomendasi &amp; pengingat pemupukan, riwayat observasi, catatan, evaluasi, biaya, catatan hapus). Akun, password, sesi, dan log aktivitas tidak ikut. <b>Gabungkan Data</b> menggabung berdasarkan ID + jam terakhir diubah tanpa duplikat; <b>Timpa Semua (cara lama)</b> mengganti semua data persis isi file — data perangkat yang tidak ada di file hilang.</p>';
+      h += '<p class="small muted">Cakupan file: '+(p.akunSiap && p.akunSiap.length
+        ? 'akun di atas (kunci login hash, tanpa password mentah)'+(p.akunSaja ? '' : ' + data agronomis (master + GPS + foto blok, LSU/SSU, rekomendasi &amp; pengingat pemupukan, riwayat observasi, catatan, evaluasi, biaya, catatan hapus)')
+        : 'data agronomis (master + GPS, LSU/SSU, rekomendasi &amp; pengingat pemupukan, riwayat observasi, catatan, evaluasi, biaya, catatan hapus). Akun tidak ikut file ini')
+        +'. Sesi dan log aktivitas tidak ikut. <b>Gabungkan Data</b> menggabung akun per username + data berdasarkan ID/jam terakhir diubah tanpa duplikat, akun/data lokal yang tidak ada di file tetap; <b>Timpa Semua (cara lama)</b> mengganti data'+(p.akunSiap && p.akunSiap.length ? ' + akun' : '')+' persis isi file — yang tidak ada di file hilang.</p>';
       h += '<button class="btn solid wide" data-act="importTerima">Gabungkan Data</button>';
       h += '<button class="btn danger wide" data-act="importGanti" style="margin-top:10px; background:#fff;" '+(ver.v.checksumOk===false?"disabled":"")+'>Timpa Semua (cara lama)</button>';
       h += '<button class="btn ghost wide" data-act="importTolak" style="margin-top:10px;">Batal</button>';
@@ -11821,34 +12056,63 @@
     };
     ACTIONS.importTolak = function(){
       ui.pendingImport = null;
-      toast("Terima update dibatalkan — tidak ada data yang berubah.");
-      go(ui.importFrom || "beranda");
+      toast("Update dibatalkan — tidak ada akun/data yang berubah.");
+      go(currentUser() ? (ui.importFrom || "beranda") : "login");
     };
     ACTIONS.importGanti = function(){
-      if(!guardAdmin("Hapus data dan reset hanya untuk admin.")) return;
       var p = ui.pendingImport; if(!p) return;
-      if(verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Timpa Semua diblokir. Gunakan Gabungkan Data atau minta file yang utuh."); return; }
-      askConfirm({guard:"admin", back:"previewImport", title:"Timpa Semua (cara lama)?", danger:true,
-        desc:"Semua data agronomis saat ini akan diganti persis dengan isi file "+p.namaFile+". Data saat ini yang tidak ada di file akan hilang, termasuk yang lebih baru di perangkat ini. Akun dan log aktivitas tidak berubah.",
+      if(currentUser() && !isAdmin()){ toast("🔒 Timpa Semua hanya untuk admin (atau dari layar login di perangkat tujuan)."); return; }
+      if(!p.akunSaja && verifikasiPayload(p.data).checksumOk===false){ toast("Checksum file tidak cocok — Timpa Semua diblokir. Gunakan Gabungkan Data atau minta file yang utuh."); return; }
+      var adaAkun = !!(p.akunSiap && p.akunSiap.length);
+      askConfirm({guard:currentUser() ? "admin" : null, updateSistem:true, back:"previewImport", title:"Timpa Semua (cara lama)?", danger:true,
+        desc:"Semua "+(p.akunSaja ? "akun anggota" : "data agronomis"+(adaAkun ? " dan akun" : ""))+" saat ini akan diganti persis dengan isi file "+p.namaFile+". Yang saat ini tidak ada di file akan hilang, termasuk yang lebih baru di perangkat ini."+(adaAkun && !p.akunSiap.some(function(a){ return a.username==="admin"; }) ? " Admin utama lokal dipertahankan karena file tidak membawa admin." : "")+" Log aktivitas tidak berubah.",
         okLabel:"Ya, Timpa Semua", onOk:function(){
-          replacePayload(p.data);
-          data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Terima update (timpa semua)", keterangan:p.namaFile});
+          if(currentUser() && !isAdmin()){ toast("🔒 Timpa Semua hanya untuk admin."); return; }
+          var hasilAkun = adaAkun ? terapkanAkunTimpaAgro(p.akunSiap) : null;
+          if(!p.akunSaja){
+            replacePayload(p.data);
+            data.backupLog.unshift({tanggal:fmtTglPanjang(isoToday()), jenis:"Update Sistem (timpa semua)", keterangan:p.namaFile});
+          }
           ui.pendingImport = null;
           ui.ctx.pelangganId = null; ui.ctx.kebunId = null; saveCtx(); save();
-          addLog("Backup", "Terima update (timpa semua)", "Semua data diganti persis dengan isi file "+p.namaFile+" (terverifikasi).", {pelanggan:"", kebun:""});
-          toast("Timpa semua selesai — data kembali seperti isi file.");
-          go("pilihPelanggan");
+          var pelaku = currentUser();
+          addLog("Backup", "Update Sistem (timpa semua)", "Isi file "+p.namaFile+" menimpa "+(p.akunSaja ? "akun anggota" : "data"+(adaAkun ? " + akun ("+hasilAkun.total+" akun, "+hasilAkun.terhapus+" akun lokal terhapus)" : ""))+".",
+            pelaku ? {pelanggan:"", kebun:""} : {username:"-", nama:"Layar login", jabatan:"-", pelanggan:"", kebun:""});
+          if(!currentUser()){
+            ui.loginUser = adaAkun ? p.akunSiap[0].username : ui.loginUser;
+            ui.loginPass = ""; ui.loginError = "";
+            toast("Timpa semua selesai — login dengan akun dari file, data tampil sesudah login.");
+            go("login");
+          }else{
+            toast("Timpa semua selesai — data"+(adaAkun ? " + akun" : "")+" kembali seperti isi file.");
+            go("pilihPelanggan");
+          }
         }});
     };
     ACTIONS.importTerima = function(){
-      if(!guardEdit()) return;
       var p = ui.pendingImport; if(!p) return;
-      var hasil = mergePayload(p.data);
+      if(!bolehImporUpdateSistemAgro(p)) return;
+      var hasilAkun = (p.akunSiap && p.akunSiap.length) ? terapkanAkunGabungAgro(p.akunSiap) : null;
+      var hasil = p.akunSaja ? {total:{baru:0,diperbarui:0,tetap:0,dihapus:0}} : mergePayload(p.data);
       var namaFileImport = p.namaFile;
       ui.pendingImport = null;
       var tg = hasil.total;
-      addLog("Backup", "Terima update (gabung)", "Update dari file "+namaFileImport+" digabung — +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus, tanpa duplikat.");
-      setelahDataBerubah("Data digabung — +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus.");
+      var pelaku = currentUser();
+      addLog("Backup", "Update Sistem (gabung)", "Update dari file "+namaFileImport+" digabung — data +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus"+
+        (hasilAkun ? "; akun +"+hasilAkun.baru+" baru, "+hasilAkun.diperbarui+" diperbarui, "+hasilAkun.tetap+" tetap" : "")+", tanpa duplikat.",
+        pelaku ? {} : {username:"-", nama:"Layar login", jabatan:"-", pelanggan:"", kebun:""});
+      var pesanGabung = "Digabung — data +"+tg.baru+" baru, "+tg.diperbarui+" diperbarui, "+tg.tetap+" tetap, "+tg.dihapus+" dihapus"+
+        (hasilAkun ? "; akun +"+hasilAkun.baru+" baru, "+hasilAkun.diperbarui+" diperbarui, "+hasilAkun.tetap+" tetap" : "")+".";
+      if(!currentUser()){
+        save(); bersihkanCtxBasi(); saveCtx();
+        ui.loginUser = hasilAkun && p.akunSiap.length ? p.akunSiap[0].username : ui.loginUser;
+        ui.loginPass = ""; ui.loginError = "";
+        toast(pesanGabung+" Login dengan akun dari file — data tampil sesudah login.");
+        go("login");
+        var pe = $("loginPass"); if(pe) pe.focus();
+        return;
+      }
+      setelahDataBerubah(pesanGabung);
     };
 
     /* ---------- Backup & Keamanan ---------- */
@@ -12371,6 +12635,8 @@
           pAktif ? "Lanjut ke Perkebunan" : "Pilih Pelanggan", "lanjutKonteks");
       }
       h += '<h2 class="sec">Data &amp; Update</h2><div class="menu">'+
+        '<button data-act="ambilUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Ambil Update</b><span class="sub">Admin saja: satu file JSON semua akun + semua data — simpan pribadi, jangan dibagikan publik</span></span></button>'+
+        '<button data-act="updateSistem"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Update Sistem</b><span class="sub">Impor file Ambil Update / data lama / akun lama dengan pratinjau akun + data</span></span></button>'+
         '<button data-act="kirimUpdate"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Kirim Update</b><span class="sub">Unduh data agronomis sebagai satu file JSON ber-checksum</span></span></button>'+
         '<button data-act="eksporIdentitasObservasi"><span class="ic">'+ICON.kirim+'</span><span class="tx"><b>Ekspor Identitas untuk Observasi</b><span class="sub">'+(valid ? "Identitas "+esc(pAktif.nama)+" / Kebun Estate "+esc(ctxKebun().nama)+" + "+ctxBlok().length+" blok ber-ID — import di Observasi lewat Persiapan" : "Pilih pelanggan dan kebun aktif dulu — file identitas ber-ID untuk diimpor ke Observasi")+'</span></span></button>'+
         '<button data-act="terimaUpdate"><span class="ic">'+ICON.terima+'</span><span class="tx"><b>Terima Update</b><span class="sub">Pilih file JSON, pratinjau, lalu terima atau tolak</span></span></button>'+
@@ -12490,8 +12756,24 @@
           go("importObs");
           return;
         }
-        if(!payloadSummary(parsed)){ toast("Isi file tidak dikenali sebagai update AgroCore."); return; }
-        ui.pendingImport = {namaFile:f.name, data:parsed};
+        var norm = normalisasiFileUpdateAgro(parsed);
+        if(!norm){ toast("⚠️ File itu bukan file AgroCore CBT 1 (sistem lain / tidak dikenali) — ditolak, tidak ada yang berubah."); return; }
+        if(!bolehImporUpdateSistemAgro(norm)) return;
+        ui.pendingImport = {namaFile:f.name, data:norm.data, akunSiap:norm.akunSiap,
+          akunDitolak:norm.akunDitolak, akunSaja:norm.akunSaja, jenisLabel:norm.jenisLabel};
+        go("previewImport");
+      });
+    });
+    $("fileUpdateSistem").addEventListener("change", function(e){
+      var f = e.target.files[0]; e.target.value = "";
+      if(currentUser() && aksesSaya()==="lihat"){ toast("🔒 Akun Lihat saja tidak bisa Update Sistem / impor data."); return; }
+      ui.importFrom = currentUser() ? ui.screen : "login";
+      bacaFileJson(f, function(parsed){
+        var norm = normalisasiFileUpdateAgro(parsed);
+        if(!norm){ toast("⚠️ File itu bukan file AgroCore CBT 1 (sistem lain / tidak dikenali) — ditolak, tidak ada yang berubah."); return; }
+        if(!bolehImporUpdateSistemAgro(norm)) return;
+        ui.pendingImport = {namaFile:f.name, data:norm.data, akunSiap:norm.akunSiap,
+          akunDitolak:norm.akunDitolak, akunSaja:norm.akunSaja, jenisLabel:norm.jenisLabel};
         go("previewImport");
       });
     });
